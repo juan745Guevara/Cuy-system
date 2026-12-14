@@ -77,7 +77,9 @@ export class AlertsRepository extends AlertsRepositoryPort {
          JOIN animales an ON an.id = p.id_hembra
          LEFT JOIN recintos j ON j.id = an.id_jaula
          WHERE p.id_granja = $1
-           AND NOT EXISTS (SELECT 1 FROM destetes d WHERE d.id_parto = p.id)`,
+           AND NOT EXISTS (SELECT 1 FROM destetes d WHERE d.id_parto = p.id)
+           AND EXISTS (SELECT 1 FROM animales c
+                        WHERE c.id_parto_origen = p.id AND c.estado = 'activo')`,
       [farmId],
     );
     return rows;

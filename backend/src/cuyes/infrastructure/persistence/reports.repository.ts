@@ -2,6 +2,7 @@ import { ReportsRepositoryPort } from '../../domain/ports/reports.repository.por
 import { Injectable } from '@nestjs/common';
 import { CuyesDepsService } from '../../application/cuyes-deps.service';
 import { salidasVigentesSql } from '../../../shared/animals/animal-discharge';
+import { nacimientosSql } from './nacimientos.sql';
 
 @Injectable()
 export class ReportsRepository extends ReportsRepositoryPort {
@@ -101,8 +102,8 @@ export class ReportsRepository extends ReportsRepositoryPort {
     }
   async getMonthlyBirths(farmId, year, month) {
       const { rows } = await this.db.query(
-        `SELECT COALESCE(SUM(vivos_m+vivos_h),0)::int AS n FROM partos
-         WHERE id_granja=$1 AND EXTRACT(YEAR FROM fecha_parto)=$2 AND EXTRACT(MONTH FROM fecha_parto)=$3`,
+        `SELECT COALESCE(SUM(total),0)::int AS n FROM ${nacimientosSql} n
+         WHERE id_granja=$1 AND EXTRACT(YEAR FROM fecha)=$2 AND EXTRACT(MONTH FROM fecha)=$3`,
         [farmId, year, month]
       );
       return rows[0].n;
@@ -182,8 +183,8 @@ export class ReportsRepository extends ReportsRepositoryPort {
   async getFarmMetrics(farmId, year, month, mesFilter) {
       const nacParams = mesFilter ? [farmId, year, month] : [farmId, year];
       const nac = await this.db.query(
-        `SELECT COALESCE(SUM(vivos_m+vivos_h),0)::int AS n FROM partos
-         WHERE id_granja=$1 AND EXTRACT(YEAR FROM fecha_parto)=$2${mesFilter.replace('{{col}}', 'fecha_parto')}`,
+        `SELECT COALESCE(SUM(total),0)::int AS n FROM ${nacimientosSql} n
+         WHERE id_granja=$1 AND EXTRACT(YEAR FROM fecha)=$2${mesFilter.replace('{{col}}', 'fecha')}`,
         nacParams
       );
       const mort = await this.db.query(

@@ -5,6 +5,7 @@ import {
 import { Injectable } from '@nestjs/common';
 import { CuyesDepsService } from '../../application/cuyes-deps.service';
 import { salidasVigentesSql } from '../../../shared/animals/animal-discharge';
+import { nacimientosSql } from './nacimientos.sql';
 
 @Injectable()
 export class InventoryRepository extends InventoryRepositoryPort {
@@ -54,11 +55,12 @@ export class InventoryRepository extends InventoryRepositoryPort {
 
   async birthsInPeriod(farmId: number, ini: string, fin: string) {
     const { rows } = await this.db.query(
-      `SELECT COALESCE(SUM(vivos_m + vivos_h),0)::int AS nacimientos,
+      `SELECT COALESCE(SUM(total),0)::int AS nacimientos,
               COALESCE(SUM(vivos_m),0)::int AS nac_m,
-              COALESCE(SUM(vivos_h),0)::int AS nac_h
-       FROM partos
-       WHERE id_granja = $1 AND fecha_parto BETWEEN $2::date AND $3::date`,
+              COALESCE(SUM(vivos_h),0)::int AS nac_h,
+              COALESCE(SUM(muertos),0)::int AS nac_muertos
+       FROM ${nacimientosSql} n
+       WHERE id_granja = $1 AND fecha BETWEEN $2::date AND $3::date`,
       [farmId, ini, fin],
     );
     return rows[0];
@@ -140,10 +142,10 @@ export class InventoryRepository extends InventoryRepositoryPort {
     const { rows } = await this.db.query(
       `SELECT g.id, g.nombre, e.nombre AS especie,
               (SELECT COUNT(*)::int FROM animales a WHERE a.id_granja = g.id AND a.estado = 'activo') AS poblacion,
-              (SELECT COALESCE(SUM(vivos_m+vivos_h),0)::int FROM partos p
-                WHERE p.id_granja = g.id
-                  AND EXTRACT(YEAR FROM p.fecha_parto) = $2
-                  AND EXTRACT(MONTH FROM p.fecha_parto) = $3) AS nacimientos,
+              (SELECT COALESCE(SUM(n.total),0)::int FROM ${nacimientosSql} n
+                WHERE n.id_granja = g.id
+                  AND EXTRACT(YEAR FROM n.fecha) = $2
+                  AND EXTRACT(MONTH FROM n.fecha) = $3) AS nacimientos,
               (SELECT COALESCE(SUM(cantidad),0)::int FROM mortalidad m
                 WHERE m.id_granja = g.id AND m.anulado IS NOT TRUE
                   AND EXTRACT(YEAR FROM m.fecha) = $2

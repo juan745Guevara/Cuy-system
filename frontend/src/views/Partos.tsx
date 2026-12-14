@@ -71,8 +71,8 @@ const Partos = () => {
     const vivosM = Number(form.vivos_m) || 0;
     const vivosH = Number(form.vivos_h) || 0;
     const muertos = Number(form.muertos) || 0;
-    if (muertos > vivosM + vivosH) {
-      setError('Muertos no puede superar vivos M + vivos H');
+    if (vivosM + vivosH + muertos === 0) {
+      setError('Indica cuántas crías nacieron, vivas o muertas');
       return;
     }
     try {

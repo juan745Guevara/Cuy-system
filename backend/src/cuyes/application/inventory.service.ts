@@ -217,6 +217,7 @@ export class InventoryService {
       nacimientos: nac.nacimientos,
       nacimientos_m: nac.nac_m,
       nacimientos_h: nac.nac_h,
+      nacimientos_muertos: nac.nac_muertos,
       mortalidad: mortTotal,
       mortalidad_por_categoria: mort,
       ventas: ventTotal,

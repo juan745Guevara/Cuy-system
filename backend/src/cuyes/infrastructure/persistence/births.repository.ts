@@ -79,6 +79,25 @@ export class BirthsRepository extends BirthsRepositoryPort {
         );
       }
 
+      // Los nacidos muertos no llegan a ser animales de la población: su mortalidad va por
+      // cantidad y se distingue con el tipo «neonatal».
+      if (Number(data.mu) > 0) {
+        await client.query(
+          `INSERT INTO mortalidad
+             (id_granja, fecha, clasificacion, categoria, cantidad, causa, tipo, id_jaula, created_by)
+           VALUES ($1,$2::date,(SELECT nombre FROM razas WHERE id = $3),'gazapo',$4,$5,'neonatal',$6,$7)`,
+          [
+            farmId,
+            data.fecha_parto,
+            madre.id_raza,
+            data.mu,
+            `Nacidos muertos (parto #${parto.id})`,
+            madre.id_jaula,
+            userId,
+          ],
+        );
+      }
+
       const normalizeCodigo = data.normalizeCodigo as (c: string) => string;
       const vm = Number(data.vm) || 0;
       const vh = Number(data.vh) || 0;
