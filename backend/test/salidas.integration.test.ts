@@ -1,14 +1,8 @@
-/**
- * Pruebas contra PostgreSQL. Borran y recrean el esquema, por eso solo se ejecutan con
- * TEST_DATABASE_URL y exigen que el nombre de la base contenga «test».
- */
 import test, { after, before, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import path from 'node:path';
-import { Pool } from 'pg';
-import { PrismaClient } from '@prisma/client';
-import { createSqlBridge } from '../src/shared/database/sql-bridge';
+import type { Pool } from 'pg';
+import type { PrismaClient } from '@prisma/client';
+import { abrirBase, opts, schema, url } from './support/db';
 import { SalesService } from '../src/cuyes/application/sales.service';
 import { SalesRepository } from '../src/cuyes/infrastructure/persistence/sales.repository';
 import { InventoryService } from '../src/cuyes/application/inventory.service';
@@ -23,13 +17,6 @@ import { AuditService } from '../src/platform/application/audit.service';
 import { AuditRepository } from '../src/platform/infrastructure/persistence/audit.repository';
 import { AnimalsRepository } from '../src/platform/infrastructure/persistence/animals.repository';
 
-const url = process.env.TEST_DATABASE_URL;
-const opts = { skip: url ? false : 'define TEST_DATABASE_URL para ejecutarlas' };
-
-if (url && !/test/i.test(new URL(url).pathname)) {
-  throw new Error('TEST_DATABASE_URL debe apuntar a una base cuyo nombre contenga «test»');
-}
-
 const hoy = new Date().toISOString().slice(0, 10);
 const [anio, mes] = hoy.split('-').map(Number);
 const FARM = 1;
@@ -43,9 +30,9 @@ let inventory: any;
 let reports: ReportsRepository;
 let procesos: ProcesosRepository;
 let deps: any;
+let cerrar: () => Promise<void>;
 let n = 0;
 
-const schema = fs.readFileSync(path.join(__dirname, '../database/schema.sql'), 'utf8');
 const boleta = () => ({ tipo_comprobante: 'boleta', serie: 'B001', numero: String(++n) });
 const vender = (id_animales: number[], extra = {}) =>
   sales.create({ farmId: FARM, userId: USER, body: { fecha: hoy, id_animales, ...boleta(), ...extra } }) as any;
@@ -55,13 +42,8 @@ const resumen = async () => ((await inventory.getMonthlySummary({ farmId: FARM, 
 
 before(async () => {
   if (!url) return;
-  pool = new Pool({ connectionString: url });
-  await pool.query('DROP SCHEMA public CASCADE; CREATE SCHEMA public;');
-  await pool.query(schema);
-  prisma = new PrismaClient({ datasourceUrl: url });
-  const writes = { write: async () => undefined };
-  const shared: any = { db: createSqlBridge(prisma), audit: writes };
-  deps = { toDeps: () => shared };
+  let shared: any;
+  ({ pool, prisma, shared, deps, cerrar } = await abrirBase());
   sales = new SalesService(new SalesRepository(deps), deps);
   mortality = new MortalityService(new MortalityRepository(shared), shared);
   audit = new AuditService(new AuditRepository(prisma as any), shared);
@@ -71,8 +53,7 @@ before(async () => {
 });
 
 after(async () => {
-  await prisma?.$disconnect();
-  await pool?.end();
+  await cerrar?.();
 });
 
 /** Granja con 6 recrías y 4 reproductoras que ya estaban desde antes de este mes. */
@@ -207,7 +188,7 @@ test('muertos al destete: la mortalidad queda ligada a la cría', opts, async ()
   await pool.query(`INSERT INTO partos (id_granja,id_hembra,fecha_parto,vivos_h) VALUES (1,9,CURRENT_DATE - 20,2);
     UPDATE animales SET id_parto_origen=1, id_categoria=4 WHERE id IN (1,2)`);
   await new WeaningsRepository(deps).createWeaning({
-    farmId: FARM, userId: USER, parto: { id_hembra: 9 }, data: { id_parto: 1, fecha_destete: hoy, dm: 0, dh: 1, mu: 1 },
+    farmId: FARM, userId: USER, parto: { id: 1, id_hembra: 9 }, data: { id_parto: 1, fecha_destete: hoy, dm: 0, dh: 1, mu: 1 },
   });
   assert.equal((await pool.query('SELECT * FROM mortalidad_animales')).rowCount, 1);
   assert.deepEqual((await estados([1, 2])).sort(), ['activo', 'baja_muerte']);

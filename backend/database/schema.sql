@@ -446,3 +446,17 @@ SELECT m.id, a.id, a.id_categoria
   FROM mortalidad m JOIN animales a ON a.id = m.id_animal
  WHERE m.anulado IS NOT TRUE
 ON CONFLICT DO NOTHING;
+
+-- Un parto tiene un solo destete (issue #6). Si hay duplicados antiguos no se borra nada:
+-- se avisa cuáles son y el índice se crea al volver a migrar después de corregirlos.
+DO $$
+DECLARE repetidos TEXT;
+BEGIN
+  SELECT string_agg('#' || id_parto, ', ' ORDER BY id_parto) INTO repetidos
+    FROM (SELECT id_parto FROM destetes GROUP BY id_parto HAVING COUNT(*) > 1) d;
+  IF repetidos IS NULL THEN
+    CREATE UNIQUE INDEX IF NOT EXISTS destetes_id_parto_key ON destetes(id_parto);
+  ELSE
+    RAISE WARNING 'Partos con más de un destete: %. Corríjalos y vuelva a ejecutar db:migrate.', repetidos;
+  END IF;
+END $$;

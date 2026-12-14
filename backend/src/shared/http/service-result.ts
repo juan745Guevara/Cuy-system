@@ -34,6 +34,9 @@ export function unwrapServiceResult(result: ServiceResult) {
     'proposito_normalizado',
     'a_mover',
     'rango',
+    'venta_previa',
+    'no_disponibles',
+    'destete_previo',
   ];
   for (const key of extraKeys) {
     if (result[key] != null) body[key] = result[key];
