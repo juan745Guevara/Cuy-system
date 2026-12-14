@@ -40,9 +40,11 @@ const Destetes = () => {
         api.get('/recintos'),
       ]);
       setLista(d.data);
-      // Cada parto se desteta una sola vez: solo se ofrecen los pendientes.
+      // Cada parto se desteta una sola vez, y sin crías vivas no hay nada que destetar.
       const destetados = new Set(d.data.map((x) => x.id_parto));
-      const pendientes = p.data.filter((x) => !destetados.has(x.id));
+      const pendientes = p.data.filter(
+        (x) => !destetados.has(x.id) && (x.vivos_m || 0) + (x.vivos_h || 0) > 0,
+      );
       setPartos(pendientes);
       setForm((f) =>
         pendientes.some((x) => x.id === Number(f.id_parto)) ? f : { ...f, id_parto: '', crias: {} },

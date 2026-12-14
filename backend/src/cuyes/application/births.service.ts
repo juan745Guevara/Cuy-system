@@ -105,7 +105,7 @@ export class BirthsService {
         entidad: 'parto',
         idEntidad: parto.id,
         despues: { ...parto, crias },
-        detalle: `Birth #${parto.id}: ${vm}M/${vh}H (${(crias as any[]).length} pups)`,
+        detalle: `Birth #${parto.id}: ${vm}M/${vh}H (${(crias as any[]).length} pups), ${mu} stillborn`,
       });
       return ok(
         {

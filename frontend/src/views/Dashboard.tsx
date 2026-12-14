@@ -266,6 +266,7 @@ const Dashboard = () => {
   const nacimientosMes = resumen?.nacimientos ?? 0;
   const nacimientosM = resumen?.nacimientos_m ?? 0;
   const nacimientosH = resumen?.nacimientos_h ?? 0;
+  const nacidosMuertos = resumen?.nacimientos_muertos ?? 0;
   const mortalidadMes = resumen?.mortalidad ?? 0;
   const ventasMes = resumen?.ventas ?? 0;
   const tasaMortalidad =
@@ -438,7 +439,7 @@ const Dashboard = () => {
               badgeColor="#7B1FA2"
               value={`+${nacimientosMes.toLocaleString()}`}
               valueColor="#7B1FA2"
-              footer={`♂ ${nacimientosM} · ♀ ${nacimientosH}`}
+              footer={`♂ ${nacimientosM} · ♀ ${nacimientosH}${nacidosMuertos ? ` · ${nacidosMuertos} nacidos muertos` : ''}`}
             />
             <HeroKpi
               label="Tasa de Mortalidad"

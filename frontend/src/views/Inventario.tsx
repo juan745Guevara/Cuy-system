@@ -147,7 +147,7 @@ const Inventario = () => {
                 <td style={s.td}>{rz}</td>
                 {cats.map((ct) => (
                   <td key={ct} style={s.td}>
-                    {matriz[rz]?.[ct] ?? 0}
+                    {matriz[rz]?.[ct]?.total ?? 0}
                   </td>
                 ))}
               </tr>
@@ -224,7 +224,10 @@ const Inventario = () => {
             Resumen {resumen.mes}/{resumen.anio}
           </h3>
           <p>Población inicial: {resumen.poblacion_inicial ?? '—'}</p>
-          <p>Nacimientos: {resumen.nacimientos ?? '—'}</p>
+          <p>
+            Nacimientos: {resumen.nacimientos ?? '—'}
+            {resumen.nacimientos_muertos > 0 && ` (${resumen.nacimientos_muertos} nacidos muertos)`}
+          </p>
           <p>Mortalidad: {resumen.mortalidad ?? '—'}</p>
           <p>Ventas: {resumen.ventas ?? '—'}</p>
           <p>Transferencias in: {resumen.transfers_in ?? '—'}</p>
@@ -247,7 +250,7 @@ const Inventario = () => {
                     }))
                 ).map((d, i) => (
                   <li key={i}>
-                    {d.categoria || d.nombre}: {d.cantidad ?? d.n ?? '—'}
+                    {d.categoria || d.nombre}: {d.total ?? d.cantidad ?? d.n ?? '—'}
                   </li>
                 ))}
               </ul>

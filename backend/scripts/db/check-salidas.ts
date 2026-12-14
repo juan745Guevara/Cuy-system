@@ -20,7 +20,7 @@ async function main() {
              COUNT(d.id_animal)::int, m.causa
         FROM mortalidad m JOIN granjas g ON g.id = m.id_granja
         LEFT JOIN mortalidad_animales d ON d.id_mortalidad = m.id
-       WHERE m.anulado IS NOT TRUE
+       WHERE m.anulado IS NOT TRUE AND m.tipo IS DISTINCT FROM 'neonatal'
        GROUP BY m.id, g.nombre HAVING COUNT(d.id_animal) < m.cantidad
       ORDER BY 1, 4, 2`);
     if (!rows.length) {
