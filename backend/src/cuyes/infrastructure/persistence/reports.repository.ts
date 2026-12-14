@@ -41,7 +41,8 @@ export class ReportsRepository extends ReportsRepositoryPort {
                 p.peso_m1, p.peso_m2, p.peso_m3, p.peso_h1, p.peso_h2, p.peso_h3,
                 d.fecha_destete, d.destetados_m, d.destetados_h, d.muertos AS muertos_destete,
                 d.peso_m1 AS dm1, d.peso_m2 AS dm2, d.peso_m3 AS dm3,
-                d.peso_h1 AS dh1, d.peso_h2 AS dh2, d.peso_h3 AS dh3
+                d.peso_h1 AS dh1, d.peso_h2 AS dh2, d.peso_h3 AS dh3,
+                d.peso_promedio AS promedio_destete
          FROM empadre_hembras eh
          JOIN empadres e ON e.id = eh.id_empadre
          LEFT JOIN animales m ON m.id = e.id_macho

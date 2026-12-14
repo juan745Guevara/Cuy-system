@@ -3,6 +3,8 @@ import {
   Controller,
   Get,
   Inject,
+  Param,
+  ParseIntPipe,
   Post,
   UseGuards,
 } from '@nestjs/common';
@@ -29,6 +31,12 @@ export class WeaningsController {
     return unwrapServiceResult(await this.service.list(farmId));
   }
 
+  @Get('births/:id/pups')
+  @ApiOperation({ summary: 'Crías activas de un parto, para elegir su destino al destete' })
+  async pups(@FarmId() farmId: number, @Param('id', ParseIntPipe) id: number) {
+    return unwrapServiceResult(await this.service.listPups(farmId, id));
+  }
+
   @Post()
   @UseGuards(RolesGuard)
   @Roles('superadmin', 'admin', 'encargado', 'auxiliar')
@@ -37,19 +45,19 @@ export class WeaningsController {
     {
       id_parto: 'integer',
       fecha_destete: 'date',
-      destetados_m: 'integer',
-      destetados_h: 'integer',
-      muertos: 'integer',
-      peso_m1: 'number',
-      peso_m2: 'number',
-      peso_m3: 'number',
-      peso_h1: 'number',
-      peso_h2: 'number',
-      peso_h3: 'number',
+      crias: {
+        type: 'object[]',
+        description:
+          'Una entrada por cada cría activa del parto. El peso (g) es opcional y solo va en las destetadas.',
+        example: [
+          { id_animal: 101, destino: 'destetado', peso: 250 },
+          { id_animal: 102, destino: 'muerto' },
+        ],
+      },
       id_jaula_m: 'integer',
       id_jaula_h: 'integer',
     },
-    ['id_parto', 'fecha_destete'],
+    ['id_parto', 'fecha_destete', 'crias'],
   )
   async register(
     @FarmId() farmId: number,

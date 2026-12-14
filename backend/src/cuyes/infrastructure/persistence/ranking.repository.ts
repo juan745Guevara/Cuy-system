@@ -73,9 +73,9 @@ export class RankingRepository extends RankingRepositoryPort {
                   / NULLIF((p.vivos_m+p.vivos_h),0)
                 ),0)::numeric(10,2) AS peso_nac_promedio,
                 COALESCE(AVG(
-                  (SELECT (COALESCE(d.peso_m1,0)+COALESCE(d.peso_m2,0)+COALESCE(d.peso_m3,0)
+                  (SELECT COALESCE(d.peso_promedio, (COALESCE(d.peso_m1,0)+COALESCE(d.peso_m2,0)+COALESCE(d.peso_m3,0)
                            +COALESCE(d.peso_h1,0)+COALESCE(d.peso_h2,0)+COALESCE(d.peso_h3,0))
-                          / NULLIF((d.destetados_m+d.destetados_h),0)
+                          / NULLIF((d.destetados_m+d.destetados_h),0))
                    FROM destetes d WHERE d.id_parto = p.id
                      AND (d.destetados_m+d.destetados_h) > 0)
                 ),0)::numeric(10,2) AS peso_dest_promedio

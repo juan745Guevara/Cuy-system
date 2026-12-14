@@ -3,7 +3,14 @@ import { ok, fail, fromError } from '../../shared/kernel/service-result.kernel';
 import { WeaningsRepositoryPort } from '../domain/ports/weanings.repository.port';
 import { CuyesDepsService } from './cuyes-deps.service';
 
+import { readPupDestinations } from '../domain/weaning-pups';
 import { isValidDateStr, promedioPesos, esFechaFutura } from '../../shared/utils/helpers';
+
+/** El guardado cuenta a todas las crías; las seis columnas solo alcanzan a tres por sexo. */
+const promedioDestete = (d: any) =>
+  d.peso_promedio != null
+    ? Number(d.peso_promedio)
+    : promedioPesos(d.peso_m1, d.peso_m2, d.peso_m3, d.peso_h1, d.peso_h2, d.peso_h3);
 
 @Injectable()
 export class WeaningsService {
@@ -28,15 +35,7 @@ export class WeaningsService {
     const {
       id_parto,
       fecha_destete,
-      destetados_m = 0,
-      destetados_h = 0,
-      muertos = 0,
-      peso_m1,
-      peso_m2,
-      peso_m3,
-      peso_h1,
-      peso_h2,
-      peso_h3,
+      crias,
       id_jaula_m,
       id_jaula_h,
     } = body || {};
@@ -61,45 +60,17 @@ export class WeaningsService {
       });
     }
 
-    const dm = Number(destetados_m) || 0;
-    const dh = Number(destetados_h) || 0;
-    const mu = Number(muertos) || 0;
-    const vivosNac = (parto.vivos_m || 0) + (parto.vivos_h || 0);
-    if (dm + dh > vivosNac) {
-      return fail('weaning litter size cannot exceed live births', 400, {
-        campo: 'destetados_m',
-      });
-    }
-    if (dm + dh + mu > vivosNac) {
-      return fail('weaned + dead cannot exceed live births');
-    }
+    const { destinos, error } = readPupDestinations(crias);
+    if (error) return fail(error, 400, { campo: 'crias' });
 
     try {
-      const pesoPromedio = promedioPesos(
-        peso_m1,
-        peso_m2,
-        peso_m3,
-        peso_h1,
-        peso_h2,
-        peso_h3,
-      );
       const result = await this.repository.createWeaning({
         farmId,
         userId,
         parto,
         data: {
-          id_parto,
           fecha_destete,
-          dm,
-          dh,
-          mu,
-          peso_promedio: pesoPromedio,
-          peso_m1,
-          peso_m2,
-          peso_m3,
-          peso_h1,
-          peso_h2,
-          peso_h3,
+          destinos,
           id_jaula_m,
           id_jaula_h,
         },
@@ -110,7 +81,14 @@ export class WeaningsService {
           destete_previo: result.destete_previo,
         });
       }
-      const { destete, gazaposCount } = result;
+      if (result.error === 'CRIAS_NO_COINCIDEN') {
+        return fail('every active pup of the litter needs one destination', 409, {
+          campo: 'crias',
+          sin_destino: result.sin_destino,
+          no_disponibles: result.no_disponibles,
+        });
+      }
+      const { destete } = result;
       await this.audit.write({
         userId,
         farmId,
@@ -118,13 +96,13 @@ export class WeaningsService {
         entidad: 'destete',
         idEntidad: destete.id,
         despues: destete,
-        detalle: `Weaning #${destete.id}: ${dm}M/${dh}H from birth #${id_parto}`,
+        detalle: `Weaning #${destete.id}: ${destete.destetados_m}M/${destete.destetados_h}H, ${destete.muertos} dead, from birth #${id_parto}`,
       });
       return ok(
         {
           ...destete,
-          peso_promedio_destete: pesoPromedio,
-          crias_actualizadas: gazaposCount,
+          peso_promedio_destete: promedioDestete(destete),
+          crias_actualizadas: destinos.length,
         },
         201,
       );
@@ -133,19 +111,19 @@ export class WeaningsService {
     }
   }
 
+  /** Crías que siguen vivas del parto: son las que necesitan destino al destetar. */
+  async listPups(farmId: number, idParto: number) {
+    const parto = await this.repository.findBirth(farmId, idParto);
+    if (!parto) return fail('Birth record not found', 404);
+    return ok(await this.repository.listActivePups(farmId, idParto));
+  }
+
   async list(farmId: number) {
     const rows = await this.repository.listWeanings(farmId);
     return ok(
       (rows as any[]).map((d) => ({
         ...d,
-        peso_promedio_destete: promedioPesos(
-          d.peso_m1,
-          d.peso_m2,
-          d.peso_m3,
-          d.peso_h1,
-          d.peso_h2,
-          d.peso_h3,
-        ),
+        peso_promedio_destete: promedioDestete(d),
       })),
     );
   }
