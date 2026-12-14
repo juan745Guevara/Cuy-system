@@ -136,6 +136,8 @@ Cuy-system/
 | `npm run db:seed` | Seed de datos |
 | `npm run db:generate` | Generar cliente Prisma |
 | `npm run db:studio` | Explorar DB con Prisma Studio |
+| `npm run db:check-salidas` | Listar ventas y mortalidades que no dieron de baja a sus animales (solo lectura) |
+| `npm test` | Pruebas unitarias; con `TEST_DATABASE_URL` (una base vacía cuyo nombre contenga `test`) ejecuta también las de integración, que borran esa base |
 
 ## Documentación
 

@@ -1,6 +1,11 @@
 import { SalesRepositoryPort } from '../../domain/ports/sales.repository.port';
 import { Injectable } from '@nestjs/common';
 import { CuyesDepsService } from '../../application/cuyes-deps.service';
+import {
+  commonValue,
+  dischargeAnimals,
+  lockAnimals,
+} from '../../../shared/animals/animal-discharge';
 
 @Injectable()
 export class SalesRepository extends SalesRepositoryPort {
@@ -8,24 +13,6 @@ export class SalesRepository extends SalesRepositoryPort {
 
   private get db() {
     return this.cuyesDeps.toDeps().db;
-  }
-
-  async countPopulation(farmId: number, categoria?: string) {
-    if (!categoria) {
-      const { rows } = await this.db.query(
-        `SELECT COUNT(*)::int AS n FROM animales WHERE id_granja=$1 AND estado='activo'`,
-        [farmId],
-      );
-      return rows[0].n as number;
-    }
-    const { rows } = await this.db.query(
-      `SELECT COUNT(*)::int AS n FROM animales a
-       LEFT JOIN categorias c ON c.id = a.id_categoria
-       WHERE a.id_granja=$1 AND a.estado='activo'
-         AND LOWER(COALESCE(c.nombre,'')) = LOWER($2)`,
-      [farmId, categoria],
-    );
-    return rows[0].n as number;
   }
 
   /**
@@ -38,7 +25,7 @@ export class SalesRepository extends SalesRepositoryPort {
     client: { query: (sql: string, params?: unknown[]) => Promise<{ rows: any[] }> },
     c: { tipo: string; serie: string; numero: string },
   ) {
-    await client.query(`SELECT pg_advisory_xact_lock(hashtext($1))`, [
+    await client.query(`SELECT pg_advisory_xact_lock(hashtext($1))::text AS lock`, [
       `venta|${c.tipo}|${c.serie}|${c.numero}`.toUpperCase(),
     ]);
     const { rows } = await client.query(
@@ -72,6 +59,14 @@ export class SalesRepository extends SalesRepositoryPort {
         await client.query('ROLLBACK');
         return { error: 'COMPROBANTE_DUPLICADO', venta_previa: previa };
       }
+      // CU-03 (FA-3.4): solo se venden animales que siguen activos; si alguno ya salió
+      // mientras tanto, no se guarda nada.
+      const ids = data.ids as number[];
+      const { animales, noDisponibles } = await lockAnimals(client, farmId, ids, ['activo']);
+      if (noDisponibles.length) {
+        await client.query('ROLLBACK');
+        return { error: 'ANIMAL_NO_DISPONIBLE', no_disponibles: noDisponibles };
+      }
       const { rows } = await client.query(
         `INSERT INTO ventas
           (id_granja, id_animal, fecha, clasificacion, categoria, cantidad, comprador, precio,
@@ -79,11 +74,11 @@ export class SalesRepository extends SalesRepositoryPort {
          VALUES ($1,$2,$3::date,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) RETURNING *`,
         [
           farmId,
-          data.id_animal || null,
+          ids.length === 1 ? ids[0] : null,
           data.fecha,
-          data.clasificacion || null,
-          data.categoria || null,
-          data.cantidad,
+          commonValue(animales, 'raza'),
+          commonValue(animales, 'categoria'),
+          ids.length,
           data.comprador || null,
           data.precio || null,
           data.tipo_comprobante || null,
@@ -93,21 +88,10 @@ export class SalesRepository extends SalesRepositoryPort {
           userId,
         ],
       );
-      if (data.id_animal) {
-        // CU-03 (FA-3.4): solo se vende un animal que sigue activo; si otro usuario
-        // lo dio de baja o lo vendió mientras tanto, la venta completa se revierte.
-        const baja = await client.query(
-          `UPDATE animales SET estado = 'baja_venta', fecha_baja = $1::date,
-             motivo_baja = 'Venta', updated_at = NOW()
-           WHERE id = $2 AND id_granja = $3 AND estado = 'activo'
-           RETURNING id`,
-          [data.fecha, data.id_animal, farmId],
-        );
-        if (!baja.rows.length) {
-          await client.query('ROLLBACK');
-          return { error: 'ANIMAL_NO_DISPONIBLE' };
-        }
-      }
+      await dischargeAnimals(client, 'venta', rows[0].id, ids, {
+        fecha: data.fecha,
+        motivo: 'Venta',
+      });
       await client.query('COMMIT');
       return { venta: rows[0] };
     } catch (err) {
@@ -151,39 +135,30 @@ export class SalesRepository extends SalesRepositoryPort {
         await client.query('ROLLBACK');
         return { error: 'COMPROBANTE_DUPLICADO', venta_previa: previa };
       }
-      const { rows: animales } = await client.query(
-        `SELECT id, codigo, estado FROM animales
-         WHERE id_granja = $1 AND id = ANY($2::int[])`,
-        [farmId, ids],
-      );
-      const noDescarte = (animales as any[]).filter(
-        (a) => a.estado !== 'descarte',
-      );
-      if (noDescarte.length) {
+      const { animales, noDisponibles } = await lockAnimals(client, farmId, ids, ['descarte']);
+      if (noDisponibles.length) {
         await client.query('ROLLBACK');
         return {
           error: 'Some animals are not marked as discards',
-          animales: noDescarte.map((a) => a.codigo),
+          animales: noDisponibles,
         };
       }
       const creados: unknown[] = [];
-      for (const a of animales as any[]) {
+      for (const a of animales) {
         const { rows } = await client.query(
           `INSERT INTO ventas
-            (id_granja, id_animal, fecha, clasificacion, cantidad, comprador, precio,
+            (id_granja, id_animal, fecha, clasificacion, categoria, cantidad, comprador, precio,
              tipo_comprobante, serie, numero, created_by)
-           VALUES ($1,$2,$3::date,'descarte',1,$4,$5,$6,$7,$8,$9) RETURNING *`,
+           VALUES ($1,$2,$3::date,'descarte','descarte',1,$4,$5,$6,$7,$8,$9) RETURNING *`,
           [
             farmId, a.id, fecha, comprador || null, precio || null,
             comprobante.tipo, comprobante.serie, comprobante.numero, userId,
           ],
         );
-        await client.query(
-          `UPDATE animales SET estado='baja_venta', fecha_baja=$2::date,
-               motivo_baja='Venta de descarte agrupado', updated_at=NOW()
-           WHERE id=$1`,
-          [a.id, fecha],
-        );
+        await dischargeAnimals(client, 'venta', rows[0].id, [a.id], {
+          fecha,
+          motivo: 'Venta de descarte agrupado',
+        });
         creados.push(rows[0]);
       }
       await client.query('COMMIT');
@@ -198,7 +173,13 @@ export class SalesRepository extends SalesRepositoryPort {
 
   async list(farmId: number) {
     const { rows } = await this.db.query(
-      `SELECT * FROM ventas WHERE id_granja = $1 ORDER BY fecha DESC`,
+      `SELECT v.*,
+              (SELECT COALESCE(json_agg(a.codigo ORDER BY a.codigo), '[]')
+                 FROM venta_animales va JOIN animales a ON a.id = va.id_animal
+                WHERE va.id_venta = v.id) AS animales
+         FROM ventas v
+        WHERE v.id_granja = $1
+        ORDER BY v.fecha DESC, v.id DESC`,
       [farmId],
     );
     return rows;

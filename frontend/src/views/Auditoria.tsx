@@ -4,6 +4,9 @@ import React, { useCallback, useEffect, useState } from 'react';
 import api from '@/lib/api';
 import { page as s } from '@/lib/ui';
 
+/** Ruta de la API para anular cada tipo de registro. */
+const RUTA_ANULAR = { mortalidad: 'mortality', venta: 'sale' };
+
 /** Trazabilidad / anulación */
 const Auditoria = () => {
   const [rows, setRows] = useState([]);
@@ -32,10 +35,11 @@ const Auditoria = () => {
     setError('');
     setOk('');
     try {
-      await api.post(`/audit/void/${anular.tipo}/${anular.id}`, {
+      const { data } = await api.post(`/audit/void/${RUTA_ANULAR[anular.tipo]}/${anular.id}`, {
         motivo: anular.motivo,
       });
-      setOk(`Registro ${anular.tipo} #${anular.id} anulado`);
+      const n = data.animales_reactivados?.length || 0;
+      setOk(`Registro ${anular.tipo} #${anular.id} anulado. Animales devueltos a la granja: ${n}`);
       setAnular({ ...anular, id: '', motivo: '' });
       load();
     } catch (err) {
@@ -62,7 +66,9 @@ const Auditoria = () => {
         <input
           style={s.input}
           required
-          placeholder="ID registro"
+          type="number"
+          min="1"
+          placeholder="N.º de registro"
           value={anular.id}
           onChange={(e) => setAnular({ ...anular, id: e.target.value })}
         />

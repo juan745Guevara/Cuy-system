@@ -1,6 +1,7 @@
 import { BreedingsRepositoryPort } from '../../domain/ports/breedings.repository.port';
 import { Injectable } from '@nestjs/common';
 import { CuyesDepsService } from '../../application/cuyes-deps.service';
+import { dischargeAnimals, lockAnimals } from '../../../shared/animals/animal-discharge';
 
 @Injectable()
 export class BreedingsRepository extends BreedingsRepositoryPort {
@@ -151,18 +152,23 @@ export class BreedingsRepository extends BreedingsRepositoryPort {
       const client = await this.db.connect();
       try {
         await client.query('BEGIN');
-        await client.query(
-          `UPDATE animales SET estado = 'baja_muerte', fecha_baja = $1::date,
-             motivo_baja = 'Died during breeding cycle', updated_at = NOW()
-           WHERE id = $2 AND id_granja = $3`,
-          [fechaRes, hembraId, farmId]
-        );
-        await client.query(
+        const id = Number(hembraId);
+        const { noDisponibles } = await lockAnimals(client, farmId, [id], ['activo', 'descarte']);
+        if (noDisponibles.length) {
+          // Ya tenía una salida registrada: no se duplica la mortalidad.
+          await client.query('ROLLBACK');
+          return;
+        }
+        const { rows } = await client.query(
           `INSERT INTO mortalidad
             (id_granja, id_animal, fecha, categoria, cantidad, causa, created_by)
-           VALUES ($1,$2,$3::date,'reproductora',1,'Died during breeding cycle',$4)`,
-          [farmId, hembraId, fechaRes, userId]
+           VALUES ($1,$2,$3::date,'reproductora',1,'Died during breeding cycle',$4) RETURNING id`,
+          [farmId, id, fechaRes, userId]
         );
+        await dischargeAnimals(client, 'mortalidad', rows[0].id, [id], {
+          fecha: fechaRes,
+          motivo: 'Died during breeding cycle',
+        });
         await client.query('COMMIT');
       } catch (err) {
         await client.query('ROLLBACK');

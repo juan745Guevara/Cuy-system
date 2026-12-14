@@ -1,6 +1,7 @@
 import { ReportsRepositoryPort } from '../../domain/ports/reports.repository.port';
 import { Injectable } from '@nestjs/common';
 import { CuyesDepsService } from '../../application/cuyes-deps.service';
+import { salidasVigentesSql } from '../../../shared/animals/animal-discharge';
 
 @Injectable()
 export class ReportsRepository extends ReportsRepositoryPort {
@@ -108,7 +109,7 @@ export class ReportsRepository extends ReportsRepositoryPort {
   async getMonthlyMortality(farmId, year, month) {
       const { rows } = await this.db.query(
         `SELECT LOWER(COALESCE(categoria,'')) AS categoria, COALESCE(SUM(cantidad),0)::int AS n
-         FROM mortalidad WHERE id_granja=$1
+         FROM ${salidasVigentesSql('mortalidad')} s WHERE id_granja=$1
            AND EXTRACT(YEAR FROM fecha)=$2 AND EXTRACT(MONTH FROM fecha)=$3
          GROUP BY LOWER(COALESCE(categoria,''))`,
         [farmId, year, month]
@@ -118,7 +119,7 @@ export class ReportsRepository extends ReportsRepositoryPort {
   async getMonthlySales(farmId, year, month) {
       const { rows } = await this.db.query(
         `SELECT LOWER(COALESCE(categoria,'')) AS categoria, COALESCE(SUM(cantidad),0)::int AS n
-         FROM ventas WHERE id_granja=$1
+         FROM ${salidasVigentesSql('venta')} s WHERE id_granja=$1
            AND EXTRACT(YEAR FROM fecha)=$2 AND EXTRACT(MONTH FROM fecha)=$3
          GROUP BY LOWER(COALESCE(categoria,''))`,
         [farmId, year, month]
@@ -186,12 +187,12 @@ export class ReportsRepository extends ReportsRepositoryPort {
       );
       const mort = await this.db.query(
         `SELECT COALESCE(SUM(cantidad),0)::int AS n FROM mortalidad
-         WHERE id_granja=$1 AND EXTRACT(YEAR FROM fecha)=$2${mesFilter.replace('{{col}}', 'fecha')}`,
+         WHERE anulado IS NOT TRUE AND id_granja=$1 AND EXTRACT(YEAR FROM fecha)=$2${mesFilter.replace('{{col}}', 'fecha')}`,
         nacParams
       );
       const vent = await this.db.query(
         `SELECT COALESCE(SUM(cantidad),0)::int AS n FROM ventas
-         WHERE id_granja=$1 AND EXTRACT(YEAR FROM fecha)=$2${mesFilter.replace('{{col}}', 'fecha')}`,
+         WHERE anulado IS NOT TRUE AND id_granja=$1 AND EXTRACT(YEAR FROM fecha)=$2${mesFilter.replace('{{col}}', 'fecha')}`,
         nacParams
       );
       return {

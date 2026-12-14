@@ -28,7 +28,7 @@ export class ProcesosRepository extends ProcesosRepositoryPort {
              WHERE p.id_granja = $1
                AND date_trunc('month', d.fecha_destete) = date_trunc('month', CURRENT_DATE)) AS destetes_mes,
            (SELECT COALESCE(SUM(m.cantidad),0)::int FROM mortalidad m
-             WHERE m.id_granja = $1
+             WHERE m.id_granja = $1 AND m.anulado IS NOT TRUE
                AND date_trunc('month', m.fecha) = date_trunc('month', CURRENT_DATE)) AS mortalidad_mes,
            (SELECT COUNT(*)::int FROM animales a
              LEFT JOIN categorias c ON c.id = a.id_categoria
@@ -56,13 +56,13 @@ export class ProcesosRepository extends ProcesosRepositoryPort {
       this.db.query(
         `SELECT
            (SELECT COUNT(*)::int FROM ventas v
-             WHERE v.id_granja = $1
+             WHERE v.id_granja = $1 AND v.anulado IS NOT TRUE
                AND date_trunc('month', v.fecha) = date_trunc('month', CURRENT_DATE)) AS ventas_mes,
            (SELECT COALESCE(SUM(v.cantidad),0)::int FROM ventas v
-             WHERE v.id_granja = $1
+             WHERE v.id_granja = $1 AND v.anulado IS NOT TRUE
                AND date_trunc('month', v.fecha) = date_trunc('month', CURRENT_DATE)) AS cuyes_vendidos_mes,
            (SELECT COALESCE(SUM(v.precio),0) FROM ventas v
-             WHERE v.id_granja = $1
+             WHERE v.id_granja = $1 AND v.anulado IS NOT TRUE
                AND date_trunc('month', v.fecha) = date_trunc('month', CURRENT_DATE)) AS ingresos_mes,
            (SELECT COUNT(*)::int FROM animales a
              WHERE a.id_granja = $1 AND a.estado = 'descarte') AS descartes_pendientes`,

@@ -4,6 +4,7 @@ import {
 } from '../../domain/ports/inventory.repository.port';
 import { Injectable } from '@nestjs/common';
 import { CuyesDepsService } from '../../application/cuyes-deps.service';
+import { salidasVigentesSql } from '../../../shared/animals/animal-discharge';
 
 @Injectable()
 export class InventoryRepository extends InventoryRepositoryPort {
@@ -67,7 +68,7 @@ export class InventoryRepository extends InventoryRepositoryPort {
     const { rows } = await this.db.query(
       `SELECT COALESCE(SUM(cantidad),0)::int AS mortalidad,
               COALESCE(categoria,'sin_categoria') AS categoria
-       FROM mortalidad
+       FROM ${salidasVigentesSql('mortalidad')} s
        WHERE id_granja = $1 AND fecha BETWEEN $2::date AND $3::date
        GROUP BY COALESCE(categoria,'sin_categoria')`,
       [farmId, ini, fin],
@@ -79,7 +80,7 @@ export class InventoryRepository extends InventoryRepositoryPort {
     const { rows } = await this.db.query(
       `SELECT COALESCE(SUM(cantidad),0)::int AS ventas,
               COALESCE(categoria,'sin_categoria') AS categoria
-       FROM ventas
+       FROM ${salidasVigentesSql('venta')} s
        WHERE id_granja = $1 AND fecha BETWEEN $2::date AND $3::date
        GROUP BY COALESCE(categoria,'sin_categoria')`,
       [farmId, ini, fin],
@@ -144,11 +145,11 @@ export class InventoryRepository extends InventoryRepositoryPort {
                   AND EXTRACT(YEAR FROM p.fecha_parto) = $2
                   AND EXTRACT(MONTH FROM p.fecha_parto) = $3) AS nacimientos,
               (SELECT COALESCE(SUM(cantidad),0)::int FROM mortalidad m
-                WHERE m.id_granja = g.id
+                WHERE m.id_granja = g.id AND m.anulado IS NOT TRUE
                   AND EXTRACT(YEAR FROM m.fecha) = $2
                   AND EXTRACT(MONTH FROM m.fecha) = $3) AS mortalidad,
               (SELECT COALESCE(SUM(cantidad),0)::int FROM ventas v
-                WHERE v.id_granja = g.id
+                WHERE v.id_granja = g.id AND v.anulado IS NOT TRUE
                   AND EXTRACT(YEAR FROM v.fecha) = $2
                   AND EXTRACT(MONTH FROM v.fecha) = $3) AS ventas
        FROM granjas g

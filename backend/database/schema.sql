@@ -409,3 +409,40 @@ END $$;
 -- Ventas: búsqueda del comprobante para impedir su reutilización (CU-03).
 CREATE INDEX IF NOT EXISTS idx_ventas_comprobante
   ON ventas (UPPER(TRIM(serie)), UPPER(TRIM(numero)));
+
+-- Animales que salieron en cada venta o mortalidad (issue #5).
+-- Guarda la categoría al momento de la salida y cómo estaba el animal antes,
+-- para poder devolverlo a la población si el registro se anula.
+CREATE TABLE IF NOT EXISTS venta_animales (
+  id_venta INTEGER NOT NULL REFERENCES ventas(id) ON DELETE CASCADE,
+  id_animal INTEGER NOT NULL REFERENCES animales(id),
+  id_categoria INTEGER REFERENCES categorias(id),
+  estado_previo VARCHAR(20) NOT NULL DEFAULT 'activo',
+  fecha_baja_previa DATE,
+  motivo_baja_previo TEXT,
+  PRIMARY KEY (id_venta, id_animal)
+);
+CREATE TABLE IF NOT EXISTS mortalidad_animales (
+  id_mortalidad INTEGER NOT NULL REFERENCES mortalidad(id) ON DELETE CASCADE,
+  id_animal INTEGER NOT NULL REFERENCES animales(id),
+  id_categoria INTEGER REFERENCES categorias(id),
+  estado_previo VARCHAR(20) NOT NULL DEFAULT 'activo',
+  fecha_baja_previa DATE,
+  motivo_baja_previo TEXT,
+  PRIMARY KEY (id_mortalidad, id_animal)
+);
+CREATE INDEX IF NOT EXISTS idx_venta_animales_animal ON venta_animales(id_animal);
+CREATE INDEX IF NOT EXISTS idx_mortalidad_animales_animal ON mortalidad_animales(id_animal);
+
+-- Registros anteriores con un animal identificado: se completa su detalle.
+INSERT INTO venta_animales (id_venta, id_animal, id_categoria, estado_previo)
+SELECT v.id, a.id, a.id_categoria,
+       CASE WHEN a.motivo_baja = 'Venta de descarte agrupado' THEN 'descarte' ELSE 'activo' END
+  FROM ventas v JOIN animales a ON a.id = v.id_animal
+ WHERE v.anulado IS NOT TRUE
+ON CONFLICT DO NOTHING;
+INSERT INTO mortalidad_animales (id_mortalidad, id_animal, id_categoria)
+SELECT m.id, a.id, a.id_categoria
+  FROM mortalidad m JOIN animales a ON a.id = m.id_animal
+ WHERE m.anulado IS NOT TRUE
+ON CONFLICT DO NOTHING;

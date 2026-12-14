@@ -1,6 +1,12 @@
 import { AuditRepositoryPort } from '../../domain/ports/audit.repository.port';
 import { Injectable } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../../shared/prisma/prisma.service';
+import { restoreAnimals, SqlClient } from '../../../shared/animals/animal-discharge';
+
+const rawClient = (tx: Prisma.TransactionClient): SqlClient => ({
+  query: async (sql, params = []) => ({ rows: await tx.$queryRawUnsafe<any[]>(sql, ...params) }),
+});
 
 @Injectable()
 export class AuditRepository extends AuditRepositoryPort {
@@ -34,32 +40,35 @@ export class AuditRepository extends AuditRepositoryPort {
     });
   }
 
-  async voidMortality(id: number, farmId: number, motivo: string) {
-    const result = await this.prisma.mortalidad.updateMany({
-      where: { id, id_granja: farmId },
-      data: { anulado: true, motivo_anulacion: motivo },
-    });
-    if (!result.count) return null;
-    return this.prisma.mortalidad.findFirst({
-      where: { id, id_granja: farmId },
-    });
-  }
-
   findSale(id: number, farmId: number) {
     return this.prisma.venta.findFirst({
       where: { id, id_granja: farmId },
     });
   }
 
-
-  async voidSale(id: number, farmId: number, motivo: string) {
-    const result = await this.prisma.venta.updateMany({
-      where: { id, id_granja: farmId },
-      data: { anulado: true, motivo_anulacion: motivo },
+  voidMortality(id: number, farmId: number, motivo: string) {
+    return this.prisma.$transaction(async (tx) => {
+      const { count } = await tx.mortalidad.updateMany({
+        where: { id, id_granja: farmId, NOT: { anulado: true } },
+        data: { anulado: true, motivo_anulacion: motivo },
+      });
+      if (!count) return null;
+      const reactivados = await restoreAnimals(rawClient(tx), 'mortalidad', id);
+      const registro = await tx.mortalidad.findFirst({ where: { id, id_granja: farmId } });
+      return { registro, reactivados };
     });
-    if (!result.count) return null;
-    return this.prisma.venta.findFirst({
-      where: { id, id_granja: farmId },
+  }
+
+  voidSale(id: number, farmId: number, motivo: string) {
+    return this.prisma.$transaction(async (tx) => {
+      const { count } = await tx.venta.updateMany({
+        where: { id, id_granja: farmId, NOT: { anulado: true } },
+        data: { anulado: true, motivo_anulacion: motivo },
+      });
+      if (!count) return null;
+      const reactivados = await restoreAnimals(rawClient(tx), 'venta', id);
+      const registro = await tx.venta.findFirst({ where: { id, id_granja: farmId } });
+      return { registro, reactivados };
     });
   }
 }

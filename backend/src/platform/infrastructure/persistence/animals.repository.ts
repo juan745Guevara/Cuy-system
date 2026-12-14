@@ -35,11 +35,15 @@ const HISTORIAL_SQL = `
          'Destete M:'||d.destetados_m||' H:'||d.destetados_h, d.created_at
   FROM destetes d JOIN partos p ON p.id = d.id_parto WHERE p.id_hembra = $1
   UNION ALL
-  SELECT 'mortalidad', m.fecha::text, COALESCE(m.causa,'Mortalidad'), m.created_at
-  FROM mortalidad m WHERE m.id_animal = $1
+  SELECT 'mortalidad', m.fecha::text, COALESCE(m.causa,'Mortalidad') || CASE WHEN m.anulado THEN ' (anulada)' ELSE '' END, m.created_at
+  FROM mortalidad m
+  WHERE m.id_animal = $1
+     OR EXISTS (SELECT 1 FROM mortalidad_animales ma WHERE ma.id_mortalidad = m.id AND ma.id_animal = $1)
   UNION ALL
-  SELECT 'venta', v.fecha::text, 'Venta', v.created_at
-  FROM ventas v WHERE v.id_animal = $1
+  SELECT 'venta', v.fecha::text, 'Venta' || CASE WHEN v.anulado THEN ' (anulada)' ELSE '' END, v.created_at
+  FROM ventas v
+  WHERE v.id_animal = $1
+     OR EXISTS (SELECT 1 FROM venta_animales va WHERE va.id_venta = v.id AND va.id_animal = $1)
   UNION ALL
   SELECT m.tipo,
          m.fecha::text,

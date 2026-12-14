@@ -32,18 +32,15 @@ export class MortalityController {
   @Post()
   @UseGuards(RolesGuard)
   @Roles('superadmin', 'admin', 'encargado', 'auxiliar')
-  @ApiOperation({ summary: 'Registrar mortalidad (individual o por lote)' })
+  @ApiOperation({ summary: 'Registrar mortalidad de uno o varios animales' })
   @ApiJsonBody(
     {
       fecha: 'date',
-      cantidad: 'integer',
-      id_animal: 'integer',
-      clasificacion: 'string',
-      categoria: 'string',
+      id_animales: 'integer[]',
       causa: 'string',
       id_jaula: 'integer',
     },
-    ['fecha', 'cantidad'],
+    ['fecha', 'id_animales'],
   )
   async create(
     @FarmId() farmId: number,
