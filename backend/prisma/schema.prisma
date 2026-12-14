@@ -162,6 +162,8 @@ model Categoria {
 
   especie  Especie  @relation(fields: [id_especie], references: [id])
   animales Animal[]
+  salidas_venta      VentaAnimal[]
+  salidas_mortalidad MortalidadAnimal[]
 
   @@unique([id_especie, nombre])
   @@map("categorias")
@@ -202,6 +204,8 @@ model Animal {
   pesajes          Pesaje[]
   tratamientos     Tratamiento[]
   alertas_ocultas  AlertaDescarte[]
+  salidas_venta      VentaAnimal[]
+  salidas_mortalidad MortalidadAnimal[]
 
   @@unique([id_granja, codigo_norm])
   @@index([codigo_norm], map: "idx_animales_codigo_norm")
@@ -337,6 +341,7 @@ model Mortalidad {
   animal  Animal?  @relation(fields: [id_animal], references: [id])
   recinto Recinto? @relation(fields: [id_jaula], references: [id])
   creador Usuario? @relation("MortalidadCreatedBy", fields: [created_by], references: [id])
+  animales_baja MortalidadAnimal[]
 
   @@map("mortalidad")
 }
@@ -364,6 +369,7 @@ model Venta {
   granja  Granja   @relation(fields: [id_granja], references: [id])
   animal  Animal?  @relation(fields: [id_animal], references: [id])
   creador Usuario? @relation("VentaCreatedBy", fields: [created_by], references: [id])
+  animales_baja VentaAnimal[]
 
   @@map("ventas")
 }
@@ -546,4 +552,40 @@ model ConteoInventario {
 
   @@index([id_granja, fecha], map: "idx_conteos_granja_fecha")
   @@map("conteos_inventario")
+}
+
+/// Animales que salieron en una venta y su estado anterior (permite anularla).
+model VentaAnimal {
+  id_venta           Int
+  id_animal          Int
+  id_categoria       Int?
+  estado_previo      String    @default("activo") @db.VarChar(20)
+  fecha_baja_previa  DateTime? @db.Date
+  motivo_baja_previo String?
+
+  venta     Venta      @relation(fields: [id_venta], references: [id], onDelete: Cascade)
+  animal    Animal     @relation(fields: [id_animal], references: [id])
+  categoria Categoria? @relation(fields: [id_categoria], references: [id])
+
+  @@id([id_venta, id_animal])
+  @@index([id_animal], map: "idx_venta_animales_animal")
+  @@map("venta_animales")
+}
+
+/// Animales dados de baja en un registro de mortalidad y su estado anterior.
+model MortalidadAnimal {
+  id_mortalidad      Int
+  id_animal          Int
+  id_categoria       Int?
+  estado_previo      String    @default("activo") @db.VarChar(20)
+  fecha_baja_previa  DateTime? @db.Date
+  motivo_baja_previo String?
+
+  mortalidad Mortalidad @relation(fields: [id_mortalidad], references: [id], onDelete: Cascade)
+  animal     Animal     @relation(fields: [id_animal], references: [id])
+  categoria  Categoria? @relation(fields: [id_categoria], references: [id])
+
+  @@id([id_mortalidad, id_animal])
+  @@index([id_animal], map: "idx_mortalidad_animales_animal")
+  @@map("mortalidad_animales")
 }

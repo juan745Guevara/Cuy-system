@@ -35,52 +35,50 @@ export function createSqlBridge(prisma: PrismaClient): SqlBridge {
   return {
     query: createQueryFn(prisma),
 
+    /**
+     * Abre una transacción de Prisma con la interfaz de un cliente `pg`.
+     * COMMIT y ROLLBACK esperan a que la base termine: al volver, el cambio ya es visible,
+     * y si la confirmación falla, COMMIT lanza el error en lugar de perderlo.
+     */
     connect() {
       return new Promise((resolve, reject) => {
-        prisma
-          .$transaction(async (tx) => {
-            let finished = false;
-            let rollbackRequested = false;
+        let opened = false;
+        let finish: (end: 'COMMIT' | 'ROLLBACK') => void;
+        const end = new Promise<'COMMIT' | 'ROLLBACK'>((r) => {
+          finish = r;
+        });
 
-            const client = {
-              query: async (sql: string, params: unknown[] = []) => {
-                const cmd = sql.trim().toUpperCase();
-                if (cmd === 'BEGIN') return { rows: [] };
-                if (cmd === 'COMMIT') {
-                  finished = true;
-                  return { rows: [] };
-                }
-                if (cmd.startsWith('ROLLBACK')) {
-                  rollbackRequested = true;
-                  finished = true;
-                  // Return normally so the caller's own catch block (which issued the
-                  // ROLLBACK while handling its real error) can re-throw that original
-                  // error instead of having it replaced by this one. The busy-wait loop
-                  // below still aborts the underlying Prisma transaction via `rollbackRequested`.
-                  return { rows: [] };
-                }
-                return toRows(await tx.$queryRawUnsafe(sql, ...params));
-              },
-              release() {
-                if (!finished) finished = true;
-              },
-            };
-
-            resolve(client);
-
-            while (!finished) {
-              await new Promise((r) => setTimeout(r, 0));
-            }
-
-            if (rollbackRequested) {
-              throw new Error('ROLLBACK');
-            }
-          })
-          .catch((err: Error & { pgRollback?: boolean }) => {
-            if (err.message !== 'ROLLBACK' && !err.pgRollback) {
-              reject(err);
-            }
+        const done = prisma.$transaction(async (tx) => {
+          opened = true;
+          resolve({
+            query: async (sql: string, params: unknown[] = []) => {
+              const cmd = sql.trim().toUpperCase();
+              if (cmd === 'BEGIN') return { rows: [] };
+              if (cmd === 'COMMIT') {
+                finish('COMMIT');
+                await done;
+                return { rows: [] };
+              }
+              if (cmd.startsWith('ROLLBACK')) {
+                finish('ROLLBACK');
+                // No se lanza nada: quien pidió el ROLLBACK vuelve a lanzar su error original.
+                await done.catch(() => undefined);
+                return { rows: [] };
+              }
+              return toRows(await tx.$queryRawUnsafe(sql, ...params));
+            },
+            release() {
+              finish('COMMIT');
+            },
           });
+
+          if ((await end) === 'ROLLBACK') throw new Error('ROLLBACK');
+        });
+
+        // Si ni siquiera se pudo abrir, falla connect(); después, el error llega por COMMIT.
+        done.catch((err: Error) => {
+          if (!opened) reject(err);
+        });
       });
     },
   };

@@ -4,6 +4,7 @@ import { MortalityRepositoryPort } from '../domain/ports/mortality.repository.po
 import { SharedDepsService } from '../../shared/deps/shared-deps.service';
 
 import { isValidDateStr, esFechaFutura } from '../../shared/utils/helpers';
+import { readAnimalSelection } from '../../shared/animals/animal-selection';
 
 @Injectable()
 export class MortalityService {
@@ -25,49 +26,31 @@ export class MortalityService {
     userId: number;
     body: Record<string, unknown>;
   }) {
-    const { id_animal, fecha, clasificacion, categoria, cantidad, causa, id_jaula } =
-      body || {};
-    if (!fecha || !cantidad) return fail('date and quantity are required');
+    const { fecha, causa, id_jaula } = body || {};
+    if (!fecha) return fail('date is required', 400, { campo: 'fecha' });
     if (!isValidDateStr(fecha)) return fail('Invalid date', 400, { campo: 'fecha' });
     if (esFechaFutura(fecha)) {
       return fail('date cannot be in the future', 400, { campo: 'fecha' });
     }
-    const cant = Number(cantidad);
-    if (!Number.isFinite(cant) || cant <= 0) {
-      return fail('quantity must be greater than zero', 400, { campo: 'cantidad' });
-    }
-
-    if (!id_animal) {
-      const disponible = await this.repository.countPopulation(
-        farmId,
-        categoria ? String(categoria) : undefined,
-      );
-      if (cant > disponible) {
-        return fail(
-          `quantity (${cant}) exceeds available category population (${disponible})`,
-          400,
-          { campo: 'cantidad', disponible },
-        );
-      }
-    }
+    const seleccion = readAnimalSelection(body);
+    if (seleccion.error) return fail(seleccion.error, 400, { campo: seleccion.campo });
+    const { ids } = seleccion;
 
     try {
       const result = await this.repository.create({
         farmId,
         userId,
         data: {
-          id_animal,
+          ids,
           fecha,
-          clasificacion,
-          categoria,
-          cantidad: cant,
           causa,
           id_jaula,
         },
       });
       if (result.error === 'ANIMAL_NO_DISPONIBLE') {
-        return fail('the animal is no longer in the population (sold or already dead)', 409, {
-          campo: 'id_animal',
+        return fail('some animals are no longer in the population (sold or already dead)', 409, {
+          campo: 'id_animales',
+          no_disponibles: result.no_disponibles,
         });
       }
       const row = result.registro;
@@ -77,8 +60,8 @@ export class MortalityService {
         accion: 'crear',
         entidad: 'mortalidad',
         idEntidad: row.id,
-        despues: row,
-        detalle: `Mortality of ${cant} ${categoria || (id_animal ? `animal ${id_animal}` : 'animals')}`,
+        despues: { ...row, id_animales: ids },
+        detalle: `Mortality of ${ids.length} ${row.categoria || 'animals'}`,
       });
       return ok(row, 201);
     } catch (err) {

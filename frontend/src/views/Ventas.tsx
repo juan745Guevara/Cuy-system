@@ -1,8 +1,9 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
-import api from '@/lib/api';
+import api, { clearApiCache } from '@/lib/api';
 import { page as s } from '@/lib/ui';
+import SelectorAnimales from '@/components/SelectorAnimales';
 import { clearDraft, loadDraft, saveDraft } from '@/lib/draftForm';
 
 const DRAFT_KEY = 'draft:ventas';
@@ -22,8 +23,8 @@ function mensajeVenta(err, porDefecto) {
       data.venta_previa.granja ? ` (${data.venta_previa.granja})` : ''
     }. Verifique la serie y el número.`;
   }
-  if (err.response?.status === 409 && data?.campo === 'id_animal') {
-    return 'El animal ya no está activo (fue vendido, murió o se descartó). Elija otro.';
+  if (err.response?.status === 409 && data?.campo === 'id_animales') {
+    return 'Algún animal ya no está activo (fue vendido, murió o se descartó). Se actualizó la lista: revise la selección.';
   }
   if (['tipo_comprobante', 'serie', 'numero'].includes(data?.campo)) {
     return 'Ingrese el tipo, la serie y el número del comprobante emitido por la caja UNAS.';
@@ -31,11 +32,8 @@ function mensajeVenta(err, porDefecto) {
   return data?.error || data?.message || porDefecto;
 }
 const emptyForm = () => ({
-  id_animal: '',
+  id_animales: [],
   fecha: new Date().toISOString().slice(0, 10),
-  clasificacion: '',
-  categoria: '',
-  cantidad: 1,
   comprador: '',
   precio: '',
   tipo_comprobante: '',
@@ -47,8 +45,6 @@ const emptyForm = () => ({
 const Ventas = () => {
   const [lista, setLista] = useState([]);
   const [animales, setAnimales] = useState([]);
-  const [categorias, setCategorias] = useState([]);
-  const [razas, setRazas] = useState([]);
   const [error, setError] = useState('');
   const [ok, setOk] = useState('');
   const [descartes, setDescartes] = useState([]);
@@ -61,20 +57,20 @@ const Ventas = () => {
     serie: '',
     numero: '',
   });
-  const [form, setForm] = useState(() => loadDraft(DRAFT_KEY) || emptyForm());
+  const [form, setForm] = useState(() => ({ ...emptyForm(), ...loadDraft(DRAFT_KEY) }));
 
   const load = useCallback(async () => {
     try {
-      const [v, a, c, r] = await Promise.all([
+      const [v, a] = await Promise.all([
         api.get('/cuyes/sales'),
         api.get('/animals', { params: { estado: 'activo' } }),
-        api.get('/cuyes/catalogs/categories'),
-        api.get('/cuyes/catalogs/breeds'),
       ]);
       setLista(v.data);
-      setAnimales(a.data.data || a.data);
-      setCategorias(c.data);
-      setRazas(r.data);
+      const activos = a.data.data || a.data;
+      setAnimales(activos);
+      // Un borrador puede traer animales que ya salieron de la granja.
+      const vigentes = new Set(activos.map((x) => x.id));
+      setForm((f) => ({ ...f, id_animales: f.id_animales.filter((id) => vigentes.has(id)) }));
     } catch (err) {
       setError(err.response?.data?.error || 'Error al cargar');
     }
@@ -137,30 +133,30 @@ const Ventas = () => {
     e.preventDefault();
     setError('');
     setOk('');
-    const cantidad = Number(form.cantidad);
-    if (!cantidad || cantidad < 1) {
-      setError('Cantidad mínima: 1');
+    if (!form.id_animales.length) {
+      setError('Seleccione los animales que salen.');
       return;
     }
     try {
       await api.post('/cuyes/sales', {
         fecha: form.fecha,
-        id_animal: form.id_animal ? Number(form.id_animal) : null,
-        clasificacion: form.clasificacion || null,
-        categoria: form.categoria || null,
-        cantidad,
+        id_animales: form.id_animales,
         comprador: form.comprador || null,
         precio: form.precio ? Number(form.precio) : null,
         tipo_comprobante: form.tipo_comprobante,
         serie: form.serie,
         numero: form.numero,
       });
-      setOk('Venta registrada');
+      setOk(`Venta registrada: ${form.id_animales.length} animal(es) dados de baja`);
       clearDraft(DRAFT_KEY);
       setForm(emptyForm());
       load();
     } catch (err) {
-      setError(mensajeVenta(err, 'No se pudo registrar (revise tope de población)'));
+      setError(mensajeVenta(err, 'No se pudo registrar la venta'));
+      if (err.response?.status === 409) {
+        clearApiCache();
+        load();
+      }
     }
   };
 
@@ -172,6 +168,11 @@ const Ventas = () => {
       {ok && <div style={s.ok}>{ok}</div>}
 
       <form onSubmit={crear} style={{ ...s.card, ...s.row }}>
+        <SelectorAnimales
+          animales={animales}
+          value={form.id_animales}
+          onChange={(id_animales) => setForm((f) => ({ ...f, id_animales }))}
+        />
         <input
           style={s.input}
           type="date"
@@ -179,50 +180,6 @@ const Ventas = () => {
           value={form.fecha}
           onChange={(e) => setForm({ ...form, fecha: e.target.value })}
         />
-        <select
-          style={s.select}
-          value={form.id_animal}
-          onChange={(e) => setForm({ ...form, id_animal: e.target.value })}
-        >
-          <option value="">Animal (opc.)</option>
-          {animales.map((a) => (
-            <option key={a.id} value={a.id}>
-              {a.codigo}
-            </option>
-          ))}
-        </select>
-        <input
-          style={s.input}
-          type="number"
-          min="1"
-          required
-          value={form.cantidad}
-          onChange={(e) => setForm({ ...form, cantidad: e.target.value })}
-        />
-        <select
-          style={s.select}
-          value={form.categoria}
-          onChange={(e) => setForm({ ...form, categoria: e.target.value })}
-        >
-          <option value="">Categoría</option>
-          {categorias.map((c) => (
-            <option key={c.id} value={c.nombre}>
-              {c.nombre}
-            </option>
-          ))}
-        </select>
-        <select
-          style={s.select}
-          value={form.clasificacion}
-          onChange={(e) => setForm({ ...form, clasificacion: e.target.value })}
-        >
-          <option value="">Clasificación / raza</option>
-          {razas.map((r) => (
-            <option key={r.id} value={r.nombre}>
-              {r.nombre}
-            </option>
-          ))}
-        </select>
         <input
           style={s.input}
           placeholder="Comprador"
@@ -353,20 +310,25 @@ const Ventas = () => {
       <div style={s.tableScroll}><table style={s.table}>
         <thead>
           <tr>
+            <th style={s.th}>N.º</th>
             <th style={s.th}>Fecha</th>
             <th style={s.th}>Cantidad</th>
+            <th style={s.th}>Animales</th>
             <th style={s.th}>Categoría</th>
             <th style={s.th}>Clasificación</th>
             <th style={s.th}>Comprador</th>
             <th style={s.th}>Precio</th>
             <th style={s.th}>Comprobante</th>
+            <th style={s.th}>Estado</th>
           </tr>
         </thead>
         <tbody>
           {lista.map((v) => (
-            <tr key={v.id}>
+            <tr key={v.id} style={v.anulado ? { opacity: 0.55 } : undefined}>
+              <td style={s.td}>{v.id}</td>
               <td style={s.td}>{String(v.fecha).slice(0, 10)}</td>
               <td style={s.td}>{v.cantidad}</td>
+              <td style={s.td}>{v.animales?.length ? v.animales.join(', ') : '—'}</td>
               <td style={s.td}>{v.categoria || '—'}</td>
               <td style={s.td}>{v.clasificacion || '—'}</td>
               <td style={s.td}>{v.comprador || '—'}</td>
@@ -376,6 +338,7 @@ const Ventas = () => {
                   ? `${v.tipo_comprobante} ${v.serie || ''}-${v.numero || ''}`
                   : '—'}
               </td>
+              <td style={s.td}>{v.anulado ? 'Anulada' : 'Vigente'}</td>
             </tr>
           ))}
         </tbody>

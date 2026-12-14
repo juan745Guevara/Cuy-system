@@ -64,14 +64,11 @@ export class SalesController {
   @Post()
   @UseGuards(RolesGuard)
   @Roles('superadmin', 'admin', 'encargado', 'auxiliar')
-  @ApiOperation({ summary: 'Registrar venta (individual o por lote) con comprobante de la caja UNAS' })
+  @ApiOperation({ summary: 'Registrar venta de uno o varios animales con un comprobante de la caja UNAS' })
   @ApiJsonBody(
     {
       fecha: 'date',
-      cantidad: 'integer',
-      id_animal: 'integer',
-      clasificacion: 'string',
-      categoria: 'string',
+      id_animales: 'integer[]',
       comprador: 'string',
       precio: 'number',
       tipo_comprobante: 'string',
@@ -79,7 +76,7 @@ export class SalesController {
       numero: 'string',
       observaciones: 'string',
     },
-    ['fecha', 'cantidad', 'tipo_comprobante', 'serie', 'numero'],
+    ['fecha', 'id_animales', 'tipo_comprobante', 'serie', 'numero'],
   )
   async create(
     @FarmId() farmId: number,

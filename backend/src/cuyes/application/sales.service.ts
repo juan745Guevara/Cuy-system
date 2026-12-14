@@ -4,6 +4,7 @@ import { SalesRepositoryPort } from '../domain/ports/sales.repository.port';
 import { CuyesDepsService } from './cuyes-deps.service';
 
 import { isValidDateStr, esFechaFutura } from '../../shared/utils/helpers';
+import { readAnimalSelection } from '../../shared/animals/animal-selection';
 
 type Comprobante = { tipo: string; serie: string; numero: string };
 
@@ -49,41 +50,22 @@ export class SalesService {
     body: Record<string, unknown>;
   }) {
     const {
-      id_animal,
       fecha,
-      clasificacion,
-      categoria,
-      cantidad,
       comprador,
       precio,
       observaciones,
     } = body || {};
-    if (!fecha || !cantidad) return fail('date and quantity are required');
+    if (!fecha) return fail('date is required', 400, { campo: 'fecha' });
     if (!isValidDateStr(fecha)) return fail('Invalid date', 400, { campo: 'fecha' });
     if (esFechaFutura(fecha)) {
       return fail('date cannot be in the future', 400, { campo: 'fecha' });
     }
-    const cant = Number(cantidad);
-    if (!Number.isFinite(cant) || cant <= 0) {
-      return fail('quantity must be greater than zero', 400, { campo: 'cantidad' });
-    }
+    const seleccion = readAnimalSelection(body);
+    if (seleccion.error) return fail(seleccion.error, 400, { campo: seleccion.campo });
+    const { ids } = seleccion;
     const { comprobante, campo } = leerComprobante(body);
     if (!comprobante) {
       return fail(`${campo} is required (receipt issued by the UNAS cashier)`, 400, { campo });
-    }
-
-    if (!id_animal) {
-      const disponible = await this.repository.countPopulation(
-        farmId,
-        categoria ? String(categoria) : undefined,
-      );
-      if (cant > disponible) {
-        return fail(
-          `quantity (${cant}) exceeds available population (${disponible})`,
-          400,
-          { campo: 'cantidad', disponible },
-        );
-      }
     }
 
     try {
@@ -91,11 +73,8 @@ export class SalesService {
         farmId,
         userId,
         data: {
-          id_animal,
+          ids,
           fecha,
-          clasificacion,
-          categoria,
-          cantidad: cant,
           comprador,
           precio,
           tipo_comprobante: comprobante.tipo,
@@ -108,8 +87,9 @@ export class SalesService {
         return comprobanteDuplicado(comprobante, result.venta_previa);
       }
       if (result.error === 'ANIMAL_NO_DISPONIBLE') {
-        return fail('the animal is no longer active (sold, dead or discarded)', 409, {
-          campo: 'id_animal',
+        return fail('some animals are no longer active (sold, dead or discarded)', 409, {
+          campo: 'id_animales',
+          no_disponibles: result.no_disponibles,
         });
       }
       const row = result.venta;
@@ -119,10 +99,8 @@ export class SalesService {
         accion: 'crear',
         entidad: 'venta',
         idEntidad: row.id,
-        despues: row,
-        detalle: `Sale of ${cant} ${
-          categoria || (id_animal ? `animal ${id_animal}` : 'animals')
-        } - ${comprobante.tipo} ${comprobante.serie}-${comprobante.numero}`,
+        despues: { ...row, id_animales: ids },
+        detalle: `Sale of ${ids.length} ${row.categoria || 'animals'} - ${comprobante.tipo} ${comprobante.serie}-${comprobante.numero}`,
       });
       return ok(row, 201);
     } catch (err) {

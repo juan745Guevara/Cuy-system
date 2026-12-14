@@ -30,28 +30,32 @@ export class AuditService {
   }: {
     farmId: number;
     userId: number;
-    id: number;
+    id: number | string;
     body: Record<string, unknown>;
   }) {
     const { motivo } = body || {};
     if (!(String(motivo || '')).trim()) {
       return fail('void reason is required');
     }
-    const before = await this.repository.findMortality(id, farmId);
+    const idRegistro = Number(id);
+    if (!Number.isInteger(idRegistro)) return fail('Invalid id', 400, { campo: 'id' });
+    const before = await this.repository.findMortality(idRegistro, farmId);
     if (!before) return fail('Record not found', 404);
     if ((before as any).anulado) return fail('Already voided', 409);
 
-    const row = await this.repository.voidMortality(
-      id,
+    const result = await this.repository.voidMortality(
+      idRegistro,
       farmId,
       String(motivo).trim(),
     );
+    if (!result) return fail('Already voided', 409);
+    const row = { ...result.registro, animales_reactivados: result.reactivados };
     await this.audit.write({
       userId,
       farmId,
       accion: 'anular',
       entidad: 'mortalidad',
-      idEntidad: row!.id,
+      idEntidad: row.id,
       antes: before,
       despues: row,
       detalle: String(motivo).trim(),
@@ -67,25 +71,29 @@ export class AuditService {
   }: {
     farmId: number;
     userId: number;
-    id: number;
+    id: number | string;
     body: Record<string, unknown>;
   }) {
     const { motivo } = body || {};
     if (!(String(motivo || '')).trim()) {
       return fail('void reason is required');
     }
-    const before = await this.repository.findSale(id, farmId);
+    const idRegistro = Number(id);
+    if (!Number.isInteger(idRegistro)) return fail('Invalid id', 400, { campo: 'id' });
+    const before = await this.repository.findSale(idRegistro, farmId);
     if (!before) return fail('Record not found', 404);
 
     if ((before as any).anulado) return fail('Already voided', 409);
 
-    const row = await this.repository.voidSale(id, farmId, String(motivo).trim());
+    const result = await this.repository.voidSale(idRegistro, farmId, String(motivo).trim());
+    if (!result) return fail('Already voided', 409);
+    const row = { ...result.registro, animales_reactivados: result.reactivados };
     await this.audit.write({
       userId,
       farmId,
       accion: 'anular',
       entidad: 'venta',
-      idEntidad: row!.id,
+      idEntidad: row.id,
       antes: before,
       despues: row,
       detalle: String(motivo).trim(),

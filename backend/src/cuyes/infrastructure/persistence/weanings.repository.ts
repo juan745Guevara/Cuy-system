@@ -1,6 +1,7 @@
 import { WeaningsRepositoryPort } from '../../domain/ports/weanings.repository.port';
 import { Injectable } from '@nestjs/common';
 import { CuyesDepsService } from '../../application/cuyes-deps.service';
+import { dischargeAnimals } from '../../../shared/animals/animal-discharge';
 
 @Injectable()
 export class WeaningsRepository extends WeaningsRepositoryPort {
@@ -116,20 +117,19 @@ export class WeaningsRepository extends WeaningsRepositoryPort {
       const dm = Number(data.dm) || 0;
       const dh = Number(data.dh) || 0;
       if (mu > 0) {
-        const toKill = (gazapos.rows as any[]).slice(dm + dh);
-        for (const g of toKill.slice(0, mu)) {
-          await client.query(
-            `UPDATE animales SET estado = 'baja_muerte', fecha_baja = $1::date,
-               motivo_baja = 'Muerto al destete', updated_at = NOW()
-             WHERE id = $2`,
-            [data.fecha_destete, g.id],
-          );
-        }
-        await client.query(
+        const toKill = (gazapos.rows as any[]).slice(dm + dh).slice(0, mu);
+        const { rows: mortalidad } = await client.query(
           `INSERT INTO mortalidad
             (id_granja, fecha, clasificacion, categoria, cantidad, causa, created_by)
-           VALUES ($1,$2::date,$3,'gazapo',$4,'Muertos al destete',$5)`,
+           VALUES ($1,$2::date,$3,'gazapo',$4,'Muertos al destete',$5) RETURNING id`,
           [farmId, data.fecha_destete, null, mu, userId],
+        );
+        await dischargeAnimals(
+          client,
+          'mortalidad',
+          mortalidad[0].id,
+          toKill.map((g) => Number(g.id)),
+          { fecha: data.fecha_destete, motivo: 'Muerto al destete' },
         );
       }
 
