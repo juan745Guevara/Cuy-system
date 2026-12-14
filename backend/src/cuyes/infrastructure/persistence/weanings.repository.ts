@@ -39,6 +39,17 @@ export class WeaningsRepository extends WeaningsRepositoryPort {
     const client = await this.db.connect();
     try {
       await client.query('BEGIN');
+      // Un parto se desteta una sola vez: se bloquea el parto para que dos envíos
+      // simultáneos no pasen a la vez esta comprobación.
+      await client.query(`SELECT id FROM partos WHERE id = $1 FOR UPDATE`, [parto.id]);
+      const { rows: previos } = await client.query(
+        `SELECT id, fecha_destete::text AS fecha_destete FROM destetes WHERE id_parto = $1 LIMIT 1`,
+        [parto.id],
+      );
+      if (previos.length) {
+        await client.query('ROLLBACK');
+        return { error: 'DESTETE_DUPLICADO', destete_previo: previos[0] };
+      }
       const { rows } = await client.query(
         `INSERT INTO destetes
           (id_parto, fecha_destete, destetados_m, destetados_h, muertos,
@@ -46,7 +57,7 @@ export class WeaningsRepository extends WeaningsRepositoryPort {
            peso_m1, peso_m2, peso_m3, peso_h1, peso_h2, peso_h3, created_by)
          VALUES ($1,$2::date,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15) RETURNING *`,
         [
-          data.id_parto,
+          parto.id,
           data.fecha_destete,
           data.dm,
           data.dh,
@@ -74,7 +85,7 @@ export class WeaningsRepository extends WeaningsRepositoryPort {
         `SELECT id, sexo FROM animales
          WHERE id_parto_origen = $1 AND id_granja = $2 AND estado = 'activo'
          ORDER BY sexo, id`,
-        [data.id_parto, farmId],
+        [parto.id, farmId],
       );
 
       for (const g of gazapos.rows as any[]) {

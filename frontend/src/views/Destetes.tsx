@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
-import api from '@/lib/api';
+import api, { clearApiCache } from '@/lib/api';
 import { page as s } from '@/lib/ui';
 import { clearDraft, loadDraft, promedioPesos, saveDraft } from '@/lib/draftForm';
 
@@ -32,7 +32,7 @@ const Destetes = () => {
   const [jaulas, setJaulas] = useState([]);
   const [error, setError] = useState('');
   const [ok, setOk] = useState('');
-  const [form, setForm] = useState(() => loadDraft(DRAFT_KEY) || emptyForm());
+  const [form, setForm] = useState(() => ({ ...emptyForm(), ...loadDraft(DRAFT_KEY) }));
 
   const load = useCallback(async () => {
     try {
@@ -42,7 +42,13 @@ const Destetes = () => {
         api.get('/recintos'),
       ]);
       setLista(d.data);
-      setPartos(p.data);
+      // Cada parto se desteta una sola vez: solo se ofrecen los pendientes.
+      const destetados = new Set(d.data.map((x) => x.id_parto));
+      const pendientes = p.data.filter((x) => !destetados.has(x.id));
+      setPartos(pendientes);
+      setForm((f) =>
+        pendientes.some((x) => x.id === Number(f.id_parto)) ? f : { ...f, id_parto: '' },
+      );
       setJaulas(j.data);
     } catch (err) {
       setError(err.response?.data?.error || 'Error al cargar destetes');
@@ -93,7 +99,18 @@ const Destetes = () => {
       setForm(emptyForm());
       load();
     } catch (err) {
-      setError(err.response?.data?.error || 'No se pudo registrar');
+      const data = err.response?.data;
+      if (err.response?.status === 409 && data?.campo === 'id_parto') {
+        setError(
+          `Ese parto ya tiene un destete${
+            data.destete_previo ? ` del ${data.destete_previo.fecha_destete}` : ''
+          }. Se actualizó la lista de partos pendientes.`,
+        );
+        clearApiCache();
+        load();
+        return;
+      }
+      setError(data?.error || 'No se pudo registrar');
     }
   };
 
@@ -115,7 +132,7 @@ const Destetes = () => {
             value={form.id_parto}
             onChange={(e) => setField('id_parto', e.target.value)}
           >
-            <option value="">Parto</option>
+            <option value="">{partos.length ? 'Parto' : 'No hay partos pendientes'}</option>
             {partos.map((p) => (
               <option key={p.id} value={p.id}>
                 #{p.id} {p.hembra_codigo} ({String(p.fecha_parto).slice(0, 10)})

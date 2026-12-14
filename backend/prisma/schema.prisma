@@ -295,7 +295,7 @@ model Parto {
 
 model Destete {
   id            Int       @id @default(autoincrement())
-  id_parto      Int
+  id_parto      Int       @unique
   fecha_destete DateTime  @db.Date
   destetados_m  Int?      @default(0)
   destetados_h  Int?      @default(0)

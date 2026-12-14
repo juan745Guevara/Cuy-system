@@ -7,6 +7,12 @@ async function migrate() {
     `${process.cwd()}/database/schema.sql`,
     'utf8',
   );
+  // Los avisos importantes del esquema (RAISE WARNING) se muestran en la consola.
+  pool.on('connect', (client) => {
+    client.on('notice', (n: any) => {
+      if (n.severity === 'WARNING') console.warn(`AVISO: ${n.message}`);
+    });
+  });
   try {
     await pool.query(sql);
     console.log('Migration OK');

@@ -83,7 +83,7 @@ export class WeaningsService {
         peso_h2,
         peso_h3,
       );
-      const { destete, gazaposCount } = await this.repository.createWeaning({
+      const result = await this.repository.createWeaning({
         farmId,
         userId,
         parto,
@@ -104,6 +104,13 @@ export class WeaningsService {
           id_jaula_h,
         },
       });
+      if (result.error === 'DESTETE_DUPLICADO') {
+        return fail('this birth already has a weaning record', 409, {
+          campo: 'id_parto',
+          destete_previo: result.destete_previo,
+        });
+      }
+      const { destete, gazaposCount } = result;
       await this.audit.write({
         userId,
         farmId,
