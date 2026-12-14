@@ -188,10 +188,13 @@ test('muertos al destete: la mortalidad queda ligada a la cría', opts, async ()
   await pool.query(`INSERT INTO partos (id_granja,id_hembra,fecha_parto,vivos_h) VALUES (1,9,CURRENT_DATE - 20,2);
     UPDATE animales SET id_parto_origen=1, id_categoria=4 WHERE id IN (1,2)`);
   await new WeaningsRepository(deps).createWeaning({
-    farmId: FARM, userId: USER, parto: { id: 1, id_hembra: 9 }, data: { id_parto: 1, fecha_destete: hoy, dm: 0, dh: 1, mu: 1 },
+    farmId: FARM, userId: USER, parto: { id: 1, id_hembra: 9 }, data: {
+      fecha_destete: hoy,
+      destinos: [{ id_animal: 1, destino: 'muerto', peso: null }, { id_animal: 2, destino: 'destetado', peso: null }],
+    },
   });
   assert.equal((await pool.query('SELECT * FROM mortalidad_animales')).rowCount, 1);
-  assert.deepEqual((await estados([1, 2])).sort(), ['activo', 'baja_muerte']);
+  assert.deepEqual(await estados([1, 2]), ['baja_muerte', 'activo']);
   assert.equal((await resumen()).mortalidad, 1);
 });
 

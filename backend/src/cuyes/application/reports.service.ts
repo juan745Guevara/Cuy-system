@@ -218,7 +218,10 @@ private async hojaMensual(wb, farmId, year, month) {
               c.peso_h2,
               c.peso_h3
             );
-            const promD = promedioPesos(c.dm1, c.dm2, c.dm3, c.dh1, c.dh2, c.dh3);
+            const promD =
+              c.promedio_destete != null
+                ? Number(c.promedio_destete)
+                : promedioPesos(c.dm1, c.dm2, c.dm3, c.dh1, c.dh2, c.dh3);
             const vals = [
               n,
               c.macho_codigo || '',

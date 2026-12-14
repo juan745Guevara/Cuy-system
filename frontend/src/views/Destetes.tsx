@@ -2,34 +2,32 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import api, { clearApiCache } from '@/lib/api';
-import { page as s } from '@/lib/ui';
+import { page as s, theme } from '@/lib/ui';
 import { clearDraft, loadDraft, promedioPesos, saveDraft } from '@/lib/draftForm';
 
-const DRAFT_KEY = 'draft:destetes';
+const DRAFT_KEY = 'draft:destetes:v2';
 
 const emptyForm = () => ({
   id_parto: '',
   fecha_destete: new Date().toISOString().slice(0, 10),
-  destetados_m: 0,
-  destetados_h: 0,
-  muertos: 0,
-  peso_m1: '',
-  peso_m2: '',
-  peso_m3: '',
-  peso_h1: '',
-  peso_h2: '',
-  peso_h3: '',
+  // Destino y peso de cada cría, por id: { [id]: { destino, peso } }
+  crias: {},
   id_jaula_m: '',
   id_jaula_h: '',
 });
 
-const numOrNull = (v) => (v === '' || v == null ? null : Number(v));
+const DESTINOS = [
+  ['destetado', 'Destetada'],
+  ['muerto', 'Murió'],
+];
 
 /** Destetes y separación de crías */
 const Destetes = () => {
   const [lista, setLista] = useState([]);
   const [partos, setPartos] = useState([]);
   const [jaulas, setJaulas] = useState([]);
+  const [crias, setCrias] = useState(null);
+  const [recarga, setRecarga] = useState(0);
   const [error, setError] = useState('');
   const [ok, setOk] = useState('');
   const [form, setForm] = useState(() => ({ ...emptyForm(), ...loadDraft(DRAFT_KEY) }));
@@ -47,7 +45,7 @@ const Destetes = () => {
       const pendientes = p.data.filter((x) => !destetados.has(x.id));
       setPartos(pendientes);
       setForm((f) =>
-        pendientes.some((x) => x.id === Number(f.id_parto)) ? f : { ...f, id_parto: '' },
+        pendientes.some((x) => x.id === Number(f.id_parto)) ? f : { ...f, id_parto: '', crias: {} },
       );
       setJaulas(j.data);
     } catch (err) {
@@ -59,20 +57,43 @@ const Destetes = () => {
     load();
   }, [load]);
 
+  const idParto = form.id_parto;
+  useEffect(() => {
+    setCrias(null);
+    if (!idParto) return undefined;
+    let vigente = true;
+    api
+      .get(`/cuyes/weanings/births/${idParto}/pups`)
+      .then((r) => vigente && setCrias(r.data))
+      .catch((err) => {
+        if (vigente) setError(err.response?.data?.error || 'No se pudieron cargar las crías');
+      });
+    return () => {
+      vigente = false;
+    };
+  }, [idParto, recarga]);
+
   useEffect(() => {
     saveDraft(DRAFT_KEY, form);
   }, [form]);
 
   const setField = (key, value) => setForm((f) => ({ ...f, [key]: value }));
 
-  const previewPromedio = promedioPesos(
-    form.peso_m1,
-    form.peso_m2,
-    form.peso_m3,
-    form.peso_h1,
-    form.peso_h2,
-    form.peso_h3
-  );
+  const setCria = (id, cambio) =>
+    setForm((f) => ({ ...f, crias: { ...f.crias, [id]: { ...f.crias[id], ...cambio } } }));
+
+  const marcarPendientes = () =>
+    setForm((f) => ({
+      ...f,
+      crias: Object.fromEntries(
+        crias.map((c) => [c.id, { ...f.crias[c.id], destino: f.crias[c.id]?.destino || 'destetado' }]),
+      ),
+    }));
+
+  const con = (destino) => (crias || []).filter((c) => form.crias[c.id]?.destino === destino);
+  const destetadas = con('destetado');
+  const sinDestino = (crias || []).length - destetadas.length - con('muerto').length;
+  const previewPromedio = promedioPesos(...destetadas.map((c) => form.crias[c.id].peso));
 
   const crear = async (e) => {
     e.preventDefault();
@@ -82,15 +103,14 @@ const Destetes = () => {
       await api.post('/cuyes/weanings', {
         id_parto: Number(form.id_parto),
         fecha_destete: form.fecha_destete,
-        destetados_m: Number(form.destetados_m) || 0,
-        destetados_h: Number(form.destetados_h) || 0,
-        muertos: Number(form.muertos) || 0,
-        peso_m1: numOrNull(form.peso_m1),
-        peso_m2: numOrNull(form.peso_m2),
-        peso_m3: numOrNull(form.peso_m3),
-        peso_h1: numOrNull(form.peso_h1),
-        peso_h2: numOrNull(form.peso_h2),
-        peso_h3: numOrNull(form.peso_h3),
+        crias: crias.map((c) => {
+          const { destino, peso } = form.crias[c.id];
+          return {
+            id_animal: c.id,
+            destino,
+            peso: destino === 'destetado' && peso ? Number(peso) : null,
+          };
+        }),
         id_jaula_m: form.id_jaula_m ? Number(form.id_jaula_m) : null,
         id_jaula_h: form.id_jaula_h ? Number(form.id_jaula_h) : null,
       });
@@ -110,12 +130,15 @@ const Destetes = () => {
         load();
         return;
       }
+      if (err.response?.status === 409 && data?.campo === 'crias') {
+        setError('La camada cambió mientras la registrabas. Revisa el destino de cada cría.');
+        clearApiCache();
+        setRecarga((n) => n + 1);
+        return;
+      }
       setError(data?.error || 'No se pudo registrar');
     }
   };
-
-  const rowPromedio = (d) =>
-    promedioPesos(d.peso_m1, d.peso_m2, d.peso_m3, d.peso_h1, d.peso_h2, d.peso_h3);
 
   return (
     <div style={s.wrap}>
@@ -130,7 +153,7 @@ const Destetes = () => {
             style={s.select}
             required
             value={form.id_parto}
-            onChange={(e) => setField('id_parto', e.target.value)}
+            onChange={(e) => setForm((f) => ({ ...f, id_parto: e.target.value, crias: {} }))}
           >
             <option value="">{partos.length ? 'Parto' : 'No hay partos pendientes'}</option>
             {partos.map((p) => (
@@ -146,46 +169,78 @@ const Destetes = () => {
             value={form.fecha_destete}
             onChange={(e) => setField('fecha_destete', e.target.value)}
           />
-          <input
-            style={s.input}
-            type="number"
-            min="0"
-            placeholder="Destetados M"
-            value={form.destetados_m}
-            onChange={(e) => setField('destetados_m', e.target.value)}
-          />
-          <input
-            style={s.input}
-            type="number"
-            min="0"
-            placeholder="Destetados H"
-            value={form.destetados_h}
-            onChange={(e) => setField('destetados_h', e.target.value)}
-          />
-          <input
-            style={s.input}
-            type="number"
-            min="0"
-            placeholder="Muertos"
-            value={form.muertos}
-            onChange={(e) => setField('muertos', e.target.value)}
-          />
         </div>
-        <p style={{ margin: '0.5rem 0 0.35rem', color: '#7A6358' }}>Pesos destete (g)</p>
-        <div style={s.row}>
-          {['peso_m1', 'peso_m2', 'peso_m3', 'peso_h1', 'peso_h2', 'peso_h3'].map((k) => (
-            <input
-              key={k}
-              style={s.input}
-              type="number"
-              step="0.01"
-              min="0"
-              placeholder={k.replace('peso_', '').toUpperCase()}
-              value={form[k]}
-              onChange={(e) => setField(k, e.target.value)}
-            />
-          ))}
-        </div>
+
+        {idParto && crias && (
+          <fieldset style={{ border: 0, padding: 0, margin: '0 0 1.1rem', minWidth: 0 }}>
+            <legend style={{ padding: 0, marginBottom: '0.6rem', fontWeight: 650 }}>
+              Crías activas del parto: {crias.length}
+            </legend>
+            {crias.length === 0 && (
+              <p style={{ margin: 0, color: theme.muted }}>
+                No queda ninguna cría activa. La camada se cerrará con 0 destetadas.
+              </p>
+            )}
+            {crias.map((c) => {
+              const { destino, peso = '' } = form.crias[c.id] || {};
+              return (
+                <div
+                  key={c.id}
+                  style={{
+                    display: 'flex',
+                    flexWrap: 'wrap',
+                    gap: '0.5rem 1.1rem',
+                    alignItems: 'center',
+                    minHeight: 58,
+                    padding: '0.4rem 0',
+                    borderBottom: `1px solid ${theme.creamDeep}`,
+                  }}
+                >
+                  <span style={{ flex: '1 1 200px' }}>
+                    <strong>{c.codigo}</strong>{' '}
+                    <span style={{ color: theme.muted }}>{c.sexo === 'H' ? 'Hembra' : 'Macho'}</span>
+                  </span>
+                  <span role="radiogroup" aria-label={`Destino de ${c.codigo}`}>
+                    {DESTINOS.map(([valor, etiqueta]) => (
+                      <label key={valor} style={{ marginRight: '1rem', cursor: 'pointer' }}>
+                        <input
+                          type="radio"
+                          name={`destino-${c.id}`}
+                          required
+                          checked={destino === valor}
+                          onChange={() => setCria(c.id, { destino: valor })}
+                        />{' '}
+                        {etiqueta}
+                      </label>
+                    ))}
+                  </span>
+                  <input
+                    style={{ ...s.input, width: 160, visibility: destino === 'destetado' ? 'visible' : 'hidden' }}
+                    type="number"
+                    step="0.01"
+                    min="20"
+                    max="3000"
+                    disabled={destino !== 'destetado'}
+                    placeholder="Peso (g)"
+                    aria-label={`Peso de ${c.codigo} en gramos`}
+                    value={peso}
+                    onChange={(e) => setCria(c.id, { peso: e.target.value })}
+                  />
+                </div>
+              );
+            })}
+            {sinDestino > 0 && (
+              <div style={{ ...s.row, margin: '0.8rem 0 0' }}>
+                <span style={{ color: theme.warning }}>
+                  {sinDestino === 1 ? 'Falta 1 cría' : `Faltan ${sinDestino} crías`} por marcar
+                </span>
+                <button type="button" style={s.btnGhost} onClick={marcarPendientes}>
+                  Marcar las que faltan como destetadas
+                </button>
+              </div>
+            )}
+          </fieldset>
+        )}
         <div style={s.row}>
           <select
             style={s.select}
@@ -215,10 +270,14 @@ const Destetes = () => {
           </select>
           {previewPromedio != null && (
             <span style={{ color: '#4F0C10', fontWeight: 650 }}>
-              Promedio preview: {previewPromedio} g
+              Promedio al destete: {previewPromedio} g
             </span>
           )}
-          <button type="submit" style={s.btn}>
+          <button
+            type="submit"
+            style={{ ...s.btn, opacity: !crias || sinDestino ? 0.5 : 1 }}
+            disabled={!crias || sinDestino > 0}
+          >
             Registrar destete
           </button>
         </div>
@@ -237,7 +296,7 @@ const Destetes = () => {
         </thead>
         <tbody>
           {lista.map((d) => {
-            const prom = rowPromedio(d);
+            const prom = d.peso_promedio_destete;
             return (
               <tr key={d.id}>
                 <td style={s.td}>{String(d.fecha_destete).slice(0, 10)}</td>
