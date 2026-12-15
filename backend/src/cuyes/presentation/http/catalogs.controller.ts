@@ -100,4 +100,19 @@ export class CatalogsController {
   async transitions(@FarmId() farmId: number) {
     return unwrapServiceResult(await this.service.getTransitions(farmId));
   }
+
+  @Post('transitions/apply')
+  @UseGuards(RolesGuard)
+  @Roles('superadmin', 'admin', 'encargado')
+  @ApiOperation({ summary: 'Confirmar cambios de categoría por edad' })
+  @ApiJsonBody({ ids_animales: 'integer[]' }, ['ids_animales'])
+  async applyTransitions(
+    @FarmId() farmId: number,
+    @CurrentUser() user: AuthUser,
+    @Body() body: Record<string, unknown>,
+  ) {
+    return unwrapServiceResult(
+      await this.service.applyTransitions({ farmId, userId: user.id, body }),
+    );
+  }
 }

@@ -2,6 +2,20 @@ import { Injectable } from '@nestjs/common';
 import { ok, fail, fromError, esClaveDuplicada } from '../../shared/kernel/service-result.kernel';
 import { CatalogsRepositoryPort } from '../domain/ports/catalogs.repository.port';
 import { CuyesDepsService } from './cuyes-deps.service';
+import { todayISO } from '../../shared/utils/helpers';
+import { EDAD_EMPADRE_DEFAULT, EDAD_RECRIA_DEFAULT, diasEntre, tipoCategoria, TipoCategoria } from './edades';
+
+type Propuesta = {
+  id_animal: number;
+  codigo: string;
+  sexo: string;
+  jaula: string | null;
+  categoria_actual: string | null;
+  categoria_propuesta_id: number;
+  categoria_propuesta: string;
+  edad_dias: number;
+  plazo_dias: number;
+};
 
 @Injectable()
 export class CatalogsService {
@@ -143,73 +157,116 @@ export class CatalogsService {
     return ok(categoria);
   }
 
-  async getTransitions(farmId: number) {
+  /**
+   * Animales que por su edad deberían cambiar de categoría:
+   * gazapo → recría desde `edad_recria` días y recría → reproductora/reproductor
+   * desde `edad_empadre` días (plazos de la granja en alerta_config).
+   */
+  private async calcularPropuestas(farmId: number) {
     const conf = await this.repository.getAlertConfig(farmId);
     const byTipo = Object.fromEntries(conf.map((c) => [c.tipo, c.dias]));
-    const edadRecria = Number(byTipo.edad_recria) || 21;
-    const edadEmpadre = Number(byTipo.edad_empadre) || 90;
+    const edadRecria = Number(byTipo.edad_recria) || EDAD_RECRIA_DEFAULT;
+    const edadEmpadre = Number(byTipo.edad_empadre) || EDAD_EMPADRE_DEFAULT;
 
     const idEspecie = await this.especieDeGranja(farmId);
-    const cats = await this.repository.listCategories(idEspecie!);
-    const findCat = (fn: (n: string) => boolean) =>
-      cats.find((c) => fn(c.nombre.toLowerCase()))?.id || null;
-    const idRecria = findCat((n) => n.includes('recr') || n.includes('reemplazo'));
-    const idReproductora = findCat((n) => n.includes('reproductora'));
-    const idReproductor = findCat((n) => n.includes('reproductor'));
+    const cats = ((await this.repository.listCategories(idEspecie!)) as any[]).filter(
+      (c) => c.activa !== false,
+    );
+    const catDe = (tipo: TipoCategoria) => cats.find((c) => tipoCategoria(c.nombre) === tipo) || null;
+    const recria = catDe('recria');
+    const destino = { H: catDe('reproductora'), M: catDe('reproductor') };
 
     const rows = (await this.repository.getAnimalsWithCategory(farmId)) as any[];
-    const hoy = new Date();
-    const propuestas: unknown[] = [];
+    const hoy = todayISO();
+    const propuestas: Propuesta[] = [];
 
     for (const an of rows) {
-      const edadDias = Math.floor(
-        (hoy.getTime() -
-          new Date(
-            `${new Date(an.fecha_nacimiento).toISOString().slice(0, 10)}T00:00:00`,
-          ).getTime()) /
-          86400000,
-      );
-      const cat = String(an.categoria || '').toLowerCase();
-      let propuesta: { categorias: number; nombre: string } | null = null;
-      if (
-        idRecria &&
-        (cat.includes('gazapo') || cat.includes('cria')) &&
-        edadDias >= edadRecria
-      ) {
-        propuesta = {
-          categorias: idRecria,
-          nombre: cats.find((c) => c.id === idRecria)!.nombre,
-        };
-      } else if (
-        (cat.includes('recr') || cat.includes('reemplazo')) &&
-        edadDias >= edadEmpadre
-      ) {
-        const target = an.sexo === 'H' ? idReproductora : idReproductor;
-        if (target) {
-          propuesta = {
-            categorias: target,
-            nombre: cats.find((c) => c.id === target)!.nombre,
-          };
-        }
+      const edadDias = diasEntre(String(an.fecha_nacimiento instanceof Date ? an.fecha_nacimiento.toISOString() : an.fecha_nacimiento).slice(0, 10), hoy);
+      const tipo = tipoCategoria(an.categoria);
+      let cat: { id: number; nombre: string } | null = null;
+      let plazo = 0;
+      if (tipo === 'gazapo' && recria && edadDias >= edadRecria) {
+        cat = recria;
+        plazo = edadRecria;
+      } else if (tipo === 'recria' && edadDias >= edadEmpadre) {
+        cat = destino[an.sexo as 'H' | 'M'];
+        plazo = edadEmpadre;
       }
-      if (propuesta) {
+      if (cat) {
         propuestas.push({
           id_animal: an.id,
           codigo: an.codigo,
           sexo: an.sexo,
           jaula: an.jaula,
           categoria_actual: an.categoria,
-          categoria_propuesta_id: propuesta.categorias,
-          categoria_propuesta: propuesta.nombre,
+          categoria_propuesta_id: cat.id,
+          categoria_propuesta: cat.nombre,
           edad_dias: edadDias,
+          plazo_dias: plazo,
         });
       }
     }
+    propuestas.sort((a, b) => b.edad_dias - a.edad_dias || String(a.codigo).localeCompare(String(b.codigo)));
+    return { plazos: { edad_recria: edadRecria, edad_empadre: edadEmpadre }, propuestas };
+  }
 
+  async getTransitions(farmId: number) {
+    const { plazos, propuestas } = await this.calcularPropuestas(farmId);
+    return ok({ plazos, total: propuestas.length, propuestas });
+  }
+
+  /**
+   * Confirma las propuestas elegidas: cada animal pasa a su categoría propuesta.
+   * Solo se aplican las que siguen vigentes; las demás vuelven en `omitidos`.
+   */
+  async applyTransitions({
+    farmId,
+    userId,
+    body,
+  }: {
+    farmId: number;
+    userId: number;
+    body: Record<string, unknown>;
+  }) {
+    const ids = Array.isArray(body?.ids_animales) ? body.ids_animales.map(Number) : [];
+    if (!ids.length || ids.some((id) => !Number.isInteger(id) || id <= 0)) {
+      return fail('Elija al menos un animal', 400, { campo: 'ids_animales' });
+    }
+    const { propuestas } = await this.calcularPropuestas(farmId);
+    const vigentes = new Map(propuestas.map((p) => [p.id_animal, p]));
+    const aplicar = [...new Set(ids)].filter((id) => vigentes.has(id)).map((id) => vigentes.get(id)!);
+    const omitidos = [...new Set(ids)].filter((id) => !vigentes.has(id));
+    if (!aplicar.length) {
+      return fail('Ninguno de los animales elegidos tiene un cambio de categoría pendiente', 409, {
+        omitidos,
+      });
+    }
+    try {
+      await this.repository.updateAnimalCategories(
+        farmId,
+        aplicar.map((p) => ({ id: p.id_animal, id_categoria: p.categoria_propuesta_id })),
+      );
+    } catch (err) {
+      return fromError(err);
+    }
+    await this.audit.write({
+      userId,
+      farmId,
+      accion: 'actualizar',
+      entidad: 'animal',
+      idEntidad: aplicar[0].id_animal,
+      despues: aplicar.map((p) => ({
+        id_animal: p.id_animal,
+        codigo: p.codigo,
+        de: p.categoria_actual,
+        a: p.categoria_propuesta,
+      })),
+      detalle: `Cambio de categoría por edad confirmado para ${aplicar.length} animal(es)`,
+    });
     return ok({
-      plazos: { edad_recria: edadRecria, edad_empadre: edadEmpadre },
-      total: propuestas.length,
-      propuestas,
+      actualizados: aplicar.length,
+      animales: aplicar.map((p) => ({ id_animal: p.id_animal, codigo: p.codigo, categoria: p.categoria_propuesta })),
+      omitidos,
     });
   }
 }

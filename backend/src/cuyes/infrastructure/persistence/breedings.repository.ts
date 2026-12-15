@@ -40,6 +40,15 @@ export class BreedingsRepository extends BreedingsRepositoryPort {
       );
       return rows[0]?.fecha_parto || null;
     }
+  /** Días configurados para un plazo de la granja (alerta_config), o null. */
+  async getConfigDays(farmId, tipo) {
+    const { rows } = await this.db.query(
+      `SELECT dias FROM alerta_config WHERE id_granja = $1 AND tipo = $2`,
+      [farmId, tipo],
+    );
+    return rows[0]?.dias ?? null;
+  }
+
   async findByCode(farmId, codigoNorm) {
       const { rows } = await this.db.query(
         'SELECT id, codigo, sexo, estado FROM animales WHERE id_granja = $1 AND codigo_norm = $2',

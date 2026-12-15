@@ -5,6 +5,7 @@ export abstract class CatalogsRepositoryPort {
   abstract deactivateBreed(...args: any[]): Promise<any> | any;
   abstract getAlertConfig(...args: any[]): Promise<any> | any;
   abstract getAnimalsWithCategory(...args: any[]): Promise<any> | any;
+  abstract updateAnimalCategories(...args: any[]): Promise<any> | any;
   abstract getFarmSpecies(...args: any[]): Promise<any> | any;
   abstract insertCategory(...args: any[]): Promise<any> | any;
   abstract insertBreed(...args: any[]): Promise<any> | any;
