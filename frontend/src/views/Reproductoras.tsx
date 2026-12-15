@@ -103,6 +103,13 @@ const Reproductoras = () => {
     }
   };
 
+  // Desde la alerta «sin preñez» se llega con ?hembra=<id> y se abre su ficha.
+  useEffect(() => {
+    const id = Number(new URLSearchParams(window.location.search).get('hembra'));
+    if (id > 0) verFicha(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const setResultado = async (idEmpadre, idHembra, resultado) => {
     setError('');
     setOk('');
