@@ -139,6 +139,19 @@ Cuy-system/
 | `npm run db:check-salidas` | Listar ventas y mortalidades que no dieron de baja a sus animales (solo lectura) |
 | `npm test` | Pruebas unitarias; con `TEST_DATABASE_URL` (una base vacía cuyo nombre contenga `test`) ejecuta también las de integración, que borran esa base |
 
+## Pruebas
+
+```bash
+cd backend
+npm test                                                   # solo unitarias
+TEST_DATABASE_URL=postgresql://usuario:clave@localhost:5432/cuy_test npm test   # también integración
+```
+
+- **Unitarias** (`test/*.unit.test.ts`): reglas de venta, mortalidad, parto, destete, empadre y resumen mensual con repositorios falsos (RNF-21). No necesitan base de datos.
+- **Integración** (`test/*.integration.test.ts`): se ejecutan contra PostgreSQL y comprueban, entre otras cosas, que una operación fallida no deja nada guardado (RNF-15). Borran la base indicada, por eso su nombre debe contener `test`.
+- GitHub Actions las ejecuta en cada pull request ([pruebas.yml](.github/workflows/pruebas.yml)), junto con la verificación de tipos del backend y del frontend.
+- Cada error que se corrige agrega la prueba que lo reproduce.
+
 ## Documentación
 
 Los requisitos (65 historias de usuario, backlog por entregas, actores, RF y RNF) están en `docs/`:

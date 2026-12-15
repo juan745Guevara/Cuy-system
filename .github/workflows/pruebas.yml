@@ -1,0 +1,55 @@
+name: Pruebas
+
+# RNF-21: las reglas de negocio se prueban en cada pull request, también contra PostgreSQL.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: cuy
+          POSTGRES_PASSWORD: cuy
+          POSTGRES_DB: cuy_ci_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U cuy" --health-interval 5s --health-timeout 5s --health-retries 10
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      # Las pruebas de integración borran esta base: su nombre debe contener «test».
+      TEST_DATABASE_URL: postgresql://cuy:cuy@localhost:5432/cuy_ci_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      - run: npx tsc --noEmit -p .
+      - run: npm test
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npx tsc --noEmit -p .

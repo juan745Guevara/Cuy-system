@@ -1,0 +1,226 @@
+/**
+ * Reglas de negocio con repositorios falsos (RNF-21): no necesitan base de datos.
+ * Las cifras y las fechas salen de las planillas reales de la unidad (issue #13).
+ */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { isValidDateStr } from '../src/shared/utils/helpers';
+import { SalesService } from '../src/cuyes/application/sales.service';
+import { MortalityService } from '../src/platform/application/mortality.service';
+import { BirthsService } from '../src/cuyes/application/births.service';
+import { WeaningsService } from '../src/cuyes/application/weanings.service';
+import { BreedingsService } from '../src/cuyes/application/breedings.service';
+import { InventoryService } from '../src/cuyes/application/inventory.service';
+import { cuyesAreaRules } from '../src/shared/species/cuyes/cuyes-area-rules';
+
+const hoy = new Date().toISOString().slice(0, 10);
+const manana = new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10);
+const auditados: any[] = [];
+const deps: any = { toDeps: () => ({ audit: { write: async (e: any) => auditados.push(e) }, areaRules: cuyesAreaRules }) };
+const comprobante = { tipo_comprobante: 'boleta', serie: 'B001', numero: '1' };
+
+/** Repositorio falso: registra cada llamada y responde lo indicado. */
+function falso(respuestas: Record<string, (...args: any[]) => any>) {
+  const llamadas: Record<string, any[][]> = {};
+  const repo: any = new Proxy({}, {
+    get: (_t, nombre: string) => async (...args: any[]) => {
+      (llamadas[nombre] ||= []).push(args);
+      if (!respuestas[nombre]) throw new Error(`no se esperaba ${nombre}`);
+      return respuestas[nombre](...args);
+    },
+  });
+  return { repo, llamadas };
+}
+
+/* ----------------------------- Fechas ----------------------------- */
+
+test('rechaza las fechas imposibles encontradas en los Excel', () => {
+  // 27/20/2025, 29/2/2025, 09/10/205 y 28/112025, escritas como las recibe la API.
+  for (const f of ['2025-20-27', '2025-02-29', '205-10-09', '2025-112-28', '28/11/2025', '']) {
+    assert.equal(isValidDateStr(f), false, f);
+  }
+  for (const f of ['2025-11-28', '2024-02-29']) assert.equal(isValidDateStr(f), true, f);
+});
+
+test('ningún registro acepta una fecha imposible ni futura, y no llega a guardarse', async () => {
+  const { repo, llamadas } = falso({});
+  const casos: [string, (fecha: string) => Promise<any>][] = [
+    ['venta', (fecha) => new SalesService(repo, deps).create({ farmId: 1, userId: 1, body: { fecha, id_animales: [1], ...comprobante } })],
+    ['mortalidad', (fecha) => new MortalityService(repo, deps.toDeps()).create({ farmId: 1, userId: 1, body: { fecha, id_animales: [1] } })],
+    ['parto', (fecha) => new BirthsService(repo, deps).register({ farmId: 1, userId: 1, body: { id_hembra: 1, fecha_parto: fecha, vivos_m: 1 } })],
+    ['destete', (fecha) => new WeaningsService(repo, deps).register({ farmId: 1, userId: 1, body: { id_parto: 1, fecha_destete: fecha, crias: [] } })],
+    ['empadre', (fecha) => new BreedingsService(repo, deps).createBreeding({ farmId: 1, userId: 1, body: { fecha_empadre: fecha, hembras: [1] } })],
+  ];
+  for (const [nombre, registrar] of casos) {
+    for (const fecha of ['2025-02-29', manana]) {
+      const r = await registrar(fecha);
+      assert.equal(r.status, 400, `${nombre} ${fecha}`);
+      assert.match(String(r.campo), /^fecha/, nombre);
+    }
+  }
+  assert.deepEqual(llamadas, {});
+});
+
+/* ----------------------------- Venta ----------------------------- */
+
+test('venta: exige el comprobante de caja y registra la salida', async () => {
+  const { repo, llamadas } = falso({ create: () => ({ venta: { id: 9, cantidad: 2 } }) });
+  const ventas = new SalesService(repo, deps);
+  const base = { fecha: hoy, id_animales: [1, 2] };
+  const sin: any = await ventas.create({ farmId: 1, userId: 1, body: base });
+  assert.equal(sin.status, 400);
+  assert.equal(llamadas.create, undefined);
+
+  const r: any = await ventas.create({ farmId: 1, userId: 1, body: { ...base, ...comprobante, precio: 60 } });
+  assert.equal(r.status, 201);
+  assert.deepEqual(llamadas.create[0][0].data.ids, [1, 2]);
+});
+
+/* --------------------------- Mortalidad --------------------------- */
+
+test('mortalidad: responde 409 si un animal ya no está en la población', async () => {
+  const { repo } = falso({ create: () => ({ error: 'ANIMAL_NO_DISPONIBLE', no_disponibles: [4] }) });
+  const r: any = await new MortalityService(repo, deps.toDeps()).create({
+    farmId: 1, userId: 1, body: { fecha: hoy, id_animales: [3, 4] },
+  });
+  assert.deepEqual([r.status, r.no_disponibles], [409, [4]]);
+});
+
+/* ----------------------------- Parto ----------------------------- */
+
+const partos = () =>
+  falso({
+    findActiveFemale: (_f: number, id: number) => (id === 1 ? { id: 1, codigo: 'H1' } : null),
+    createBirth: ({ data }: any) => ({ parto: { id: 5, ...data }, crias: [] }),
+  });
+
+test('parto: se registra una camada con todas las crías muertas (19 casos en las fichas)', async () => {
+  const { repo, llamadas } = partos();
+  const r: any = await new BirthsService(repo, deps).register({
+    farmId: 1, userId: 1, body: { id_hembra: 1, fecha_parto: hoy, muertos: 3 },
+  });
+  assert.equal(r.status, 201);
+  const { vm, vh, mu } = llamadas.createBirth[0][0].data;
+  assert.deepEqual([vm, vh, mu], [0, 0, 3]);
+});
+
+test('parto: rechaza camadas vacías, cantidades negativas y hembras inactivas', async () => {
+  const { repo, llamadas } = partos();
+  const parir = (body: any) =>
+    new BirthsService(repo, deps).register({ farmId: 1, userId: 1, body: { id_hembra: 1, fecha_parto: hoy, ...body } }) as any;
+  assert.equal((await parir({})).status, 400);
+  assert.equal((await parir({ vivos_m: 2, muertos: -1 })).status, 400);
+  assert.equal((await parir({ id_hembra: 2, vivos_h: 1 })).ok, false);
+  assert.equal(llamadas.createBirth, undefined);
+});
+
+/* ----------------------------- Destete ----------------------------- */
+
+const destetes = (extra: Record<string, any> = {}) =>
+  falso({
+    findBirth: () => ({ id: 1, fecha_parto: '2026-01-01', id_hembra: 1 }),
+    listActivePups: () => [{ id: 2, codigo: 'C1', sexo: 'M', id_jaula: 1 }],
+    weaningCategory: () => ({ id: 3, nombre: 'recria', proposito_area: 'recria_hembras' }),
+    createWeaning: () => ({ destete: { id: 1, destetados_m: 1, destetados_h: 0, muertos: 0 } }),
+    ...extra,
+  });
+const destetar = (repo: any, body: any) =>
+  new WeaningsService(repo, deps).register({
+    farmId: 1, userId: 1,
+    body: { id_parto: 1, fecha_destete: '2026-01-21', crias: [{ id_animal: 2, destino: 'destetado', peso: 250 }], ...body },
+  }) as any;
+
+test('destete: la fecha debe ser posterior al parto', async () => {
+  const { repo, llamadas } = destetes();
+  const r = await destetar(repo, { fecha_destete: '2026-01-01' });
+  assert.deepEqual([r.status, r.campo], [400, 'fecha_destete']);
+  assert.equal(llamadas.createWeaning, undefined);
+});
+
+test('destete: el segundo destete del mismo parto responde 409', async () => {
+  const { repo } = destetes({ createWeaning: () => ({ error: 'DESTETE_DUPLICADO', destete_previo: { id: 1 } }) });
+  const r = await destetar(repo, {});
+  assert.deepEqual([r.status, r.campo], [409, 'id_parto']);
+});
+
+test('destete: una jaula llena pide confirmación antes de guardar', async () => {
+  const jaula = { id: 8, codigo: 'RM1', ocupacion: 1, capacidad_maxima: 1, proposito: 'recria_machos' };
+  const { repo, llamadas } = destetes({ findCage: () => jaula });
+  const r = await destetar(repo, { id_jaula_m: 8 });
+  assert.deepEqual([r.status, r.requiere_confirmacion], [409, 'capacidad']);
+  assert.equal(llamadas.createWeaning, undefined);
+
+  assert.equal((await destetar(repo, { id_jaula_m: 8, confirmar_capacidad: true })).status, 201);
+  const [traslado] = llamadas.createWeaning[0][0].data.traslados;
+  assert.deepEqual(traslado, { id_animal: 2, id_jaula_destino: 8, excedio: true, aviso_area: false });
+});
+
+/* ----------------------------- Empadre ----------------------------- */
+
+const empadres = (hembra: Record<string, any>, extra: Record<string, any> = {}) =>
+  falso({
+    findAnimal: (_f: number, id: number, sexo: string) => ({ id, sexo, ...(sexo === 'H' ? hembra : {}) }),
+    getBirthsByFemale: () => [],
+    getLastBirthDate: () => null,
+    createBreeding: () => ({ id: 1 }),
+    ...extra,
+  });
+const empadrar = (repo: any, body: any = {}) =>
+  new BreedingsService(repo, deps).createBreeding({
+    farmId: 1, userId: 1, body: { id_macho: 9, fecha_empadre: '2026-06-01', hembras: [1], ...body },
+  }) as any;
+
+test('empadre: la hembra necesita 3 meses de edad', async () => {
+  const joven = await empadrar(empadres({ fecha_nacimiento: '2026-04-01' }).repo);
+  assert.deepEqual([joven.status, joven.edad_minima_meses], [400, 3]);
+  assert.equal((await empadrar(empadres({ fecha_nacimiento: '2026-03-01' }).repo)).status, 201);
+});
+
+test('empadre: con 6 partos la hembra pasa a descarte', async () => {
+  const { repo, llamadas } = empadres({}, { getBirthsByFemale: () => Array(6).fill({}) });
+  const r = await empadrar(repo);
+  assert.deepEqual([r.status, r.requiere_descarte], [400, true]);
+  assert.equal(llamadas.createBreeding, undefined);
+});
+
+test('empadre: no antes del último parto ni con más preñadas que hembras', async () => {
+  const { repo } = empadres({}, { getLastBirthDate: () => '2026-06-10' });
+  assert.equal((await empadrar(repo)).campo, 'fecha_empadre');
+  assert.equal((await empadrar(empadres({}).repo, { cantidad_prenadas: 2 })).campo, 'cantidad_prenadas');
+});
+
+/* ------------------------- Resumen mensual ------------------------- */
+
+/** Inventario falso con la población al cierre de cada mes y los movimientos del mes pedido. */
+function inventario(poblacion: Record<string, number>, mes: { nac: number; muertes: number; ventas: number }) {
+  const { repo } = falso({
+    populationAt: (_f: number, fecha: string) => [{ categoria: 'recria', sexo: 'H', cantidad: poblacion[fecha.slice(0, 7)] }],
+    birthsInPeriod: () => ({ nacimientos: mes.nac, nac_m: 0, nac_h: 0, nac_muertos: 0 }),
+    mortalityInPeriod: () => [{ categoria: 'recria', mortalidad: mes.muertes }],
+    salesInPeriod: () => [{ categoria: 'recria', ventas: mes.ventas }],
+    transfersInPeriod: () => ({ tin: 0, tout: 0 }),
+  });
+  return new InventoryService(repo, deps);
+}
+
+test('resumen: el cierre 2025 de la unidad cuadra (244 + 929 − 327 − 352 = 494)', async () => {
+  // Movimientos de todo 2025 vistos como un solo periodo: de dic. 2024 a dic. 2025.
+  const r: any = await inventario({ '2025-11': 244, '2025-12': 494 }, { nac: 929, muertes: 352, ventas: 327 })
+    .getMonthlySummary({ farmId: 1, query: { anio: '2025', mes: '12' } });
+  assert.deepEqual(
+    [r.data.poblacion_inicial, r.data.continuidad_esperada, r.data.poblacion_final, r.data.continuidad_ok],
+    [244, 494, 494, true],
+  );
+});
+
+test('resumen: julio 2026 cuadra (494 + 949 − 633 − 238 = 572)', async () => {
+  const r: any = await inventario({ '2026-06': 494, '2026-07': 572 }, { nac: 949, muertes: 238, ventas: 633 })
+    .getMonthlySummary({ farmId: 1, query: { anio: '2026', mes: '7' } });
+  assert.deepEqual([r.data.continuidad_esperada, r.data.continuidad_ok], [572, true]);
+});
+
+test('resumen: avisa si la población no coincide con los movimientos', async () => {
+  const r: any = await inventario({ '2026-06': 494, '2026-07': 570 }, { nac: 949, muertes: 238, ventas: 633 })
+    .getMonthlySummary({ farmId: 1, query: { anio: '2026', mes: '7' } });
+  assert.deepEqual([r.data.continuidad_esperada, r.data.poblacion_final, r.data.continuidad_ok], [572, 570, false]);
+});
