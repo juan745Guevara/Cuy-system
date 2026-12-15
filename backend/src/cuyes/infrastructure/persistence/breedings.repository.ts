@@ -112,7 +112,7 @@ export class BreedingsRepository extends BreedingsRepositoryPort {
         [idAnimal, texto, userId]
       );
     }
-  async createBreeding({ farmId, userId, id_macho, id_jaula, fecha_empadre, peso_antes, peso_despues, hembras, cantPren, notas }) {
+  async createBreeding({ farmId, userId, id_macho, id_jaula, fecha_empadre, peso_antes, peso_despues, fecha_peso_despues = null, hembras, cantPren, notas }) {
       const client = await this.db.connect();
       try {
         await client.query('BEGIN');
@@ -142,6 +142,11 @@ export class BreedingsRepository extends BreedingsRepositoryPort {
           );
         }
         if (id_macho) {
+          // Los pesos del macho pasan a su historial de pesos (CUY-13, CUY-16).
+          if (peso_antes) await this.pesajeMacho(client, farmId, id_macho, fecha_empadre, peso_antes, userId);
+          if (peso_despues) {
+            await this.pesajeMacho(client, farmId, id_macho, fecha_peso_despues || fecha_empadre, peso_despues, userId);
+          }
           const catRepro = await client.query(
             `SELECT c.id FROM categorias c
              JOIN granjas g ON g.id_especie = c.id_especie
@@ -310,7 +315,14 @@ export class BreedingsRepository extends BreedingsRepositoryPort {
       );
       return rows[0] || null;
     }
-  async closeBreeding({ farmId, userId, emp, id_jaula_retorno, fecha }) {
+  private async pesajeMacho(client, farmId, idMacho, fecha, peso, userId) {
+    await client.query(
+      `INSERT INTO pesajes (id_granja, id_animal, fecha, peso_gramos, fuera_rango, created_by)
+       VALUES ($1,$2,$3::date,$4,false,$5)`,
+      [farmId, idMacho, fecha, Number(peso), userId]
+    );
+  }
+  async closeBreeding({ farmId, userId, emp, id_jaula_retorno, fecha, peso_despues = null }) {
       const client = await this.db.connect();
       try {
         await client.query('BEGIN');
@@ -347,10 +359,12 @@ export class BreedingsRepository extends BreedingsRepositoryPort {
           ]
         );
         await client.query(
-          `UPDATE empadres SET notas = COALESCE(notas,'') || ' [cerrado]', updated_at = NOW()
+          `UPDATE empadres SET notas = COALESCE(notas,'') || ' [cerrado]',
+                  peso_despues = COALESCE($2, peso_despues), updated_at = NOW()
            WHERE id = $1`,
-          [emp.id]
+          [emp.id, peso_despues]
         );
+        if (peso_despues) await this.pesajeMacho(client, farmId, emp.id_macho, fecha, peso_despues, userId);
         await client.query('COMMIT');
         return { ok: true, id_empadre: emp.id, id_jaula_retorno };
       } catch (err) {

@@ -120,6 +120,7 @@ export class BreedingsController {
       fecha_empadre: 'date',
       peso_antes: 'number',
       peso_despues: 'number',
+      fecha_peso_despues: { type: 'date', description: 'Fecha del peso después (por defecto, hoy)' },
       cantidad_prenadas: 'integer',
       notas: 'string',
     },
@@ -139,7 +140,7 @@ export class BreedingsController {
   @UseGuards(RolesGuard)
   @Roles('superadmin', 'admin', 'encargado', 'auxiliar')
   @ApiOperation({ summary: 'Cerrar empadre y devolver el macho a una jaula' })
-  @ApiJsonBody({ id_jaula_retorno: 'integer' }, ['id_jaula_retorno'])
+  @ApiJsonBody({ id_jaula_retorno: 'integer', peso_despues: 'number', fecha: 'date' }, ['id_jaula_retorno'])
   async closeBreeding(
     @FarmId() farmId: number,
     @CurrentUser() user: AuthUser,

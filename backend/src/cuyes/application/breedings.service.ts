@@ -3,12 +3,33 @@ import { ok, fail, fromError, esClaveDuplicada } from '../../shared/kernel/servi
 import { BreedingsRepositoryPort } from '../domain/ports/breedings.repository.port';
 import { CuyesDepsService } from './cuyes-deps.service';
 import { diasEntre, EDAD_EMPADRE_DEFAULT, tipoCategoria } from './edades';
+import { ESPECIE_ABS } from '../../platform/domain/weighings.constants';
 import {
   normalizeCodigo,
   isValidDateStr,
   todayISO,
   promedioPesos,
 } from '../../shared/utils/helpers';
+
+/** Peso opcional en gramos: null si no viene; error si no es un peso posible para la especie. */
+function pesoEmpadre(v: unknown, campo: string) {
+  if (v === undefined || v === null || v === '') return { peso: null };
+  const n = Number(v);
+  if (!Number.isFinite(n) || n < ESPECIE_ABS.min || n > ESPECIE_ABS.max) {
+    return { error: fail(`Peso inválido (${ESPECIE_ABS.min}-${ESPECIE_ABS.max} g)`, 400, { campo }) };
+  }
+  return { peso: n };
+}
+
+/** Fecha de un peso posterior al empadre: válida, no futura y no anterior al empadre. */
+function fechaPesoDespues(fecha: unknown, fechaEmpadre: string, campo: string) {
+  if (!isValidDateStr(fecha)) return fail('Fecha inválida', 400, { campo });
+  if (String(fecha) > todayISO()) return fail('La fecha no puede ser futura', 400, { campo });
+  if (String(fecha) < fechaEmpadre) {
+    return fail(`La fecha no puede ser anterior al empadre (${fechaEmpadre})`, 400, { campo });
+  }
+  return null;
+}
 
 /** La fecha de nacimiento es opcional; si viene, debe existir y no ser futura. */
 function fechaNacimientoInvalida(fecha) {
@@ -96,6 +117,7 @@ export class BreedingsService {
         fecha_empadre,
         peso_antes,
         peso_despues,
+        fecha_peso_despues,
         cantidad_prenadas,
         notas,
       } = body || {};
@@ -107,6 +129,16 @@ export class BreedingsService {
       }
       if (fecha_empadre > todayISO()) {
         return fail('fecha_empadre cannot be in the future', 400, { campo: 'fecha_empadre' });
+      }
+      // Pesos del macho: el de antes se toma el día del empadre; el de después, en su propia fecha.
+      const antesPeso = pesoEmpadre(peso_antes, 'peso_antes');
+      if (antesPeso.error) return antesPeso.error;
+      const despuesPeso = pesoEmpadre(peso_despues, 'peso_despues');
+      if (despuesPeso.error) return despuesPeso.error;
+      const fechaDespues = despuesPeso.peso != null ? String(fecha_peso_despues || todayISO()) : null;
+      if (fechaDespues) {
+        const errFecha = fechaPesoDespues(fechaDespues, String(fecha_empadre), 'fecha_peso_despues');
+        if (errFecha) return errFecha;
       }
       const cantPren = cantidad_prenadas != null ? Number(cantidad_prenadas) : null;
       if (cantPren != null && (cantPren < 0 || cantPren > hembras.length)) {
@@ -158,8 +190,9 @@ export class BreedingsService {
           id_macho,
           id_jaula,
           fecha_empadre,
-          peso_antes,
-          peso_despues,
+          peso_antes: antesPeso.peso,
+          peso_despues: despuesPeso.peso,
+          fecha_peso_despues: fechaDespues,
           hembras,
           cantPren,
           notas,
@@ -308,18 +341,30 @@ export class BreedingsService {
       });
     }
     async closeBreeding({ farmId, userId, empadreId, body }) {
-      const { id_jaula_retorno } = body || {};
-      const emp = await this.repository.findBreeding(farmId, empadreId);
+      const { id_jaula_retorno, peso_despues, fecha } = body || {};
+      // El id llega de la URL como texto; la consulta compara con una columna entera.
+      const id = Number(empadreId);
+      if (!Number.isInteger(id) || id <= 0) return fail('Breeding record not found', 404);
+      const emp = await this.repository.findBreeding(farmId, id);
       if (!emp) return fail('Breeding record not found', 404);
       if (!emp.id_macho) return fail('Breeding record has no assigned male');
       if (!id_jaula_retorno) return fail('id_jaula_retorno is required');
+      const despuesPeso = pesoEmpadre(peso_despues, 'peso_despues');
+      if (despuesPeso.error) return despuesPeso.error;
+      const fechaCierre = String(fecha || todayISO());
+      const fechaEmpadre = emp.fecha_empadre instanceof Date
+        ? emp.fecha_empadre.toISOString().slice(0, 10)
+        : String(emp.fecha_empadre).slice(0, 10);
+      const errFecha = fechaPesoDespues(fechaCierre, fechaEmpadre, 'fecha');
+      if (errFecha) return errFecha;
 
       const result = await this.repository.closeBreeding({
         farmId,
         userId,
         emp,
-        id_jaula_retorno,
-        fecha: todayISO(),
+        id_jaula_retorno: Number(id_jaula_retorno),
+        fecha: fechaCierre,
+        peso_despues: despuesPeso.peso,
       });
       if (result.error) return fail(result.error);
       await this.audit.write({

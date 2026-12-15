@@ -15,6 +15,7 @@ const emptyForm = () => ({
   cantidad_prenadas: '',
   peso_antes: '',
   peso_despues: '',
+  fecha_peso_despues: '',
   notas: '',
 });
 
@@ -100,6 +101,7 @@ const Empadres = () => {
         cantidad_prenadas: form.cantidad_prenadas !== '' ? Number(form.cantidad_prenadas) : null,
         peso_antes: form.peso_antes ? Number(form.peso_antes) : null,
         peso_despues: form.peso_despues ? Number(form.peso_despues) : null,
+        fecha_peso_despues: form.peso_despues ? form.fecha_peso_despues || null : null,
         notas: form.notas || null,
       });
       setResult(data);
@@ -241,7 +243,8 @@ const Empadres = () => {
               style={s.input}
               type="number"
               step="0.01"
-              placeholder="Peso antes"
+              placeholder="Peso del macho antes (g)"
+              title="Pasa al historial de pesos del macho con la fecha del empadre"
               value={form.peso_antes}
               onChange={(e) => setForm({ ...form, peso_antes: e.target.value })}
             />
@@ -249,10 +252,23 @@ const Empadres = () => {
               style={s.input}
               type="number"
               step="0.01"
-              placeholder="Peso después"
+              placeholder="Peso del macho después (g)"
               value={form.peso_despues}
               onChange={(e) => setForm({ ...form, peso_despues: e.target.value })}
             />
+            {form.peso_despues !== '' && (
+              <label style={{ display: 'inline-flex', gap: '0.4rem', alignItems: 'center' }}>
+                Fecha del peso después
+                <input
+                  style={s.input}
+                  type="date"
+                  min={form.fecha_empadre}
+                  max={new Date().toISOString().slice(0, 10)}
+                  value={form.fecha_peso_despues || new Date().toISOString().slice(0, 10)}
+                  onChange={(e) => setForm({ ...form, fecha_peso_despues: e.target.value })}
+                />
+              </label>
+            )}
             <input
               style={{ ...s.input, minWidth: 'min(200px, 100%)' }}
               placeholder="Notas"
@@ -300,12 +316,13 @@ const Empadres = () => {
           )}
           {form.peso_antes !== '' && (
             <div style={{ marginBottom: '0.75rem' }}>
-              <strong>Peso antes:</strong> {form.peso_antes}
+              <strong>Peso antes:</strong> {form.peso_antes} g
             </div>
           )}
           {form.peso_despues !== '' && (
             <div style={{ marginBottom: '0.75rem' }}>
-              <strong>Peso después:</strong> {form.peso_despues}
+              <strong>Peso después:</strong> {form.peso_despues} g (
+              {(form.fecha_peso_despues || new Date().toISOString().slice(0, 10)).split('-').reverse().join('/')})
             </div>
           )}
           {form.notas && (
