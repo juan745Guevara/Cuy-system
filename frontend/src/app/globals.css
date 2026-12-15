@@ -170,3 +170,25 @@ body {
     padding-right: 0.75rem !important;
   }
 }
+
+/* Tarjetas de los hubs (components/Hub.tsx): el acento llega en --acento. */
+.fz-hub-card {
+  transition: border-color 180ms ease, transform 180ms ease, box-shadow 180ms ease;
+}
+.fz-hub-card:hover,
+.fz-hub-card:focus-visible {
+  border-color: var(--acento) !important;
+  transform: translateY(-3px);
+  box-shadow: 0 12px 24px rgba(79, 12, 16, 0.12) !important;
+}
+.fz-hub-card:focus-visible {
+  outline: 2px solid var(--acento);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .fz-hub-card,
+  .fz-hub-card:hover {
+    transition: none;
+    transform: none;
+  }
+}

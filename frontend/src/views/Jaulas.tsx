@@ -243,7 +243,7 @@ const Jaulas = () => {
             {jaulas.map((j) => (
               <tr key={j.id}>
                 <td style={{ ...s.td, fontWeight: 600 }}>{j.codigo}</td>
-                <td style={s.td}>{j.area || <span style={{ color: theme.muted }}>Sin área</span>}</td>
+                <td style={s.td}>{j.area || <span style={s.muted}>Sin área</span>}</td>
                 <td style={s.td}>{propositoLabel(j.proposito)}</td>
                 <td style={s.td}>{ocupLabel(j)}</td>
                 <td style={s.td}>

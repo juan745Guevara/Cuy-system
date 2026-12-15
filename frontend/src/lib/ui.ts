@@ -220,10 +220,20 @@ export const page: Record<string, CSSProperties> = {
     marginBottom: '1rem',
     borderRadius: theme.radiusSm,
     border: `1px solid ${theme.border}`,
-    borderLeft: '4px solid #15803D',
+    borderLeft: `4px solid ${theme.success}`,
     fontWeight: 550,
   },
+  /** Tarjeta con su contenido en fila (filtros, formularios cortos). */
+  cardRow: {},
+  /** Texto secundario. */
+  muted: { color: theme.muted },
+  /** Etiqueta encima de un campo. */
+  etiqueta: { display: 'block', marginBottom: 6, color: theme.maroonDeep, fontWeight: 650 },
+  /** Enlace pequeño de acción («Ver todos», «Gestionar…»). */
+  enlace: { color: theme.maroon, fontSize: '0.85rem', fontWeight: 700 },
 };
+
+page.cardRow = { ...page.card, ...page.row };
 
 /** Estilo de foco reutilizable para inputs controlados por eventos JS. */
 export { focusRing };

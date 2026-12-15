@@ -6,6 +6,7 @@ import { useAuth } from '../context/AuthContext';
 import { theme } from '@/lib/ui';
 import api from '@/lib/api';
 import { isSuperadmin } from '@/lib/roles';
+import { RUTAS_PRINCIPALES, SECCION_DE, seccion, seccionDeRuta } from '@/lib/rutas';
 
 const icons = {
   panel: (
@@ -66,9 +67,8 @@ const navSections = [
     items: [
       {
         to: '/dashboard',
-        label: 'Panel',
+        label: seccion('/dashboard').titulo,
         icon: icons.panel,
-        matchPaths: ['/dashboard'],
       },
     ],
   },
@@ -78,26 +78,14 @@ const navSections = [
     items: [
       {
         to: '/eventos',
-        label: 'Eventos',
+        label: seccion('/eventos').titulo,
         icon: icons.eventos,
         badgeKey: 'alertasVencidas',
-        matchPaths: [
-          '/eventos',
-          '/empadres',
-          '/partos',
-          '/destetes',
-          '/mortalidad',
-          '/pesajes',
-          '/sanidad',
-          '/alertas',
-          '/ranking',
-        ],
       },
       {
         to: '/ventas',
-        label: 'Ventas',
+        label: seccion('/ventas').titulo,
         icon: icons.ventas,
-        matchPaths: ['/ventas'],
       },
     ],
   },
@@ -107,9 +95,8 @@ const navSections = [
     items: [
       {
         to: '/registro',
-        label: 'Animales y manejo',
+        label: seccion('/registro').titulo,
         icon: icons.animales,
-        matchPaths: ['/registro', '/animales', '/reproductoras', '/reproductores', '/movimientos', '/cambios-categoria'],
       },
     ],
   },
@@ -119,9 +106,8 @@ const navSections = [
     items: [
       {
         to: '/granjas-panel',
-        label: 'Estructura',
+        label: seccion('/granjas-panel').titulo,
         icon: icons.estructura,
-        matchPaths: ['/granjas-panel', '/areas', '/jaulas', '/inventario'],
       },
     ],
   },
@@ -131,9 +117,8 @@ const navSections = [
     items: [
       {
         to: '/buscar',
-        label: 'Buscar',
+        label: seccion('/buscar').titulo,
         icon: icons.buscar,
-        matchPaths: ['/buscar'],
       },
     ],
   },
@@ -143,9 +128,8 @@ const navSections = [
     items: [
       {
         to: '/configuracion',
-        label: 'Configuración',
+        label: seccion('/configuracion').titulo,
         icon: icons.config,
-        matchPaths: ['/configuracion', '/usuarios', '/catalogos', '/auditoria', '/granjas', '/alertas/plazos'],
       },
     ],
   },
@@ -161,46 +145,20 @@ const superadminNavSections = [
         to: '/usuarios',
         label: 'Usuarios y permisos',
         icon: icons.config,
-        matchPaths: ['/usuarios'],
       },
       {
         to: '/granjas',
         label: 'Granjas',
         icon: icons.estructura,
-        matchPaths: ['/granjas'],
       },
     ],
   },
 ];
 
-const HUB_PATHS = ['/dashboard', '/eventos', '/buscar', '/ventas', '/registro', '/granjas-panel', '/configuracion'];
 
 /** Rutas principales del superadmin (no son subpáginas; sin botón «Volver»). */
 const SUPERADMIN_ROOT_PATHS = ['/usuarios', '/granjas'];
 
-const SUBPAGE_HUB = {
-  '/empadres': '/eventos',
-  '/partos': '/eventos',
-  '/destetes': '/eventos',
-  '/mortalidad': '/eventos',
-  '/pesajes': '/eventos',
-  '/sanidad': '/eventos',
-  '/alertas': '/eventos',
-  '/alertas/plazos': '/configuracion',
-  '/ranking': '/eventos',
-  '/animales': '/registro',
-  '/reproductoras': '/registro',
-  '/reproductores': '/registro',
-  '/movimientos': '/registro',
-  '/cambios-categoria': '/registro',
-  '/areas': '/granjas-panel',
-  '/jaulas': '/granjas-panel',
-  '/inventario': '/granjas-panel',
-  '/usuarios': '/configuracion',
-  '/catalogos': '/configuracion',
-  '/auditoria': '/configuracion',
-  '/granjas': '/configuracion',
-};
 
 const MOBILE_QUERY = '(max-width: 767px)';
 
@@ -292,21 +250,14 @@ const Layout = ({ children }) => {
     navigate('/login');
   };
 
-  const isItemActive = (item) => {
-    const current = location.pathname;
-    if (current === item.to) return true;
-    return item.matchPaths?.some((p) => {
-      if (current === p) return true;
-      if (p === '/alertas' && current.startsWith('/alertas/')) return false;
-      return current.startsWith(`${p}/`);
-    });
-  };
+  const isItemActive = (item) =>
+    location.pathname === item.to || seccionDeRuta(location.pathname) === item.to;
 
   // Botón "Volver": subpáginas operativas → hub; superadmin solo usa state.from (no /configuracion).
   const pathname = location.pathname;
   let backTarget: string | null = location.state?.from ?? null;
   if (!backTarget && !superadmin) {
-    backTarget = SUBPAGE_HUB[pathname] ?? null;
+    backTarget = SECCION_DE[pathname] ?? null;
   }
   if (superadmin && SUPERADMIN_ROOT_PATHS.includes(pathname)) {
     backTarget = null;
@@ -733,6 +684,7 @@ const Layout = ({ children }) => {
                       <Link
                         to={item.to}
                         title={item.label}
+                        aria-current={active ? 'page' : undefined}
                         style={{
                           display: 'flex',
                           alignItems: 'center',
@@ -755,7 +707,7 @@ const Layout = ({ children }) => {
                         onMouseEnter={(e) => {
                           if (!active) {
                             e.currentTarget.style.background = 'rgba(255,255,255,0.09)';
-                            e.currentTarget.style.color = '#FFFFFF';
+                            e.currentTarget.style.color = theme.white;
                           }
                         }}
                         onMouseLeave={(e) => {
@@ -804,7 +756,7 @@ const Layout = ({ children }) => {
                                 padding: '0 4px',
                                 borderRadius: 999,
                                 background: '#FF6B35',
-                                color: '#fff',
+                                color: theme.white,
                                 fontSize: '0.62rem',
                                 fontWeight: 800,
                                 display: 'flex',
@@ -839,7 +791,7 @@ const Layout = ({ children }) => {
                                   padding: '0 6px',
                                   borderRadius: 999,
                                   background: active ? theme.maroon : '#FF6B35',
-                                  color: '#fff',
+                                  color: theme.white,
                                   fontSize: '0.68rem',
                                   fontWeight: 800,
                                   display: 'inline-flex',
@@ -872,7 +824,7 @@ const Layout = ({ children }) => {
                   whiteSpace: 'nowrap',
                   overflow: 'hidden',
                   textOverflow: 'ellipsis',
-                  color: '#FFFFFF',
+                  color: theme.white,
                 }}
               >
                 {user.nombre}
@@ -940,7 +892,7 @@ const Layout = ({ children }) => {
           style={{ maxWidth: 1360, width: '100%', margin: '0 auto' }}
         >
         {backTarget &&
-          !HUB_PATHS.includes(pathname) &&
+          !RUTAS_PRINCIPALES.includes(pathname) &&
           !(superadmin && SUPERADMIN_ROOT_PATHS.includes(pathname)) && (
           <div style={{ marginBottom: '0.9rem' }}>
             <button
@@ -964,7 +916,7 @@ const Layout = ({ children }) => {
               }}
               onMouseEnter={(e) => {
                 e.currentTarget.style.background = theme.maroon;
-                e.currentTarget.style.color = '#FFFFFF';
+                e.currentTarget.style.color = theme.white;
                 e.currentTarget.style.borderColor = theme.maroon;
               }}
               onMouseLeave={(e) => {

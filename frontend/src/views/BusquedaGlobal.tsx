@@ -195,7 +195,7 @@ const BusquedaGlobal = () => {
                 fontWeight: 500,
                 borderRadius: theme.radius,
                 border: `2px solid ${query ? theme.maroon : theme.border}`,
-                background: '#FFFFFF',
+                background: theme.white,
               }}
               autoFocus
             />
@@ -249,7 +249,7 @@ const BusquedaGlobal = () => {
                   borderRadius: 20,
                   border: active ? `1.5px solid ${theme.maroon}` : `1px solid ${theme.border}`,
                   background: active ? theme.maroon : theme.creamSoft,
-                  color: active ? '#FFFFFF' : theme.ink,
+                  color: active ? theme.white : theme.ink,
                   fontWeight: active ? 700 : 500,
                   cursor: 'pointer',
                   transition: 'all 150ms ease',
@@ -265,7 +265,7 @@ const BusquedaGlobal = () => {
                     padding: '0.1rem 0.45rem',
                     borderRadius: 10,
                     background: active ? 'rgba(255,255,255,0.25)' : theme.creamDeep,
-                    color: active ? '#FFFFFF' : theme.maroonDeep,
+                    color: active ? theme.white : theme.maroonDeep,
                     fontWeight: 700,
                   }}
                 >
@@ -290,7 +290,7 @@ const BusquedaGlobal = () => {
             <h2 style={{ ...s.title, fontSize: '1.25rem', margin: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
               <span>🐹</span> Cuyes / Fichas de Animales ({resAnimales.length})
             </h2>
-            <Link to="/animales" style={{ color: theme.maroon, fontSize: '0.85rem', fontWeight: 700 }}>
+            <Link to="/animales" style={s.enlace}>
               Ver todos en Animales →
             </Link>
           </div>
@@ -372,7 +372,7 @@ const BusquedaGlobal = () => {
             <h2 style={{ ...s.title, fontSize: '1.25rem', margin: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
               <span>🛖</span> Jaulas y Áreas ({resJaulas.length + resAreas.length})
             </h2>
-            <Link to="/jaulas" style={{ color: theme.maroon, fontSize: '0.85rem', fontWeight: 700 }}>
+            <Link to="/jaulas" style={s.enlace}>
               Ver Jaulas →
             </Link>
           </div>
@@ -439,7 +439,7 @@ const BusquedaGlobal = () => {
             <h2 style={{ ...s.title, fontSize: '1.25rem', margin: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
               <span>💰</span> Ventas Registradas ({resVentas.length})
             </h2>
-            <Link to="/ventas" style={{ color: theme.maroon, fontSize: '0.85rem', fontWeight: 700 }}>
+            <Link to="/ventas" style={s.enlace}>
               Ver Módulo de Ventas →
             </Link>
           </div>
@@ -485,7 +485,7 @@ const BusquedaGlobal = () => {
             <h2 style={{ ...s.title, fontSize: '1.25rem', margin: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
               <span>📋</span> Eventos Reproductivos y de Manejo ({totalEventosCount})
             </h2>
-            <Link to="/eventos" style={{ color: theme.maroon, fontSize: '0.85rem', fontWeight: 700 }}>
+            <Link to="/eventos" style={s.enlace}>
               Ir a Eventos →
             </Link>
           </div>
@@ -502,7 +502,7 @@ const BusquedaGlobal = () => {
                 onClick={() => navigate('/empadres')}
                 style={{ ...s.card, margin: 0, padding: '1rem', cursor: 'pointer' }}
               >
-                <div style={{ fontSize: '0.75rem', color: '#7A1216', fontWeight: 700 }}>EMPADRE / MONTA</div>
+                <div style={{ fontSize: '0.75rem', color: theme.maroon, fontWeight: 700 }}>EMPADRE / MONTA</div>
                 <div style={{ fontSize: '0.95rem', fontWeight: 700, margin: '4px 0', color: theme.ink }}>
                   Macho: {e.macho_codigo || '—'} · Fecha: {e.fecha_empadre || '—'}
                 </div>

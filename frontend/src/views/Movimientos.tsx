@@ -3,6 +3,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import api from '@/lib/api';
 import { page as s } from '@/lib/ui';
+import { listarAnimales } from '@/lib/animales';
+import SelectorAnimal from '@/components/SelectorAnimal';
 import { clearDraft, loadDraft, saveDraft } from '@/lib/draftForm';
 import { hoyLocal } from '@/lib/fechas';
 import { mensajeDeError } from '@/lib/errores';
@@ -44,7 +46,7 @@ const Movimientos = () => {
   const load = useCallback(async () => {
     try {
       const [a, j, ar, m, sc, fa, g] = await Promise.all([
-        api.get('/animals', { params: { estado: 'activo' } }),
+        listarAnimales(),
         api.get('/recintos'),
         api.get('/areas'),
         api.get('/cuyes/movements'),
@@ -52,7 +54,7 @@ const Movimientos = () => {
         api.get('/cuyes/movements/out-of-area'),
         api.get('/farms').catch(() => ({ data: [] })),
       ]);
-      setAnimals(a.data.data || a.data);
+      setAnimals(a);
       setCages(j.data);
       setAreas(ar.data);
       setRecent(m.data);
@@ -377,18 +379,12 @@ const Movimientos = () => {
         <div style={s.card}>
           <h3 style={{ marginTop: 0 }}>Recorrido del animal</h3>
           <div style={s.row}>
-            <select
-              style={s.select}
+            <SelectorAnimal
+              animales={animals}
+              placeholder="Animal"
               value={form.id_animal_hist}
-              onChange={(e) => setForm({ ...form, id_animal_hist: e.target.value })}
-            >
-              <option value="">Animal</option>
-              {animals.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.codigo}
-                </option>
-              ))}
-            </select>
+              onChange={(v) => setForm({ ...form, id_animal_hist: v })}
+            />
             <button type="button" style={s.btn} onClick={loadHistory}>
               Ver historial
             </button>

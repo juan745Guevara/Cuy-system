@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import api, { clearApiCache } from '@/lib/api';
 import { page as s } from '@/lib/ui';
+import { listarAnimales } from '@/lib/animales';
 import SelectorAnimales from '@/components/SelectorAnimales';
 import { clearDraft, loadDraft, saveDraft } from '@/lib/draftForm';
 import { hoyLocal } from '@/lib/fechas';
@@ -30,11 +31,11 @@ const Mortalidad = () => {
     try {
       const [m, a, j] = await Promise.all([
         api.get('/mortality'),
-        api.get('/animals', { params: { estado: 'activo' } }),
+        listarAnimales(),
         api.get('/recintos'),
       ]);
       setLista(m.data);
-      const activos = a.data.data || a.data;
+      const activos = a;
       setAnimales(activos);
       // Un borrador puede traer animales que ya salieron de la granja.
       const vigentes = new Set(activos.map((x) => x.id));
@@ -91,7 +92,7 @@ const Mortalidad = () => {
       {error && <div style={s.error}>{error}</div>}
       {ok && <div style={s.ok}>{ok}</div>}
 
-      <form onSubmit={crear} style={{ ...s.card, ...s.row }}>
+      <form onSubmit={crear} style={s.cardRow}>
         <SelectorAnimales
           animales={animales}
           value={form.id_animales}

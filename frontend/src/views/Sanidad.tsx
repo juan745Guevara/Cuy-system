@@ -3,6 +3,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import api from '@/lib/api';
 import { page as s } from '@/lib/ui';
+import { listarAnimales } from '@/lib/animales';
+import SelectorAnimal from '@/components/SelectorAnimal';
 import { clearDraft, loadDraft, saveDraft } from '@/lib/draftForm';
 import { hoyLocal } from '@/lib/fechas';
 import { mensajeDeError } from '@/lib/errores';
@@ -41,13 +43,13 @@ const Sanidad = () => {
       const [t, c, a, ar, j] = await Promise.all([
         api.get('/treatments'),
         api.get('/treatments/in-progress', { params: paramsCurso }),
-        api.get('/animals', { params: { estado: 'activo' } }),
+        listarAnimales(),
         api.get('/areas'),
         api.get('/recintos'),
       ]);
       setLista(t.data);
       setEnCurso(c.data);
-      setAnimales(a.data.data || a.data);
+      setAnimales(a);
       setAreas(ar.data);
       setJaulas(j.data);
     } catch (err) {
@@ -149,18 +151,12 @@ const Sanidad = () => {
           />
         </div>
         <div style={s.row}>
-          <select
-            style={s.select}
+          <SelectorAnimal
+            animales={animales}
+            placeholder="Animal (opc.)"
             value={form.id_animal}
-            onChange={(e) => setForm({ ...form, id_animal: e.target.value })}
-          >
-            <option value="">Animal (opc.)</option>
-            {animales.map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.codigo}
-              </option>
-            ))}
-          </select>
+            onChange={(v) => setForm({ ...form, id_animal: v })}
+          />
           <select
             style={s.select}
             value={form.id_jaula}

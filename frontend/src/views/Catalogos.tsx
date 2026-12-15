@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import api from '@/lib/api';
-import { page as s } from '@/lib/ui';
+import { page as s, theme } from '@/lib/ui';
 import { mensajeDeError } from '@/lib/errores';
 
 /** Razas y categorías */
@@ -117,7 +117,7 @@ const Catalogos = () => {
                   alignItems: 'center',
                   gap: 8,
                   padding: '0.35rem 0',
-                  borderBottom: '1px solid #E0D3BF',
+                  borderBottom: `1px solid ${theme.border}`,
                 }}
               >
                 <span>{r.nombre}</span>
@@ -161,7 +161,7 @@ const Catalogos = () => {
                   alignItems: 'center',
                   gap: 8,
                   padding: '0.35rem 0',
-                  borderBottom: '1px solid #E0D3BF',
+                  borderBottom: `1px solid ${theme.border}`,
                 }}
               >
                 <span>

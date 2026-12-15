@@ -160,7 +160,7 @@ const CambiosCategoria = () => {
                       <td style={s.td}>{p.sexo === 'H' ? 'Hembra' : 'Macho'}</td>
                       <td style={s.td}>{p.jaula || '—'}</td>
                       <td style={s.td}>
-                        {p.edad_dias} días <span style={{ color: theme.muted }}>(plazo {p.plazo_dias})</span>
+                        {p.edad_dias} días <span style={s.muted}>(plazo {p.plazo_dias})</span>
                       </td>
                       <td style={s.td}>{capital(p.categoria_actual)}</td>
                       <td style={s.td}>
