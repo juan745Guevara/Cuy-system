@@ -6,20 +6,8 @@ import { useNavigate } from '@/lib/navigation';
 import { useAuth } from '../context/AuthContext';
 import { page as s } from '@/lib/ui';
 import ConteoInventario from './ConteoInventario';
-
-async function blobErrorMessage(err, fallback) {
-  const data = err.response?.data;
-  if (data instanceof Blob) {
-    try {
-      const text = await data.text();
-      const json = JSON.parse(text);
-      return json.error || json.message || fallback;
-    } catch {
-      return fallback;
-    }
-  }
-  return data?.error || data?.message || fallback;
-}
+import { mensajeDeError } from '@/lib/errores';
+import { descargarArchivo } from '@/lib/descargas';
 
 /** Inventario: población, resumen, por área, consolidado y exportación Excel */
 const Inventario = () => {
@@ -58,7 +46,7 @@ const Inventario = () => {
       setPorArea(a.data);
       setConsolidado(c.data);
     } catch (err) {
-      setError(err.response?.data?.error || 'No se pudo cargar inventario');
+      setError(mensajeDeError(err, 'No se pudo cargar inventario'));
     }
   }, [anio, mes, especieCons]);
 
@@ -69,25 +57,9 @@ const Inventario = () => {
   const descargar = async (path: string, filename: string, params?: Record<string, number>) => {
     setError('');
     try {
-      const res = await api.get(path, { responseType: 'blob', params });
-      if (res.status === 204 || (res.data && res.data.size === 0)) {
-        setError('No hay datos para exportar');
-        return;
-      }
-      const url = window.URL.createObjectURL(new Blob([res.data]));
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = filename;
-      a.click();
-      window.URL.revokeObjectURL(url);
+      await descargarArchivo(path, filename, params);
     } catch (err) {
-      const status = err.response?.status;
-      const msg = await blobErrorMessage(err, 'No se pudo exportar');
-      if (status === 409 || status === 400) {
-        setError(msg || 'No hay datos suficientes para generar el reporte');
-      } else {
-        setError(msg);
-      }
+      setError(mensajeDeError(err, 'No se pudo exportar'));
     }
   };
 

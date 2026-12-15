@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import api from '@/lib/api';
 import { page as s } from '@/lib/ui';
 import CodigoAsignado from '@/components/CodigoAsignado';
+import { mensajeDeError } from '@/lib/errores';
 
 /** Registrar macho reproductor */
 const Reproductores = () => {
@@ -32,7 +33,7 @@ const Reproductores = () => {
       setJaulas(j.data);
       setLista(a.data.data || a.data);
     } catch (err) {
-      setError(err.response?.data?.error || 'Error al cargar');
+      setError(mensajeDeError(err, 'Error al cargar'));
     }
   }, []);
 
@@ -42,7 +43,7 @@ const Reproductores = () => {
       const { data } = await api.get(`/cuyes/breedings/breeding-males/${id}`);
       setDetalle(data);
     } catch (err) {
-      setError(err.response?.data?.error || 'No se pudo cargar ficha del macho');
+      setError(mensajeDeError(err, 'No se pudo cargar ficha del macho'));
     }
   };
 
@@ -72,7 +73,7 @@ const Reproductores = () => {
       }));
       load();
     } catch (err) {
-      setError(err.response?.data?.error || 'No se pudo registrar');
+      setError(mensajeDeError(err, 'No se pudo registrar'));
     }
   };
 

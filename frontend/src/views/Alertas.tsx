@@ -5,6 +5,7 @@ import { Link } from '@/lib/navigation';
 import api from '@/lib/api';
 import { page as s, theme } from '@/lib/ui';
 import { useAuth } from '../context/AuthContext';
+import { mensajeDeError } from '@/lib/errores';
 
 type Alerta = {
   key: string;
@@ -52,7 +53,7 @@ const Alertas = () => {
       }));
       setAlertas(todas);
     } catch (err: any) {
-      setError(err.response?.data?.error || 'Error al cargar alertas');
+      setError(mensajeDeError(err, 'Error al cargar alertas'));
     }
   }, []);
 
@@ -77,7 +78,7 @@ const Alertas = () => {
       setOk('Alerta descartada');
       load();
     } catch (err: any) {
-      setError(err.response?.data?.error || 'No se pudo descartar');
+      setError(mensajeDeError(err, 'No se pudo descartar'));
     }
   };
 

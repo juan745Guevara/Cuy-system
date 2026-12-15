@@ -4,13 +4,15 @@ import React, { useCallback, useEffect, useState } from 'react';
 import api from '@/lib/api';
 import { page as s } from '@/lib/ui';
 import { clearDraft, loadDraft, promedioPesos, saveDraft } from '@/lib/draftForm';
+import { hoyLocal } from '@/lib/fechas';
+import { mensajeDeError } from '@/lib/errores';
 
 const DRAFT_KEY = 'draft:partos';
 
 const emptyForm = () => ({
   id_hembra: '',
   id_empadre: '',
-  fecha_parto: new Date().toISOString().slice(0, 10),
+  fecha_parto: hoyLocal(),
   vivos_m: 0,
   vivos_h: 0,
   muertos: 0,
@@ -41,7 +43,7 @@ const Partos = () => {
       setLista(p.data);
       setHembras(h.data.data || h.data);
     } catch (err) {
-      setError(err.response?.data?.error || 'Error al cargar partos');
+      setError(mensajeDeError(err, 'Error al cargar partos'));
     }
   }, []);
 
@@ -95,7 +97,7 @@ const Partos = () => {
       setForm(emptyForm());
       load();
     } catch (err) {
-      setError(err.response?.data?.error || 'No se pudo registrar el parto');
+      setError(mensajeDeError(err, 'No se pudo registrar el parto'));
     }
   };
 

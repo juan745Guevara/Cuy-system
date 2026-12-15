@@ -5,6 +5,8 @@ import api, { clearApiCache } from '@/lib/api';
 import { page as s } from '@/lib/ui';
 import SelectorAnimales from '@/components/SelectorAnimales';
 import { clearDraft, loadDraft, saveDraft } from '@/lib/draftForm';
+import { hoyLocal } from '@/lib/fechas';
+import { mensajeDeError } from '@/lib/errores';
 
 const DRAFT_KEY = 'draft:ventas';
 
@@ -33,7 +35,7 @@ function mensajeVenta(err, porDefecto) {
 }
 const emptyForm = () => ({
   id_animales: [],
-  fecha: new Date().toISOString().slice(0, 10),
+  fecha: hoyLocal(),
   comprador: '',
   precio: '',
   tipo_comprobante: '',
@@ -50,7 +52,7 @@ const Ventas = () => {
   const [descartes, setDescartes] = useState([]);
   const [sel, setSel] = useState({});
   const [dForm, setDForm] = useState({
-    fecha: new Date().toISOString().slice(0, 10),
+    fecha: hoyLocal(),
     comprador: '',
     precio: '',
     tipo_comprobante: '',
@@ -72,7 +74,7 @@ const Ventas = () => {
       const vigentes = new Set(activos.map((x) => x.id));
       setForm((f) => ({ ...f, id_animales: f.id_animales.filter((id) => vigentes.has(id)) }));
     } catch (err) {
-      setError(err.response?.data?.error || 'Error al cargar');
+      setError(mensajeDeError(err, 'Error al cargar'));
     }
   }, []);
 
@@ -82,7 +84,7 @@ const Ventas = () => {
       setDescartes(d.data);
       setSel(Object.fromEntries(d.data.map((g) => [g.categoria, true])));
     } catch (err) {
-      setError(err.response?.data?.error || 'Error al cargar descartes');
+      setError(mensajeDeError(err, 'Error al cargar descartes'));
     }
   }, []);
 

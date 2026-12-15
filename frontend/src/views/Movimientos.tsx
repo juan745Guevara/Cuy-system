@@ -4,11 +4,13 @@ import React, { useCallback, useEffect, useState } from 'react';
 import api from '@/lib/api';
 import { page as s } from '@/lib/ui';
 import { clearDraft, loadDraft, saveDraft } from '@/lib/draftForm';
+import { hoyLocal } from '@/lib/fechas';
+import { mensajeDeError } from '@/lib/errores';
 
 const DRAFT_KEY = 'draft:movimientos';
 
 const emptyForm = () => ({
-  fecha: new Date().toISOString().slice(0, 10),
+  fecha: hoyLocal(),
   id_area_destino: '',
   id_jaula_destino: '',
   ids_animales: [],
@@ -19,7 +21,7 @@ const emptyForm = () => ({
   id_granja_destino: '',
   id_animal_hist: '',
   id_jaula_hist: '',
-  fecha_jaula: new Date().toISOString().slice(0, 10),
+  fecha_jaula: hoyLocal(),
 });
 
 /** Traslados, historial de movimientos, avisos de capacidad/área y transfers entre granjas */
@@ -58,7 +60,7 @@ const Movimientos = () => {
       setOutOfArea(fa.data);
       setFarms(g.data.data || g.data || []);
     } catch (err) {
-      setError(err.response?.data?.error || 'Error al cargar');
+      setError(mensajeDeError(err, 'Error al cargar'));
     }
   }, []);
 
@@ -165,7 +167,7 @@ const Movimientos = () => {
       const { data } = await api.get(`/cuyes/movements/destination-cages/${id}`);
       setDestCages(data);
     } catch (err) {
-      setError(err.response?.data?.error || 'No se pudieron cargar jaulas destino');
+      setError(mensajeDeError(err, 'No se pudieron cargar jaulas destino'));
     }
   };
 
@@ -175,7 +177,7 @@ const Movimientos = () => {
       const { data } = await api.get(`/cuyes/movements/animal/${form.id_animal_hist}`);
       setHistory(data);
     } catch (err) {
-      setError(err.response?.data?.error || 'No se pudo cargar historial');
+      setError(mensajeDeError(err, 'No se pudo cargar historial'));
     }
   };
 
@@ -187,7 +189,7 @@ const Movimientos = () => {
       });
       setCageOccupancy(data);
     } catch (err) {
-      setError(err.response?.data?.error || 'No se pudo cargar ocupación');
+      setError(mensajeDeError(err, 'No se pudo cargar ocupación'));
     }
   };
 

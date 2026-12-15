@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import api from '@/lib/api';
 import { page as s } from '@/lib/ui';
 import { useAuth } from '../context/AuthContext';
+import { mensajeDeError } from '@/lib/errores';
 
 /** Ranking de reproductores · ponderación de indicadores · descarte/reemplazo */
 const Ranking = () => {
@@ -24,7 +25,7 @@ const Ranking = () => {
       setRanking(r.data.ranking || []);
       setConfig(r.data.config || c.data);
     } catch (err) {
-      setError(err.response?.data?.error || 'Error al cargar ranking');
+      setError(mensajeDeError(err, 'Error al cargar ranking'));
     }
   }, [sexo]);
 
@@ -41,7 +42,7 @@ const Ranking = () => {
       setOk('Ponderación guardada');
       load();
     } catch (err) {
-      setError(err.response?.data?.error || 'No se pudo guardar');
+      setError(mensajeDeError(err, 'No se pudo guardar'));
     }
   };
 
@@ -51,7 +52,7 @@ const Ranking = () => {
       setOk(`Marcado como ${accion}`);
       load();
     } catch (err) {
-      setError(err.response?.data?.error || 'No se pudo mark');
+      setError(mensajeDeError(err, 'No se pudo guardar la marca'));
     }
   };
 

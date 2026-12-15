@@ -5,6 +5,7 @@ import api from '@/lib/api';
 import { page as s, theme } from '@/lib/ui';
 import { CheckOption, FormModal, ModalSection, fieldFull, fieldLabel } from '@/components/FormModal';
 import { propositoLabel } from '@/lib/areas';
+import { mensajeDeError } from '@/lib/errores';
 
 const emptyForm = () => ({ nombre: '', proposito: '', jaula_ids: [] as number[] });
 
@@ -25,7 +26,7 @@ const Areas = () => {
       setResumen(r.data);
       setJaulas(j.data);
     } catch (err) {
-      setError(err.response?.data?.error || 'No se pudieron cargar las áreas');
+      setError(mensajeDeError(err, 'No se pudieron cargar las áreas'));
     }
   }, []);
 
@@ -98,7 +99,7 @@ const Areas = () => {
       setModal(null);
       load();
     } catch (err) {
-      setError(err.response?.data?.error || 'No se pudo guardar');
+      setError(mensajeDeError(err, 'No se pudo guardar'));
     }
   };
 
@@ -112,7 +113,7 @@ const Areas = () => {
       setOk(`${a.nombre} eliminada`);
       load();
     } catch (err) {
-      setError(err.response?.data?.error || 'No se pudo eliminar');
+      setError(mensajeDeError(err, 'No se pudo eliminar'));
     }
   };
 

@@ -5,6 +5,9 @@ import api from '@/lib/api';
 import { page as s } from '@/lib/ui';
 import { clearDraft, loadDraft, saveDraft } from '@/lib/draftForm';
 import CodigoAsignado from '@/components/CodigoAsignado';
+import { hoyLocal } from '@/lib/fechas';
+import { mensajeDeError } from '@/lib/errores';
+import { descargarArchivo } from '@/lib/descargas';
 
 const DRAFT_KEY = 'draft:animales';
 
@@ -16,20 +19,6 @@ const emptyForm = () => ({
   fecha_nacimiento: '',
   particularidad: '',
 });
-
-async function blobErrorMessage(err, fallback) {
-  const data = err.response?.data;
-  if (data instanceof Blob) {
-    try {
-      const text = await data.text();
-      const json = JSON.parse(text);
-      return json.error || json.message || fallback;
-    } catch {
-      return fallback;
-    }
-  }
-  return data?.error || data?.message || fallback;
-}
 
 /**
  * UI Entrega 1 — ficha de animal
@@ -58,7 +47,7 @@ const Animales = () => {
   const [detalle, setDetalle] = useState(null);
   const [partTexto, setPartTexto] = useState('');
   const [bajaModal, setBajaModal] = useState(null);
-  const [bajaFecha, setBajaFecha] = useState(new Date().toISOString().slice(0, 10));
+  const [bajaFecha, setBajaFecha] = useState(hoyLocal());
   const [bajaMotivo, setBajaMotivo] = useState('');
   const [form, setForm] = useState(() => loadDraft(DRAFT_KEY) || emptyForm());
 
@@ -96,7 +85,7 @@ const Animales = () => {
       setItems(rows);
       setTotal(data.total ?? rows.length);
     } catch (err) {
-      setError(err.response?.data?.error || 'No se pudo cargar animales');
+      setError(mensajeDeError(err, 'No se pudo cargar animales'));
     }
   }, [buildParams]);
 
@@ -139,9 +128,9 @@ const Animales = () => {
     } catch (err) {
       if (err.response?.status === 404) {
         setNotFoundCodigo(err.response?.data?.codigo || q.trim());
-        setError(err.response?.data?.error || 'No encontrado');
+        setError(mensajeDeError(err, 'No encontrado'));
       } else {
-        setError(err.response?.data?.error || 'No encontrado');
+        setError(mensajeDeError(err, 'No encontrado'));
       }
       setItems([]);
       setTotal(0);
@@ -196,7 +185,7 @@ const Animales = () => {
       load();
       if (detalle?.id === bajaModal.id) setDetalle(null);
     } catch (err) {
-      setError(err.response?.data?.error || 'No se pudo actualizar');
+      setError(mensajeDeError(err, 'No se pudo actualizar'));
     }
   };
 
@@ -210,7 +199,7 @@ const Animales = () => {
       const { data } = await api.get(`/animals/search/${encodeURIComponent(detalle.codigo)}`);
       setDetalle(data);
     } catch (err) {
-      setError(err.response?.data?.error || 'No se pudo guardar particularidad');
+      setError(mensajeDeError(err, 'No se pudo guardar particularidad'));
     }
   };
 
@@ -218,15 +207,9 @@ const Animales = () => {
     setError('');
     const params = buildParams();
     try {
-      const res = await api.get('/cuyes/reports/animals', { responseType: 'blob', params });
-      const url = window.URL.createObjectURL(new Blob([res.data]));
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'animales-filtrados.xlsx';
-      a.click();
-      window.URL.revokeObjectURL(url);
+      await descargarArchivo('/cuyes/reports/animals', 'animales-filtrados.xlsx', params);
     } catch (err) {
-      setError(await blobErrorMessage(err, 'No se pudo exportar'));
+      setError(mensajeDeError(err, 'No se pudo exportar'));
     }
   };
 
@@ -500,7 +483,7 @@ const Animales = () => {
                         style={{ ...s.btnDanger, marginRight: 6 }}
                         onClick={() => {
                           setBajaModal({ id: a.id, codigo: a.codigo, estado: 'descarte' });
-                          setBajaFecha(new Date().toISOString().slice(0, 10));
+                          setBajaFecha(hoyLocal());
                           setBajaMotivo('Descarte');
                         }}
                       >
@@ -511,7 +494,7 @@ const Animales = () => {
                         style={{ ...s.btnGhost, marginRight: 6 }}
                         onClick={() => {
                           setBajaModal({ id: a.id, codigo: a.codigo, estado: 'baja_muerte' });
-                          setBajaFecha(new Date().toISOString().slice(0, 10));
+                          setBajaFecha(hoyLocal());
                           setBajaMotivo('');
                         }}
                       >
@@ -526,7 +509,7 @@ const Animales = () => {
                             );
                             setDetalle(data);
                           } catch (err) {
-                            setError(err.response?.data?.error || 'No se pudo cargar ficha');
+                            setError(mensajeDeError(err, 'No se pudo cargar ficha'));
                           }
                         }}
                       >

@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import api from '@/lib/api';
 import { page as s } from '@/lib/ui';
+import { mensajeDeError } from '@/lib/errores';
 
 /** Razas y categorías */
 const Catalogos = () => {
@@ -23,7 +24,7 @@ const Catalogos = () => {
       setRazas(r.data);
       setCategorias(c.data);
     } catch (err) {
-      setError(err.response?.data?.error || 'No se pudieron cargar catálogos');
+      setError(mensajeDeError(err, 'No se pudieron cargar catálogos'));
     }
   }, []);
 
@@ -40,7 +41,7 @@ const Catalogos = () => {
       setRazaNombre('');
       load();
     } catch (err) {
-      setError(err.response?.data?.error || 'Error al crear raza');
+      setError(mensajeDeError(err, 'Error al crear raza'));
     }
   };
 
@@ -56,7 +57,7 @@ const Catalogos = () => {
       setCatNombre('');
       load();
     } catch (err) {
-      setError(err.response?.data?.error || 'Error al crear categoría');
+      setError(mensajeDeError(err, 'Error al crear categoría'));
     }
   };
 
@@ -68,7 +69,7 @@ const Catalogos = () => {
       setOk(`Raza "${nombre}" desactivada`);
       load();
     } catch (err) {
-      setError(err.response?.data?.error || 'No se pudo deactivate raza');
+      setError(mensajeDeError(err, 'No se pudo desactivar la raza'));
     }
   };
 
@@ -83,7 +84,7 @@ const Catalogos = () => {
       if (err.response?.status === 404) {
         setError('Endpoint de deactivate categoría no disponible aún');
       } else {
-        setError(err.response?.data?.error || 'No se pudo deactivate categoría');
+        setError(mensajeDeError(err, 'No se pudo desactivar la categoría'));
       }
     }
   };
