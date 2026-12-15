@@ -4,10 +4,15 @@ import type { Pool } from 'pg';
 import { abrirBase, opts, schema, url } from './support/db';
 import { WeaningsService } from '../src/cuyes/application/weanings.service';
 import { WeaningsRepository } from '../src/cuyes/infrastructure/persistence/weanings.repository';
+import { AnimalsRepository } from '../src/platform/infrastructure/persistence/animals.repository';
+import { MovementsService } from '../src/cuyes/application/movements.service';
+import { MovementsRepository } from '../src/cuyes/infrastructure/persistence/movements.repository';
 
 const hoy = new Date().toISOString().slice(0, 10);
 let pool: Pool;
 let service: WeaningsService;
+let movements: MovementsService;
+let deps: any;
 let cerrar: () => Promise<void>;
 
 const viva = (id_animal: number, peso?: number) => ({ id_animal, destino: 'destetado', peso });
@@ -27,15 +32,16 @@ const foto = async () => {
     pesajes: await q('SELECT * FROM pesajes ORDER BY id'),
     mortalidad: await q('SELECT * FROM mortalidad ORDER BY id'),
     notas: await q('SELECT * FROM animal_particularidades ORDER BY id'),
+    movimientos: await q('SELECT * FROM movimientos ORDER BY id'),
     animales: await q('SELECT id, estado, id_categoria, id_jaula FROM animales ORDER BY id'),
   };
 };
 
 before(async () => {
   if (!url) return;
-  let deps: any;
   ({ pool, deps, cerrar } = await abrirBase());
   service = new WeaningsService(new WeaningsRepository(deps), deps);
+  movements = new MovementsService(new MovementsRepository(deps), deps);
 });
 
 after(async () => {
@@ -72,7 +78,7 @@ test('cada cría recibe su destino y su peso, y solo mueren las marcadas', opts,
   // Machos: C1 (2) y C3 (4). Hembras: C2 (3) y C4 (5).
   await pool.query(`INSERT INTO animales (id_granja,codigo,codigo_norm,sexo,id_categoria,id_parto_origen)
     VALUES (1,'C3','C3','M',2,1),(1,'C4','C4','H',2,1)`);
-  await pool.query(`INSERT INTO areas (id_granja,nombre,proposito) VALUES (1,'A','recria');
+  await pool.query(`INSERT INTO areas (id_granja,nombre,proposito) VALUES (1,'A','otro');
     INSERT INTO recintos (id_granja,id_area,codigo) VALUES (1,1,'J1'),(1,1,'J2'),(1,1,'J3');
     UPDATE animales SET id_jaula = 1`);
   const r = await destetar({
@@ -100,6 +106,91 @@ test('cada cría recibe su destino y su peso, y solo mueren las marcadas', opts,
     [3, 4],
   );
   assert.deepEqual(f.mortalidad.map((m) => [m.cantidad, m.categoria]), [[2, 'gazapo']]);
+});
+
+/**
+ * Jaulas: J1 maternidad (id 1, donde están las crías), J2 recría machos con capacidad 1
+ * (id 2) y J3 recría hembras (id 3).
+ */
+const jaulas = () =>
+  pool.query(`UPDATE categorias SET proposito_area = 'recria_hembras' WHERE nombre = 'recria';
+    INSERT INTO areas (id_granja,nombre,proposito)
+      VALUES (1,'Maternidad','gestacion_maternidad'),(1,'Machos','recria_machos'),(1,'Hembras','recria_hembras');
+    INSERT INTO recintos (id_granja,id_area,codigo,capacidad_maxima) VALUES (1,1,'J1',NULL),(1,2,'J2',1),(1,3,'J3',NULL);
+    UPDATE animales SET id_jaula = 1 WHERE id_parto_origen = 1`);
+const movs = async () =>
+  (await pool.query('SELECT * FROM movimientos ORDER BY id_animal')).rows.map((m) => ({
+    animal: m.id_animal, de: m.id_jaula_origen, a: m.id_jaula_destino, motivo: m.motivo,
+    fecha: m.fecha.toISOString().slice(0, 10), excedio: m.excedio_capacidad, area: m.aviso_area,
+  }));
+
+test('cada cría trasladada al destetar deja su movimiento en el historial', opts, async () => {
+  await jaulas();
+  await pool.query(`INSERT INTO animales (id_granja,codigo,codigo_norm,sexo,id_categoria,id_parto_origen,id_jaula)
+    VALUES (1,'C3','C3','H',2,1,3),(1,'C4','C4','H',2,1,1)`);
+  const r = await destetar({ crias: [viva(2), viva(3), viva(4), muerta(5)], id_jaula_m: 2, id_jaula_h: 3 });
+  assert.equal(r.status, 201);
+  assert.equal(r.data.trasladadas, 2);
+  // C3 ya estaba en J3 y C4 murió: ninguno se mueve.
+  const base = { de: 1, motivo: 'Destete', fecha: hoy, excedio: false, area: false };
+  assert.deepEqual(await movs(), [{ ...base, animal: 2, a: 2 }, { ...base, animal: 3, a: 3 }]);
+  const historial: any = await movements.animalHistory({ farmId: 1, animalId: 2 });
+  assert.equal(historial.data[0].motivo, 'Destete');
+  const ficha = await new AnimalsRepository({ db: deps.toDeps().db } as any).getHistory(2);
+  assert.ok(ficha.some((h: any) => h.tipo === 'relocate' && /J1 .*→ J2 .*· Destete$/.test(h.detalle)));
+});
+
+test('si la jaula se excede pide confirmación y la deja registrada', opts, async () => {
+  await jaulas();
+  await pool.query(`INSERT INTO animales (id_granja,codigo,codigo_norm,sexo,id_categoria,id_parto_origen,id_jaula)
+    VALUES (1,'C3','C3','M',2,1,1)`);
+  const antes = await foto();
+  const crias = [viva(2), viva(3), viva(4)];
+  const r = await destetar({ crias, id_jaula_m: 2 });
+  assert.equal(r.status, 409);
+  assert.deepEqual(
+    [r.requiere_confirmacion, r.jaulas, r.ocupacion_actual, r.capacidad_maxima, r.a_mover],
+    ['capacidad', ['J2'], 0, 1, 2],
+  );
+  assert.deepEqual(await foto(), antes);
+
+  const ok = await destetar({ crias, id_jaula_m: 2, confirmar_capacidad: true });
+  assert.equal(ok.status, 201);
+  assert.equal(ok.data.excedio_capacidad, true);
+  assert.deepEqual((await movs()).map((m) => [m.animal, m.excedio]), [[2, true], [4, true]]);
+});
+
+test('avisa si la jaula no corresponde al sexo y lo deja registrado al confirmar', opts, async () => {
+  await jaulas();
+  const antes = await foto();
+  const r = await destetar({ id_jaula_m: 3, id_jaula_h: 3 });
+  assert.equal(r.status, 409);
+  assert.deepEqual([r.requiere_confirmacion, r.animales, r.jaulas], ['area', ['C1'], ['J3']]);
+  assert.deepEqual(await foto(), antes);
+
+  assert.equal((await destetar({ id_jaula_m: 3, id_jaula_h: 3, confirmar_area: true })).status, 201);
+  assert.deepEqual((await movs()).map((m) => [m.animal, m.a, m.area]), [[2, 3, true], [3, 3, false]]);
+});
+
+test('rechaza una jaula de destete que no es de la granja', opts, async () => {
+  await jaulas();
+  const r = await destetar({ id_jaula_h: 99 });
+  assert.deepEqual([r.status, r.campo], [400, 'id_jaula_h']);
+  assert.equal((await foto()).destetes.length, 0);
+});
+
+test('Movimientos sigue pidiendo confirmación con las mismas reglas', opts, async () => {
+  await jaulas();
+  const mover = (extra = {}) =>
+    movements.relocate({
+      farmId: 1, userId: 1, body: { fecha: hoy, id_jaula_destino: 2, ids_animales: [2, 3], ...extra },
+    }) as any;
+  assert.equal((await mover()).requiere_confirmacion, 'capacidad');
+  const area = await mover({ confirmar_capacidad: true });
+  assert.deepEqual([area.requiere_confirmacion, area.animales], ['area', ['C2']]);
+  const ok = await mover({ confirmar_capacidad: true, confirmar_area: true, motivo: 'prueba' });
+  assert.equal(ok.status, 201);
+  assert.deepEqual((await movs()).map((m) => [m.animal, m.excedio, m.area]), [[2, true, false], [3, true, true]]);
 });
 
 test('no se guarda si una cría queda sin destino o no está disponible', opts, async () => {
@@ -134,7 +225,7 @@ test('rechaza destinos incompletos, repetidos o con pesos inválidos', opts, asy
 test('una cría muerta antes del destete no se lista ni necesita destino', opts, async () => {
   await pool.query(`UPDATE animales SET estado = 'baja_muerte' WHERE id = 2`);
   const lista: any = await service.listPups(1, 1);
-  assert.deepEqual(lista.data, [{ id: 3, codigo: 'C2', sexo: 'H' }]);
+  assert.deepEqual(lista.data, [{ id: 3, codigo: 'C2', sexo: 'H', id_jaula: null }]);
   const r = await destetar({ crias: [viva(3, 240)] });
   assert.equal(r.status, 201);
   assert.equal(r.data.muertos, 0);
