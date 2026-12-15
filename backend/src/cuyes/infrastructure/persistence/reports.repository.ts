@@ -156,7 +156,24 @@ export class ReportsRepository extends ReportsRepositoryPort {
         params.push(filters.idCategoria);
         sql += ` AND c.id = $${params.length}`;
       }
-      sql += ' ORDER BY ar.nombre, j.codigo, a.codigo';
+      if (filters.sexo) {
+        params.push(filters.sexo);
+        sql += ` AND a.sexo = $${params.length}`;
+      }
+      if (filters.idJaula) {
+        params.push(filters.idJaula);
+        sql += ` AND a.id_jaula = $${params.length}`;
+      }
+      if (filters.q) {
+        params.push(`%${filters.q}%`);
+        sql += ` AND a.codigo_norm LIKE $${params.length}`;
+      }
+      const ORDEN = {
+        codigo: 'a.codigo',
+        fecha_nacimiento: 'a.fecha_nacimiento NULLS LAST, a.codigo',
+        ubicacion: 'ar.nombre NULLS LAST, j.codigo NULLS LAST, a.codigo',
+      };
+      sql += ` ORDER BY ${ORDEN[filters.sort] || ORDEN.codigo}`;
       const { rows } = await this.db.query(sql, params);
       return rows;
     }
@@ -164,7 +181,7 @@ export class ReportsRepository extends ReportsRepositoryPort {
       const { rows } = await this.db.query(
         `SELECT g.id, g.nombre FROM granjas g
          WHERE $1::boolean
-            OR EXISTS (SELECT 1 FROM granja_usuarios gu WHERE gu.id_granja = g.id AND gu.id_usuario = $2)
+            OR EXISTS (SELECT 1 FROM usuario_granjas gu WHERE gu.id_granja = g.id AND gu.id_usuario = $2)
          ORDER BY g.nombre`,
         [isSuper, userId]
       );

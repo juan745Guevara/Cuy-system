@@ -13,13 +13,13 @@ Fecha: 14/12/2026 · Documento fuente: [historias-de-usuario.md](historias-de-us
 
 ## Resultado general
 
-**49 de 65 historias cumplen sus criterios (`✅`)** · **16 son parciales (`⚠️`)** · **0 sin implementar (`❌`)**.
+**54 de 65 historias cumplen sus criterios (`✅`)** · **11 son parciales (`⚠️`)** · **0 sin implementar (`❌`)**.
 
 | Parte | Total | ✅ | ⚠️ | ❌ |
 |---|---|---|---|---|
-| Núcleo (NUC-01 a NUC-41) | 41 | 34 | 7 | 0 |
-| Módulo cuyes (CUY-01 a CUY-24) | 24 | 15 | 9 | 0 |
-| **Total** | **65** | **49** | **16** | **0** |
+| Núcleo (NUC-01 a NUC-41) | 41 | 36 | 5 | 0 |
+| Módulo cuyes (CUY-01 a CUY-24) | 24 | 18 | 6 | 0 |
+| **Total** | **65** | **54** | **11** | **0** |
 
 El total coincide con la revisión anterior, pero no son las mismas historias. Ahora cumplen las alertas (NUC-33, CUY-18), la continuidad del resumen mensual (NUC-29 en el cálculo), la auditoría (NUC-41), los borradores (NUC-38), el ranking (CUY-19), los descartes agrupados (CUY-21) y los rangos de peso (CUY-16 en lo persistente). Esta revisión, en cambio, encontró fallas nuevas en las exportaciones, en los códigos duplicados y en algunas fechas.
 
@@ -89,7 +89,7 @@ El total coincide con la revisión anterior, pero no son las mismas historias. A
 | Hist | Estado | Sustento | Notas |
 |---|---|---|---|
 | NUC-28 | ⚠️ | `GET /cuyes/inventory/population` | **Falta:** «ver la población a una fecha». El cálculo usa la fecha en que se cargó el animal (`created_at`), no la de su nacimiento o ingreso, así que un animal cargado tarde no aparece en fechas anteriores. → [#27](https://github.com/juan745Guevara/Cuy-system/issues/27). |
-| NUC-29 | ⚠️ | `GET /cuyes/inventory/monthly-summary` | La continuidad se calcula de verdad (población inicial + nacimientos − mortalidad − ventas ± transferencias = final). Los nacidos muertos cuentan en ambos lados (#8). **Falta:** «Puedo exportar este cuadro»: el botón de Inventario llama a una ruta que no existe. → [#24](https://github.com/juan745Guevara/Cuy-system/issues/24). |
+| NUC-29 | ✅ | `GET /cuyes/inventory/monthly-summary`, `GET /cuyes/reports/monthly-inventory` | La continuidad se calcula de verdad (población inicial + nacimientos − mortalidad − ventas ± transferencias = final). Los nacidos muertos cuentan en ambos lados (#8). El cuadro se exporta desde Inventario ([#24](https://github.com/juan745Guevara/Cuy-system/issues/24)). |
 | NUC-30 | ✅ | `GET /cuyes/inventory/consolidated` | Agrupa por especie; solo las granjas del usuario. |
 | NUC-31 | ✅ | `GET /cuyes/inventory/by-area`, `/by-category-area` | |
 | NUC-32 | ⚠️ | `inventory.service.ts` `getConsolidated`; tabla en `Inventario.tsx` | Muestra una fila por granja y los totales. **Falta:** filtrar por especie y abrir una granja desde el consolidado. → [#28](https://github.com/juan745Guevara/Cuy-system/issues/28). |
@@ -106,8 +106,8 @@ El total coincide con la revisión anterior, pero no son las mismas historias. A
 
 | Hist | Estado | Sustento | Notas |
 |---|---|---|---|
-| NUC-36 | ⚠️ | `reports.controller.ts` (`females`, `males`, `monthly-inventory`, `animals`, `consolidated`) | Los archivos se generan con el encabezado oficial. **Falta:** los cuatro botones de `Inventario.tsx` llaman a `/reports/...` sin el prefijo `/cuyes`, así que dan 404. El de inventario además usa `inventory-mensual` en lugar de `monthly-inventory`. El consolidado en Excel no tiene botón. → [#24](https://github.com/juan745Guevara/Cuy-system/issues/24). |
-| NUC-37 | ⚠️ | `GET /cuyes/reports/animals` | **Falta:** «exportar el resultado de una lista filtrada». La pantalla envía sexo, jaula y búsqueda, pero el reporte solo aplica estado, área, raza y categoría. Tampoco hay rango de fechas. → [#24](https://github.com/juan745Guevara/Cuy-system/issues/24). |
+| NUC-36 | ✅ | `reports.controller.ts` (`females`, `males`, `monthly-inventory`, `animals`, `consolidated`); botones de `Inventario.tsx` | Encabezado oficial; una granja o el consolidado de todas; sin datos avisa en vez de descargar. Desde [#24](https://github.com/juan745Guevara/Cuy-system/issues/24) todos los botones funcionan y una prueba compara las rutas del frontend con las del backend. |
+| NUC-37 | ⚠️ | `GET /cuyes/reports/animals` con los filtros de la lista; mes o año en Inventario | Desde [#24](https://github.com/juan745Guevara/Cuy-system/issues/24) el Excel de Animales respeta todos los filtros de la pantalla. **Falta:** «el archivo indica en su encabezado la granja y la especie»; hoy muestra la institución y el título. |
 
 ### Épica N10 — Confiabilidad de los datos (NUC-38 a NUC-41)
 
@@ -172,9 +172,9 @@ El total coincide con la revisión anterior, pero no son las mismas historias. A
 
 | Hist | Estado | Sustento | Notas |
 |---|---|---|---|
-| CUY-22 | ⚠️ | `GET /cuyes/reports/females` | La ficha exporta una hembra. **Falta:** «o todas», que solo está en el botón roto de Inventario. → [#24](https://github.com/juan745Guevara/Cuy-system/issues/24). |
-| CUY-23 | ⚠️ | `GET /cuyes/reports/males` | El archivo está completo, pero el único botón (Inventario) da 404. → [#24](https://github.com/juan745Guevara/Cuy-system/issues/24). |
-| CUY-24 | ⚠️ | `GET /cuyes/reports/monthly-inventory` (sin `mes` exporta las 12 hojas del año) | **Falta:** el botón de Inventario da 404 y no deja elegir el año completo. → [#24](https://github.com/juan745Guevara/Cuy-system/issues/24). |
+| CUY-22 | ✅ | `GET /cuyes/reports/females` | Una hembra desde su ficha o todas desde Inventario ([#24](https://github.com/juan745Guevara/Cuy-system/issues/24)). |
+| CUY-23 | ✅ | `GET /cuyes/reports/males` | Botón «Machos (todos)» en Inventario ([#24](https://github.com/juan745Guevara/Cuy-system/issues/24)). |
+| CUY-24 | ✅ | `GET /cuyes/reports/monthly-inventory` | Un mes o el año completo en 12 hojas, según el año elegido ([#24](https://github.com/juan745Guevara/Cuy-system/issues/24)). |
 
 ---
 
