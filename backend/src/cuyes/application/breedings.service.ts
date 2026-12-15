@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { ok, fail, fromError, esClaveDuplicada } from '../../shared/kernel/service-result.kernel';
 import { BreedingsRepositoryPort } from '../domain/ports/breedings.repository.port';
 import { CuyesDepsService } from './cuyes-deps.service';
-import { diasEntre, EDAD_EMPADRE_DEFAULT } from './edades';
+import { diasEntre, EDAD_EMPADRE_DEFAULT, tipoCategoria } from './edades';
 import {
   normalizeCodigo,
   isValidDateStr,
@@ -43,37 +43,28 @@ export class BreedingsService {
       return fail(`El código ${ex?.codigo || codigoNorm} ya está usado en la granja${quien}`, 409, { animal: ex });
     }
     async createBreedingFemale({ farmId, userId, body }) {
-      const { codigo, id_raza, id_categoria, id_jaula, fecha_nacimiento, particularidad } = body || {};
-      if (!id_jaula) return fail('cage is required', 400, { campo: 'id_jaula' });
-      const errFecha = fechaNacimientoInvalida(fecha_nacimiento);
-      if (errFecha) return errFecha;
-      // Sin código escrito, el repositorio asigna el siguiente UM/UH.
-      const codigoNorm = codigo ? normalizeCodigo(codigo) : null;
-      try {
-        const animal = await this.repository.insertBreedingMale({
-          farmId,
-          codigo: codigo ? String(codigo).trim() : null,
-          codigoNorm,
-          sexo: 'H',
-          id_raza,
-          id_categoria,
-          id_jaula,
-          fecha_nacimiento,
-          userId,
-        });
-        if (particularidad) {
-          await this.repository.insertNote(animal.id, particularidad, userId);
-        }
-        return ok(animal, 201);
-      } catch (err: any) {
-        if (esClaveDuplicada(err)) return this.codigoDuplicado(farmId, codigoNorm);
-        return fromError(err);
-      }
+      return this.altaReproductor({ farmId, userId, body, sexo: 'H' });
     }
     async createBreedingMale({ farmId, userId, body }) {
-      const { codigo, id_raza, id_categoria, id_jaula, fecha_nacimiento, particularidad } = body || {};
+      return this.altaReproductor({ farmId, userId, body, sexo: 'M' });
+    }
+    /**
+     * Alta de reproductora (H) o reproductor (M). La categoría la asigna el sistema
+     * (reproductora o reproductor de la especie), sin importar lo que envíe el formulario.
+     */
+    private async altaReproductor({ farmId, userId, body, sexo }: { farmId: number; userId: number; body: any; sexo: 'H' | 'M' }) {
+      const { codigo, id_raza, id_jaula, fecha_nacimiento, particularidad } = body || {};
+      if (sexo === 'H' && !id_jaula) return fail('cage is required', 400, { campo: 'id_jaula' });
       const errFecha = fechaNacimientoInvalida(fecha_nacimiento);
       if (errFecha) return errFecha;
+      const tipo = sexo === 'H' ? 'reproductora' : 'reproductor';
+      const categorias = ((await this.repository.listFarmCategories(farmId)) || []) as Array<{ id: number; nombre: string }>;
+      const categoria = categorias.find((c) => tipoCategoria(c.nombre) === tipo);
+      if (!categoria) {
+        return fail(`La especie de la granja no tiene la categoría «${tipo}». Créela en Catálogos.`, 400, {
+          campo: 'id_categoria',
+        });
+      }
       // Sin código escrito, el repositorio asigna el siguiente UM/UH.
       const codigoNorm = codigo ? normalizeCodigo(codigo) : null;
       try {
@@ -81,9 +72,9 @@ export class BreedingsService {
           farmId,
           codigo: codigo ? String(codigo).trim() : null,
           codigoNorm,
-          sexo: 'M',
+          sexo,
           id_raza,
-          id_categoria,
+          id_categoria: categoria.id,
           id_jaula,
           fecha_nacimiento,
           userId,
@@ -91,7 +82,7 @@ export class BreedingsService {
         if (particularidad) {
           await this.repository.insertNote(animal.id, particularidad, userId);
         }
-        return ok(animal, 201);
+        return ok({ ...animal, categoria: categoria.nombre }, 201);
       } catch (err: any) {
         if (esClaveDuplicada(err)) return this.codigoDuplicado(farmId, codigoNorm);
         return fromError(err);

@@ -25,6 +25,7 @@ before(async () => {
     INSERT INTO usuarios (nombre,email,password_hash,rol) VALUES ('t','t@test','x','admin');
     INSERT INTO especies (nombre) VALUES ('cuyes');
     INSERT INTO granjas (nombre,id_especie) VALUES ('G',1);
+    INSERT INTO categorias (id_especie,nombre) VALUES (1,'reproductora'),(1,'reproductor');
     INSERT INTO areas (id_granja,nombre,proposito) VALUES (1,'A','empadre');
     INSERT INTO recintos (id_granja,id_area,codigo,capacidad_maxima) VALUES (1,1,'J1',20);
     INSERT INTO animales (id_granja,codigo,codigo_norm,sexo,id_jaula) VALUES (1,'UM05','UM05','M',1);`);

@@ -23,7 +23,6 @@ async function blobErrorMessage(err, fallback) {
 /** Alta de hembras, resultado de ciclo y ficha individual */
 const Reproductoras = () => {
   const [razas, setRazas] = useState([]);
-  const [categorias, setCategorias] = useState([]);
   const [jaulas, setJaulas] = useState([]);
   const [lista, setLista] = useState([]);
   const [ficha, setFicha] = useState(null);
@@ -32,7 +31,6 @@ const Reproductoras = () => {
   const [altas, setAltas] = useState(0);
   const [form, setForm] = useState({
     id_raza: '',
-    id_categoria: '',
     id_jaula: '',
     fecha_nacimiento: '',
     particularidad: '',
@@ -40,23 +38,15 @@ const Reproductoras = () => {
 
   const loadBase = useCallback(async () => {
     try {
-      const [r, c, j, a] = await Promise.all([
+      const [r, j, a] = await Promise.all([
         api.get('/cuyes/catalogs/breeds'),
-        api.get('/cuyes/catalogs/categories'),
         api.get('/recintos'),
         api.get('/animals', { params: { sexo: 'H', estado: 'activo' } }),
       ]);
       setRazas(r.data);
-      setCategorias(c.data);
       setJaulas(j.data);
       const animals = a.data.data || a.data;
       setLista(animals);
-      const catRep = (c.data || []).find((x) =>
-        String(x.nombre).toLowerCase().includes('reproductora')
-      );
-      if (catRep) {
-        setForm((f) => ({ ...f, id_categoria: f.id_categoria || String(catRep.id) }));
-      }
     } catch (err) {
       setError(err.response?.data?.error || 'Error al cargar');
     }
@@ -71,10 +61,9 @@ const Reproductoras = () => {
     setError('');
     setOk('');
     try {
-      // El código no se escribe: el sistema asigna el siguiente UH al guardar.
+      // El código (siguiente UH) y la categoría reproductora los asigna el sistema al guardar.
       const { data } = await api.post('/cuyes/breedings/breeding-females', {
         id_raza: form.id_raza ? Number(form.id_raza) : null,
-        id_categoria: form.id_categoria ? Number(form.id_categoria) : null,
         id_jaula: form.id_jaula ? Number(form.id_jaula) : null,
         fecha_nacimiento: form.fecha_nacimiento || null,
         particularidad: form.particularidad || null,
@@ -178,18 +167,9 @@ const Reproductoras = () => {
             </option>
           ))}
         </select>
-        <select
-          style={s.select}
-          value={form.id_categoria}
-          onChange={(e) => setForm({ ...form, id_categoria: e.target.value })}
-        >
-          <option value="">Categoría</option>
-          {categorias.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.nombre}
-            </option>
-          ))}
-        </select>
+        <span style={{ alignSelf: 'center', color: '#7A6358' }} title="La asigna el sistema al guardar">
+          Categoría: <strong>Reproductora</strong>
+        </span>
         <select
           style={s.select}
           value={form.id_jaula}
