@@ -139,7 +139,7 @@ export class SalesRepository extends SalesRepositoryPort {
       if (noDisponibles.length) {
         await client.query('ROLLBACK');
         return {
-          error: 'Some animals are not marked as discards',
+          error: 'Algunos animales no están marcados como descarte',
           animales: noDisponibles,
         };
       }

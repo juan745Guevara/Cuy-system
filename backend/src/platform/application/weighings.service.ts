@@ -7,11 +7,8 @@ import {
   ESPECIE_ABS,
 } from '../domain/weighings.constants';
 import { SharedDepsService } from '../../shared/deps/shared-deps.service';
-import { isValidDateStr } from '../../shared/utils/helpers';
+import { isValidDateStr, todayISO as hoyISO } from '../../shared/utils/helpers';
 
-function hoyISO() {
-  return new Date().toISOString().slice(0, 10);
-}
 
 function rangoPara(
   rangos: Record<string, { min: number; max: number }> | undefined,
@@ -67,23 +64,23 @@ export class WeighingsService {
     rangos: Record<string, { min: number; max: number }>;
   }) {
     const { farmId, animalId, fecha, peso, userId, confirmar, rangos } = params;
-    if (!fecha || peso == null) return fail('date and peso_gramos are required');
+    if (!fecha || peso == null) return fail('Indique la fecha y el peso');
     const pesoNum = Number(peso);
-    if (!(pesoNum > 0)) return fail('Weight must be greater than zero');
+    if (!(pesoNum > 0)) return fail('El peso debe ser mayor que cero');
     if (!isValidDateStr(fecha)) return fail('Fecha inválida', 400, { campo: 'fecha' });
     if (fecha > hoyISO()) return fail('La fecha no puede ser futura', 400, { campo: 'fecha' });
     if (pesoNum < ESPECIE_ABS.min || pesoNum > ESPECIE_ABS.max) {
-      return fail(`Invalid weight for species (${ESPECIE_ABS.min}-${ESPECIE_ABS.max} g)`);
+      return fail(`Peso inválido para la especie (${ESPECIE_ABS.min}-${ESPECIE_ABS.max} g)`);
     }
 
     const animal = await this.repository.findAnimal(farmId, animalId);
-    if (!animal) return fail('Animal not found in farm', 404);
+    if (!animal) return fail('El animal no existe en esta granja', 404);
 
     const rango = rangoPara(rangos, animal.categoria, RANGOS_DEFAULT);
     const fuera = pesoNum < rango.min || pesoNum > rango.max;
     if (fuera && !confirmar) {
       return fail(
-        `Weight outside expected range (${rango.min}-${rango.max} g) for ${animal.categoria || 'category'}`,
+        `Peso fuera del rango esperado (${rango.min}-${rango.max} g) para ${animal.categoria || 'su categoría'}`,
         409,
         { requiere_confirmacion: 'fuera_rango', rango, codigo: animal.codigo },
       );
@@ -129,7 +126,7 @@ export class WeighingsService {
         entidad: 'pesaje',
         idEntidad: result.data.id,
         despues: result.data,
-        detalle: `Weighing ${result.data.peso_gramos} g for animal ${result.data.id_animal}`,
+        detalle: `Pesaje de ${result.data.peso_gramos} g del animal ${result.data.id_animal}`,
       });
       return ok(result.data, 201);
     } catch (err) {
@@ -148,13 +145,13 @@ export class WeighingsService {
   }) {
     const { fecha, pesajes, confirmar_fuera_rango } = body || {};
     if (!fecha || !Array.isArray(pesajes)) {
-      return fail('date and pesajes[] are required');
+      return fail('Indique la fecha y los pesos');
     }
     const validos = pesajes.filter(
       (p: Record<string, unknown>) =>
         p.id_animal && p.peso_gramos != null && p.peso_gramos !== '',
     );
-    if (!validos.length) return fail('No weights to save');
+    if (!validos.length) return fail('No hay pesos para guardar');
     if (!isValidDateStr(fecha)) return fail('Fecha inválida', 400, { campo: 'fecha' });
     if (String(fecha) > hoyISO()) return fail('La fecha no puede ser futura', 400, { campo: 'fecha' });
 
@@ -181,7 +178,7 @@ export class WeighingsService {
         entidad: 'pesaje',
         idEntidad: creados[0].id,
         despues: creados,
-        detalle: `${creados.length} weighings recorded in batch`,
+        detalle: `${creados.length} pesajes registrados en lote`,
       });
       return ok({ registrados: creados.length, pesajes: creados }, 201);
     } catch (err) {
@@ -192,7 +189,7 @@ export class WeighingsService {
   async animalTrend({ farmId, animalId }: { farmId: number; animalId: number | string }) {
     // El id llega de la URL como texto; la consulta compara con una columna entera.
     const id = Number(animalId);
-    if (!Number.isInteger(id) || id <= 0) return fail('Animal not found', 404);
+    if (!Number.isInteger(id) || id <= 0) return fail('Animal no encontrado', 404);
     const rows = await this.repository.listByAnimal(id, farmId);
     return ok(
       rows.map((r: Record<string, unknown>, i: number) => ({
@@ -229,7 +226,7 @@ export class WeighingsService {
         const min = Number(body[key].min);
         const max = Number(body[key].max);
         if (!(min > 0) || !(max > min)) {
-          return fail(`Invalid range for ${key}`);
+          return fail(`Rango inválido para ${key}`);
         }
         next[key] = { min, max };
       }
@@ -244,7 +241,7 @@ export class WeighingsService {
       idEntidad: farmId,
       antes: current,
       despues: rangos,
-      detalle: 'Weight range configuration',
+      detalle: 'Configuración de rangos de peso',
     });
     return ok({ categorias: rangos, especie: ESPECIE_ABS });
   }

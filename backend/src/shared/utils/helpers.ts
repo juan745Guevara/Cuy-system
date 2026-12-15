@@ -1,3 +1,4 @@
+import { hoyEnZona } from '../kernel/hoy.kernel';
 export function normalizeCodigo(codigo: unknown): string {
   if (codigo == null) return '';
   return String(codigo).replace(/\s+/g, '').toUpperCase();
@@ -25,7 +26,7 @@ export function especieDelFiltro(v: unknown): number | null {
 }
 
 export function todayISO(): string {
-  return new Date().toISOString().slice(0, 10);
+  return hoyEnZona();
 }
 
 export function esFechaFutura(fechaStr: unknown): boolean {

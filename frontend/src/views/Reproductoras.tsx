@@ -230,11 +230,14 @@ const Reproductoras = () => {
             <div style={{ marginBottom: '1rem' }}>
               <strong>Indicadores</strong>
               <ul style={{ margin: '0.35rem 0 0', paddingLeft: '1.2rem' }}>
-                {Object.entries(ficha.indicadores).map(([k, v]) => (
-                  <li key={k}>
-                    {k}: {typeof v === 'object' ? JSON.stringify(v) : String(v)}
-                  </li>
-                ))}
+                <li>Partos: {ficha.indicadores.numero_partos ?? 0}</li>
+                <li>
+                  Promedio de camada:{' '}
+                  {ficha.indicadores.numero_partos
+                    ? Number(ficha.indicadores.promedio_camada).toLocaleString('es-PE', { maximumFractionDigits: 2 })
+                    : '—'}
+                </li>
+                <li>Crías destetadas: {ficha.indicadores.crias_destetadas ?? 0}</li>
               </ul>
             </div>
           )}

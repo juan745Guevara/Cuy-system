@@ -27,10 +27,10 @@ export class MortalityService {
     body: Record<string, unknown>;
   }) {
     const { fecha, causa, id_jaula } = body || {};
-    if (!fecha) return fail('date is required', 400, { campo: 'fecha' });
-    if (!isValidDateStr(fecha)) return fail('Invalid date', 400, { campo: 'fecha' });
+    if (!fecha) return fail('Indique la fecha', 400, { campo: 'fecha' });
+    if (!isValidDateStr(fecha)) return fail('Fecha inválida', 400, { campo: 'fecha' });
     if (esFechaFutura(fecha)) {
-      return fail('date cannot be in the future', 400, { campo: 'fecha' });
+      return fail('La fecha no puede ser futura', 400, { campo: 'fecha' });
     }
     const seleccion = readAnimalSelection(body);
     if (seleccion.error) return fail(seleccion.error, 400, { campo: seleccion.campo });
@@ -48,7 +48,7 @@ export class MortalityService {
         },
       });
       if (result.error === 'ANIMAL_NO_DISPONIBLE') {
-        return fail('some animals are no longer in the population (sold or already dead)', 409, {
+        return fail('Algunos animales ya no están en la población (vendidos o ya muertos)', 409, {
           campo: 'id_animales',
           no_disponibles: result.no_disponibles,
         });
@@ -61,7 +61,7 @@ export class MortalityService {
         entidad: 'mortalidad',
         idEntidad: row.id,
         despues: { ...row, id_animales: ids },
-        detalle: `Mortality of ${ids.length} ${row.categoria || 'animals'}`,
+        detalle: `Mortalidad de ${ids.length} ${row.categoria || 'animals'}`,
       });
       return ok(row, 201);
     } catch (err) {

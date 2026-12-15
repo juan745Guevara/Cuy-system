@@ -1,4 +1,5 @@
 import { DomainValidationError } from '../errors/domain-validation.error';
+import { hoyEnZona } from '../../../shared/kernel/hoy.kernel';
 
 function isValidDateStr(s: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
@@ -9,7 +10,7 @@ function isValidDateStr(s: string): boolean {
 }
 
 function todayISO(): string {
-  return new Date().toISOString().slice(0, 10);
+  return hoyEnZona();
 }
 
 /** A calendar date (YYYY-MM-DD) that, by business rule, may not be in the future. */
@@ -21,10 +22,10 @@ export class PastDate {
     if (raw == null || raw === '') return null;
     const value = String(raw);
     if (!isValidDateStr(value)) {
-      throw new DomainValidationError(`Invalid ${label}`, field);
+      throw new DomainValidationError(`${label} inválida`, field);
     }
     if (value > todayISO()) {
-      throw new DomainValidationError(`${label} cannot be in the future`, field);
+      throw new DomainValidationError(`La ${label.toLowerCase()} no puede ser futura`, field);
     }
     return new PastDate(value);
   }

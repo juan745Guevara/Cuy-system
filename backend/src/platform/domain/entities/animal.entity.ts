@@ -25,13 +25,13 @@ export class NewAnimal {
 
   static register(body: Record<string, unknown>): NewAnimal {
     if (!body.sexo) {
-      throw new DomainValidationError('sex is required', 'sexo');
+      throw new DomainValidationError('Indique el sexo', 'sexo');
     }
     if (!['M', 'H'].includes(String(body.sexo))) {
-      throw new DomainValidationError('sex must be M or H');
+      throw new DomainValidationError('El sexo debe ser M (macho) o H (hembra)');
     }
     if (!body.id_jaula) {
-      throw new DomainValidationError('cage is required', 'id_jaula');
+      throw new DomainValidationError('Elija la jaula', 'id_jaula');
     }
 
     // El código se escribe solo al cargar históricos; si no viene, se asigna automáticamente.
@@ -39,7 +39,7 @@ export class NewAnimal {
     const birthDate = PastDate.createOptional(
       body.fecha_nacimiento,
       'fecha_nacimiento',
-      'birth_date',
+      'Fecha de nacimiento',
     );
 
     return new NewAnimal(

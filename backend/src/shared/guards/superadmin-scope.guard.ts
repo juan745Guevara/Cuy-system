@@ -26,9 +26,7 @@ export class SuperadminScopeGuard implements CanActivate {
     const url = (req.originalUrl || req.url || '').split('?')[0];
     if (SUPERADMIN_ALLOWED.some((re) => re.test(url))) return true;
 
-    throw new ForbiddenException(
-      'La cuenta superadmin solo puede administrar usuarios y granjas',
-    );
+    throw new ForbiddenException({ error: 'La cuenta superadmin solo puede administrar usuarios y granjas' });
   }
 
   /** Runs as global guard before route JwtAuthGuard; decode token when req.user is unset. */

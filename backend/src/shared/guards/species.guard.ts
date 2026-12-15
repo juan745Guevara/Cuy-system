@@ -17,16 +17,14 @@ export class SpeciesGuard implements CanActivate {
       req.headers['x-species-id'] || req.query?.species_id,
     );
     if (!speciesId) {
-      throw new BadRequestException(
-        'Provide the active species (header x-species-id)',
-      );
+      throw new BadRequestException({ error: 'Elija la especie activa' });
     }
 
     const species = await this.prisma.especie.findFirst({
       where: { id: speciesId, activo: true },
       select: { id: true, nombre: true },
     });
-    if (!species) throw new NotFoundException('Species not found');
+    if (!species) throw new NotFoundException({ error: 'Especie no encontrada' });
 
     req.speciesId = speciesId;
     req.species = species;

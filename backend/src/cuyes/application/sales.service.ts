@@ -24,7 +24,7 @@ function leerComprobante(body: Record<string, unknown>): { comprobante?: Comprob
 }
 
 const comprobanteDuplicado = (c: Comprobante, previa: { id: number; fecha: unknown; granja: string }) =>
-  fail(`receipt ${c.serie}-${c.numero} was already used in sale #${previa.id}`, 409, {
+  fail(`El comprobante ${c.serie}-${c.numero} ya se usó en la venta #${previa.id}`, 409, {
     campo: 'numero',
     venta_previa: previa,
   });
@@ -55,17 +55,17 @@ export class SalesService {
       precio,
       observaciones,
     } = body || {};
-    if (!fecha) return fail('date is required', 400, { campo: 'fecha' });
-    if (!isValidDateStr(fecha)) return fail('Invalid date', 400, { campo: 'fecha' });
+    if (!fecha) return fail('Indique la fecha', 400, { campo: 'fecha' });
+    if (!isValidDateStr(fecha)) return fail('Fecha inválida', 400, { campo: 'fecha' });
     if (esFechaFutura(fecha)) {
-      return fail('date cannot be in the future', 400, { campo: 'fecha' });
+      return fail('La fecha no puede ser futura', 400, { campo: 'fecha' });
     }
     const seleccion = readAnimalSelection(body);
     if (seleccion.error) return fail(seleccion.error, 400, { campo: seleccion.campo });
     const { ids } = seleccion;
     const { comprobante, campo } = leerComprobante(body);
     if (!comprobante) {
-      return fail(`${campo} is required (receipt issued by the UNAS cashier)`, 400, { campo });
+      return fail(`Indique ${campo} (comprobante emitido por la caja de la UNAS)`, 400, { campo });
     }
 
     try {
@@ -87,7 +87,7 @@ export class SalesService {
         return comprobanteDuplicado(comprobante, result.venta_previa);
       }
       if (result.error === 'ANIMAL_NO_DISPONIBLE') {
-        return fail('some animals are no longer active (sold, dead or discarded)', 409, {
+        return fail('Algunos animales ya no están activos (vendidos, muertos o descartados)', 409, {
           campo: 'id_animales',
           no_disponibles: result.no_disponibles,
         });
@@ -100,7 +100,7 @@ export class SalesService {
         entidad: 'venta',
         idEntidad: row.id,
         despues: { ...row, id_animales: ids },
-        detalle: `Sale of ${ids.length} ${row.categoria || 'animals'} - ${comprobante.tipo} ${comprobante.serie}-${comprobante.numero}`,
+        detalle: `Venta de ${ids.length} ${row.categoria || 'animals'} - ${comprobante.tipo} ${comprobante.serie}-${comprobante.numero}`,
       });
       return ok(row, 201);
     } catch (err) {
@@ -122,17 +122,17 @@ export class SalesService {
     body: Record<string, unknown>;
   }) {
     const { fecha, comprador, precio, id_animales } = body || {};
-    if (!fecha) return fail('date is required', 400, { campo: 'fecha' });
+    if (!fecha) return fail('Indique la fecha', 400, { campo: 'fecha' });
     if (!Array.isArray(id_animales) || !id_animales.length) {
-      return fail('id_animales[] is required', 400, { campo: 'id_animales' });
+      return fail('Seleccione al menos un animal', 400, { campo: 'id_animales' });
     }
-    if (!isValidDateStr(fecha)) return fail('Invalid date', 400, { campo: 'fecha' });
+    if (!isValidDateStr(fecha)) return fail('Fecha inválida', 400, { campo: 'fecha' });
     if (esFechaFutura(fecha)) {
-      return fail('date cannot be in the future', 400, { campo: 'fecha' });
+      return fail('La fecha no puede ser futura', 400, { campo: 'fecha' });
     }
     const { comprobante, campo } = leerComprobante(body);
     if (!comprobante) {
-      return fail(`${campo} is required (receipt issued by the UNAS cashier)`, 400, { campo });
+      return fail(`Indique ${campo} (comprobante emitido por la caja de la UNAS)`, 400, { campo });
     }
     const ids = [...new Set((id_animales as number[]).map(Number).filter((n) => Number.isFinite(n)))];
 
@@ -160,7 +160,7 @@ export class SalesService {
         entidad: 'venta',
         idEntidad: ventas[0]?.id,
         despues: ventas,
-        detalle: `Bulk sale of ${ventas.length} discards - ${comprobante.tipo} ${comprobante.serie}-${comprobante.numero}`,
+        detalle: `Venta agrupada de ${ventas.length} descarte(s) - ${comprobante.tipo} ${comprobante.serie}-${comprobante.numero}`,
       });
       return ok({ registradas: ventas.length, ventas }, 201);
     } catch (err) {

@@ -15,7 +15,7 @@ export class NormalizedCode {
     const original = String(raw ?? '').trim();
     const normalized = original.replace(/\s+/g, '').toUpperCase();
     if (!normalized) {
-      throw new DomainValidationError('Invalid code');
+      throw new DomainValidationError('Código inválido');
     }
     return new NormalizedCode(original, normalized);
   }

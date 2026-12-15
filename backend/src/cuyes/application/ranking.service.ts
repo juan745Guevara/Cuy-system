@@ -54,7 +54,7 @@ export class RankingService {
       idEntidad: farmId,
       antes: current,
       despues: row,
-      detalle: 'Breeding ranking configuration',
+      detalle: 'Configuración del ranking reproductivo',
     });
     return ok(row);
   }
@@ -133,17 +133,17 @@ export class RankingService {
   }) {
     const { accion } = body || {};
     if (!['descarte', 'reemplazo'].includes(String(accion))) {
-      return fail('accion must be descarte or reemplazo');
+      return fail('La acción debe ser descarte o reemplazo');
     }
 
     const animal = await this.repository.findAnimal(farmId, animalId);
-    if (!animal) return fail('Animal not found', 404);
+    if (!animal) return fail('Animal no encontrado', 404);
 
     if (accion === 'descarte') {
       const row = await this.repository.markDiscard(animalId);
       await this.repository.insertNote(
         animalId,
-        'Marked for discard from ranking',
+        'Marcado para descarte desde el ranking',
         userId,
       );
       await this.audit.write({
@@ -154,7 +154,7 @@ export class RankingService {
         idEntidad: row.id,
         antes: animal,
         despues: row,
-        detalle: `Marked for discard from ranking (${row.codigo})`,
+        detalle: `Marcado para descarte desde el ranking (${row.codigo})`,
       });
       return ok(row);
     }
@@ -163,7 +163,7 @@ export class RankingService {
     const row = await this.repository.markReplacement(animalId, catId);
     await this.repository.insertNote(
       animalId,
-      'Marked as replacement from ranking',
+      'Marcado como reemplazo desde el ranking',
       userId,
     );
     await this.audit.write({
@@ -174,7 +174,7 @@ export class RankingService {
       idEntidad: row.id,
       antes: animal,
       despues: row,
-      detalle: `Marked as replacement from ranking (${row.codigo})`,
+      detalle: `Marcado como reemplazo desde el ranking (${row.codigo})`,
     });
     return ok(row);
   }

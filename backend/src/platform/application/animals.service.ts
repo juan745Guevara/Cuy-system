@@ -27,7 +27,7 @@ export class AnimalsService {
 
   /** El código que recibirá el próximo animal de ese sexo (se muestra en el formulario). */
   async nextCode({ farmId, sexo }: { farmId: number; sexo: unknown }) {
-    if (sexo !== 'M' && sexo !== 'H') return fail('sex must be M or H', 400, { campo: 'sexo' });
+    if (sexo !== 'M' && sexo !== 'H') return fail('El sexo debe ser M (macho) o H (hembra)', 400, { campo: 'sexo' });
     return ok({ codigo: await this.repository.nextCode(farmId, sexo) });
   }
 
@@ -35,7 +35,7 @@ export class AnimalsService {
     const codigoNorm = NormalizedCode.normalize(codigoRaw);
     const animal = await this.repository.findByNormalizedCode(farmId, codigoNorm);
     if (!animal) {
-      return fail('Animal not found', 404, {
+      return fail('Animal no encontrado', 404, {
         sugerencia: 'register',
         codigo: codigoNorm,
       });
@@ -67,14 +67,14 @@ export class AnimalsService {
     }
 
     const jaula = await this.repository.findActiveCage(farmId, newAnimal.cageId);
-    if (!jaula) return fail('Cage is outside the active farm');
+    if (!jaula) return fail('La jaula no pertenece a la granja activa');
 
     if (
       jaula.capacidad_maxima != null &&
       jaula.ocupacion + 1 > jaula.capacidad_maxima &&
       !newAnimal.confirmCapacity
     ) {
-      return fail('Cage exceeds max capacity', 409, {
+      return fail('La jaula supera su capacidad máxima', 409, {
         requiere_confirmacion: 'capacidad',
         ocupacion_actual: jaula.ocupacion,
         capacidad_maxima: jaula.capacidad_maxima,
@@ -89,7 +89,7 @@ export class AnimalsService {
         return fail('El código ya está usado en la granja', 409, { animal: ex });
       }
       if (!newAnimal.confirmReuse) {
-        return fail('Code belongs to a removed animal. Confirm reuse.', 409, {
+        return fail('El código pertenece a un animal dado de baja. Confirme si quiere reutilizarlo.', 409, {
           requiere_confirmacion: true,
           animal: ex,
         });
@@ -106,7 +106,7 @@ export class AnimalsService {
         entidad: 'animal',
         idEntidad: animal.id,
         despues: animal,
-        detalle: `Code reused: ${animal.codigo}`,
+        detalle: `Código reutilizado: ${animal.codigo}`,
       });
       return ok(animal, 201);
     }
@@ -124,7 +124,7 @@ export class AnimalsService {
         entidad: 'animal',
         idEntidad: animal.id,
         despues: animal,
-        detalle: `Animal created: ${animal.codigo}`,
+        detalle: `Animal registrado: ${animal.codigo}`,
       });
       return ok(animal, 201);
     } catch (err: any) {
@@ -148,7 +148,7 @@ export class AnimalsService {
   }) {
     const data = body || {};
     try {
-      PastDate.createOptional(data.fecha_baja, 'fecha_baja', 'removal date');
+      PastDate.createOptional(data.fecha_baja, 'fecha_baja', 'Fecha de baja');
     } catch (err) {
       if (err instanceof DomainValidationError) {
         return fail(err.message, 400, { campo: err.field });
@@ -157,7 +157,7 @@ export class AnimalsService {
     }
 
     const antes = await this.repository.findById(farmId, id);
-    if (!antes) return fail('Animal not found', 404);
+    if (!antes) return fail('Animal no encontrado', 404);
 
     const animal = await this.repository.update({ id, data });
     if (data.particularidad) {
@@ -176,7 +176,7 @@ export class AnimalsService {
       idEntidad: id,
       antes,
       despues: animal,
-      detalle: `Animal updated: ${animal.codigo}`,
+      detalle: `Animal actualizado: ${animal.codigo}`,
     });
     return ok(animal);
   }

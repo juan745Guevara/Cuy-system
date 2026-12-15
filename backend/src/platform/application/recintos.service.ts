@@ -87,11 +87,11 @@ export class RecintosService {
   }) {
     const { id_area, codigo, capacidad_maxima } = body || {};
     if (!codigo) {
-      return fail('codigo is required');
+      return fail('Ingrese el código');
     }
     if (id_area) {
       const area = await this.repository.findAreaInFarm(farmId, Number(id_area));
-      if (!area) return fail('Area does not belong to the active farm');
+      if (!area) return fail('El área no pertenece a la granja activa');
     }
 
     const codigoNorm = normalizeCodigo(codigo);
@@ -114,7 +114,7 @@ export class RecintosService {
         entidad: 'recinto',
         idEntidad: recinto.id,
         despues: recinto,
-        detalle: `Cage created: ${recinto.codigo}`,
+        detalle: `Jaula creada: ${recinto.codigo}`,
       });
       return ok(recinto, 201);
     } catch (err: any) {
@@ -138,11 +138,11 @@ export class RecintosService {
   }) {
     const { codigo, capacidad_maxima, id_area } = body || {};
     const cur = await this.repository.findInFarm(farmId, id);
-    if (!cur) return fail('Cage not found', 404);
+    if (!cur) return fail('Jaula no encontrada', 404);
 
     if (id_area) {
       const area = await this.repository.findAreaInFarm(farmId, Number(id_area));
-      if (!area) return fail('Invalid area');
+      if (!area) return fail('Área inválida');
     }
     if (codigo) {
       const codigoNorm = normalizeCodigo(codigo);
@@ -164,7 +164,7 @@ export class RecintosService {
       idEntidad: id,
       antes: cur,
       despues: updated,
-      detalle: `Cage updated: ${updated.codigo}`,
+      detalle: `Jaula actualizada: ${updated.codigo}`,
     });
     return ok(updated);
   }
@@ -175,7 +175,7 @@ export class RecintosService {
       return fail(`La jaula tiene ${animales.length} animal(es). Muévalos antes de eliminarla.`, 409);
     }
     const recinto = await this.repository.deactivate(farmId, id);
-    if (!recinto) return fail('Cage not found', 404);
+    if (!recinto) return fail('Jaula no encontrada', 404);
     await this.audit.write({
       userId,
       farmId,
@@ -183,7 +183,7 @@ export class RecintosService {
       entidad: 'recinto',
       idEntidad: recinto.id,
       despues: recinto,
-      detalle: `Cage deactivated: ${recinto.codigo}`,
+      detalle: `Jaula desactivada: ${recinto.codigo}`,
     });
     return ok(recinto);
   }

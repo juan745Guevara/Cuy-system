@@ -45,15 +45,15 @@ export class BirthsService {
       peso_h3,
     } = body || {};
     if (!id_hembra || !fecha_parto) {
-      return fail('id_hembra and fecha_parto are required', 400, {
+      return fail('Indique la hembra y la fecha de parto', 400, {
         campo: 'fecha_parto',
       });
     }
     if (!isValidDateStr(fecha_parto)) {
-      return fail('Invalid fecha_parto', 400, { campo: 'fecha_parto' });
+      return fail('Fecha de parto inválida', 400, { campo: 'fecha_parto' });
     }
     if (esFechaFutura(fecha_parto)) {
-      return fail('fecha_parto cannot be in the future', 400, {
+      return fail('La fecha de parto no puede ser futura', 400, {
         campo: 'fecha_parto',
       });
     }
@@ -61,21 +61,21 @@ export class BirthsService {
     const vh = Number(vivos_h) || 0;
     const mu = Number(muertos) || 0;
     if (vm < 0 || vh < 0 || mu < 0) {
-      return fail('quantities must be ≥ 0');
+      return fail('Las cantidades no pueden ser negativas');
     }
     const tamanoCamada = vm + vh + mu;
     if (tamanoCamada <= 0) {
-      return fail('specify live or dead counts');
+      return fail('Indique cuántas crías nacieron vivas o muertas');
     }
     if (mu > tamanoCamada) {
-      return fail('deaths cannot exceed litter size', 400, { campo: 'muertos' });
+      return fail('Los muertos no pueden superar el tamaño de la camada', 400, { campo: 'muertos' });
     }
 
     const madre = await this.repository.findActiveFemale(
       farmId,
       Number(id_hembra),
     );
-    if (!madre) return fail('Invalid female');
+    if (!madre) return fail('Hembra inválida');
 
     try {
       const { parto, crias } = await this.repository.createBirth({
@@ -105,7 +105,7 @@ export class BirthsService {
         entidad: 'parto',
         idEntidad: parto.id,
         despues: { ...parto, crias },
-        detalle: `Birth #${parto.id}: ${vm}M/${vh}H (${(crias as any[]).length} pups), ${mu} stillborn`,
+        detalle: `Parto #${parto.id}: ${vm}M/${vh}H (${(crias as any[]).length} crías), ${mu} nacidos muertos`,
       });
       return ok(
         {
