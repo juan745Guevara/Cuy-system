@@ -139,7 +139,8 @@ export class AlertsService {
           jaula: r.jaula,
           fecha_prevista: prevista,
           vencida: prevista < hoy,
-          ruta: '/breeding-females',
+          // CUY-18: en la ficha de la reproductora se registra si quedó vacía o abortó.
+          ruta: `/reproductoras?hembra=${r.id_hembra}`,
           mensaje: `Check pregnancy for ${r.codigo} (breeding unconfirmed)`,
         });
       }
