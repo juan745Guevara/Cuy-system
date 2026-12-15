@@ -129,6 +129,7 @@ export class InventoryService {
     query: Record<string, string>;
   }) {
     const fecha = query?.fecha || new Date().toISOString().slice(0, 10);
+    if (!isValidDateStr(fecha)) return fail('Fecha inválida', 400, { campo: 'fecha' });
     const rows = (await this.repository.populationAt(farmId, fecha)) as any[];
 
     const matriz: Record<string, Record<string, { H: number; M: number; total: number }>> = {};

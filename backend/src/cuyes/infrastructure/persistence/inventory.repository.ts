@@ -15,6 +15,13 @@ export class InventoryRepository extends InventoryRepositoryPort {
     return this.cuyesDeps.toDeps().db;
   }
 
+  /**
+   * Población de la granja al cierre de una fecha.
+   * - Entra desde su fecha de nacimiento; sin ella, desde que se cargó.
+   * - Sale con su baja (muerte, venta o descarte) posterior a la fecha.
+   * - La granja es la que tenía ese día: destino de la última transferencia
+   *   hasta esa fecha, u origen de la primera posterior, o la actual.
+   */
   async populationAt(farmId: number, fechaHasta: string) {
     const { rows } = await this.db.query(
       `SELECT COALESCE(r.nombre, 'sin_raza') AS raza,
@@ -24,8 +31,19 @@ export class InventoryRepository extends InventoryRepositoryPort {
        FROM animales a
        LEFT JOIN razas r ON r.id = a.id_raza
        LEFT JOIN categorias c ON c.id = a.id_categoria
-       WHERE a.id_granja = $1
-         AND a.created_at::date <= $2::date
+       WHERE (a.id_granja = $1 OR EXISTS (
+                SELECT 1 FROM movimientos m
+                WHERE m.id_animal = a.id AND m.tipo = 'transfer'
+                  AND (m.id_granja_origen = $1 OR m.id_granja_destino = $1)))
+         AND COALESCE(
+               (SELECT m.id_granja_destino FROM movimientos m
+                WHERE m.id_animal = a.id AND m.tipo = 'transfer' AND m.fecha <= $2::date
+                ORDER BY m.fecha DESC, m.id DESC LIMIT 1),
+               (SELECT m.id_granja_origen FROM movimientos m
+                WHERE m.id_animal = a.id AND m.tipo = 'transfer' AND m.fecha > $2::date
+                ORDER BY m.fecha, m.id LIMIT 1),
+               a.id_granja) = $1
+         AND COALESCE(a.fecha_nacimiento, a.created_at::date) <= $2::date
          AND (
            a.estado = 'activo'
            OR (a.fecha_baja IS NOT NULL AND a.fecha_baja > $2::date)
