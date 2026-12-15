@@ -19,6 +19,7 @@ import { AuthUser, UserFarm } from '../../../shared/auth/auth-user.types';
 import { unwrapServiceResult } from '../../../shared/http/service-result';
 import { FarmScope } from '../../../shared/decorators/farm-scope.decorator';
 import { MOVEMENTS_SERVICE } from '../../cuyes.tokens';
+import { IdPipe } from '../../../shared/http/id.pipe';
 
 @ApiTags('Cuyes · Movimientos')
 @Controller('cuyes/movements')
@@ -50,7 +51,7 @@ export class MovementsController {
   @ApiOperation({ summary: 'Jaulas disponibles en otra granja (para traslados)' })
   async destinationCages(
     @FarmId() farmId: number,
-    @Param('farm_id') farmIdDestino: string,
+    @Param('farm_id', IdPipe) farmIdDestino: number,
     @CurrentUser() user: AuthUser,
     @UserFarms() userFarms: UserFarm[],
   ) {
@@ -68,7 +69,7 @@ export class MovementsController {
   @ApiOperation({ summary: 'Historial de movimientos de un animal' })
   async animalHistory(
     @FarmId() farmId: number,
-    @Param('id_animal') animalId: string,
+    @Param('id_animal', IdPipe) animalId: number,
   ) {
     return unwrapServiceResult(
       await this.service.animalHistory({ farmId, animalId }),
@@ -79,13 +80,13 @@ export class MovementsController {
   @ApiOperation({ summary: 'Historial de movimientos de una jaula' })
   async cageHistory(
     @FarmId() farmId: number,
-    @Param('cage_id') cageId: string,
+    @Param('cage_id', IdPipe) cageId: number,
     @Query() query: Record<string, string>,
   ) {
     return unwrapServiceResult(
       await this.service.cageHistory({
         farmId,
-        jaulaId: Number(cageId),
+        jaulaId: cageId,
         query,
       }),
     );

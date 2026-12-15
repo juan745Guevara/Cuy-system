@@ -19,6 +19,7 @@ import { CurrentUser } from '../../../shared/decorators/current-user.decorator';
 import { AuthUser } from '../../../shared/auth/auth-user.types';
 import { unwrapServiceResult } from '../../../shared/http/service-result';
 import { USERS_SERVICE } from '../../platform.tokens';
+import { IdPipe } from '../../../shared/http/id.pipe';
 
 @ApiTags('Usuarios')
 @ApiBearerAuth('jwt')
@@ -78,7 +79,7 @@ export class UsersController {
   async update(
     @CurrentUser() user: AuthUser,
     @Headers('x-farm-id') farmIdHeader: string | undefined,
-    @Param('id') id: string,
+    @Param('id', IdPipe) id: number,
     @Body() body: Record<string, unknown>,
   ) {
     const farmId = Number(farmIdHeader) || undefined;
@@ -86,7 +87,7 @@ export class UsersController {
       await this.usersService.update({
         user,
         farmId,
-        id: Number(id),
+        id: id,
         body,
       }),
     );

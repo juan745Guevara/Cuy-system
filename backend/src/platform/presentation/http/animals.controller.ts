@@ -19,6 +19,7 @@ import { AuthUser } from '../../../shared/auth/auth-user.types';
 import { unwrapServiceResult } from '../../../shared/http/service-result';
 import { FarmScope } from '../../../shared/decorators/farm-scope.decorator';
 import { ANIMALS_SERVICE } from '../../platform.tokens';
+import { IdPipe } from '../../../shared/http/id.pipe';
 
 @ApiTags('Animales')
 @Controller('animals')
@@ -89,14 +90,14 @@ export class AnimalsController {
   async update(
     @FarmId() farmId: number,
     @CurrentUser() user: AuthUser,
-    @Param('id') id: string,
+    @Param('id', IdPipe) id: number,
     @Body() body: Record<string, unknown>,
   ) {
     return unwrapServiceResult(
       await this.service.update({
         farmId,
         userId: user.id,
-        id: Number(id),
+        id: id,
         body,
       }),
     );

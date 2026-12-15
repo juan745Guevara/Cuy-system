@@ -19,6 +19,7 @@ import { AuthUser } from '../../../shared/auth/auth-user.types';
 import { unwrapServiceResult } from '../../../shared/http/service-result';
 import { FarmScope } from '../../../shared/decorators/farm-scope.decorator';
 import { RANKING_SERVICE } from '../../cuyes.tokens';
+import { IdPipe } from '../../../shared/http/id.pipe';
 
 @ApiTags('Cuyes · Ranking')
 @Controller('cuyes/ranking')
@@ -72,7 +73,7 @@ export class RankingController {
   async mark(
     @FarmId() farmId: number,
     @CurrentUser() user: AuthUser,
-    @Param('id_animal') animalId: string,
+    @Param('id_animal', IdPipe) animalId: number,
     @Body() body: Record<string, unknown>,
   ) {
     return unwrapServiceResult(

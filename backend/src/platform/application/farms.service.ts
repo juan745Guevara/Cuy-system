@@ -158,6 +158,7 @@ export class FarmsService {
     if (userRol !== 'superadmin' && !allowed.includes(farmId)) {
       return fail('Farm is outside your scope', 403);
     }
+    if (!(await this.repository.findById(farmId))) return fail('Farm not found', 404);
     const ids = (usuario_ids || []).map(Number);
     await this.repository.assignUsers(farmId, ids);
     await this.audit.write({
