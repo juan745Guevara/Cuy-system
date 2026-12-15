@@ -2,6 +2,8 @@ import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  // La imagen de Docker usa la salida autónoma (server.js sin node_modules completos).
+  output: process.env.NEXT_OUTPUT === 'standalone' ? 'standalone' : undefined,
   experimental: {
     staleTimes: {
       dynamic: 30,

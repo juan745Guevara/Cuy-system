@@ -5,6 +5,7 @@
   "main": "dist/main.js",
   "scripts": {
     "build": "nest build",
+    "build:scripts": "tsc -p tsconfig.scripts.json",
     "dev": "nest start --watch",
     "start": "cross-env NODE_ENV=production node dist/main.js",
     "postinstall": "prisma generate",

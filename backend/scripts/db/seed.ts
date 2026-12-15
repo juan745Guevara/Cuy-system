@@ -1,13 +1,30 @@
 import bcrypt from 'bcryptjs';
 import { createPgPool } from './pg-pool';
 
+/*
+ *   npm run db:seed                  carga o actualiza los datos iniciales
+ *   npm run db:seed -- --si-vacia    solo si la base no tiene usuarios (arranque con Docker)
+ *
+ * SEED_PASSWORD define la contraseña inicial de los tres usuarios (por defecto Admin123!).
+ */
+const soloSiVacia = process.argv.includes('--si-vacia');
+const PASSWORD = process.env.SEED_PASSWORD || 'Admin123!';
+
 async function seed() {
   const pool = createPgPool();
+  if (soloSiVacia) {
+    const { rows } = await pool.query('SELECT COUNT(*)::int AS n FROM usuarios');
+    if (rows[0].n > 0) {
+      console.log('Seed omitido: la base ya tiene datos.');
+      await pool.end();
+      return;
+    }
+  }
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
 
-    const hash = await bcrypt.hash('Admin123!', 10);
+    const hash = await bcrypt.hash(PASSWORD, 10);
 
     const { rows: users } = await client.query(
       `INSERT INTO usuarios (nombre, email, password_hash, rol)
@@ -101,9 +118,10 @@ async function seed() {
 
     await client.query('COMMIT');
     console.log('Seed OK');
-    console.log('Usuarios: superadmin@unas.edu.pe / Admin123!');
-    console.log('          admin@unas.edu.pe / Admin123!');
-    console.log('          encargado@unas.edu.pe / Admin123!');
+    const clave = process.env.SEED_PASSWORD ? '(SEED_PASSWORD)' : PASSWORD;
+    console.log(`Usuarios: superadmin@unas.edu.pe / ${clave}`);
+    console.log(`          admin@unas.edu.pe / ${clave}`);
+    console.log(`          encargado@unas.edu.pe / ${clave}`);
   } catch (err) {
     await client.query('ROLLBACK');
     throw err;
