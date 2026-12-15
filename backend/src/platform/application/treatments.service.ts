@@ -49,19 +49,19 @@ export class TreatmentsService {
     } = body || {};
 
     if (!producto || !fecha_inicio || !duracion_dias) {
-      return fail('producto, fecha_inicio and duracion_dias are required');
+      return fail('Indique el producto, la fecha de inicio y la duración');
     }
     if (!['preventivo', 'curativo'].includes(String(tipo))) {
-      return fail('tipo must be preventivo or curativo');
+      return fail('El tipo debe ser preventivo o curativo');
     }
     if (!isValidDateStr(fecha_inicio)) {
-      return fail('Invalid start date', 400, { campo: 'fecha_inicio' });
+      return fail('Fecha de inicio inválida', 400, { campo: 'fecha_inicio' });
     }
     if (esFechaFutura(fecha_inicio)) {
-      return fail('fecha_inicio cannot be in the future', 400, { campo: 'fecha_inicio' });
+      return fail('La fecha de inicio no puede ser futura', 400, { campo: 'fecha_inicio' });
     }
     if (!Number.isFinite(Number(duracion_dias)) || Number(duracion_dias) <= 0) {
-      return fail('duracion_dias must be greater than zero', 400, { campo: 'duracion_dias' });
+      return fail('La duración debe ser mayor que cero días', 400, { campo: 'duracion_dias' });
     }
 
     const termino = addDays(String(fecha_inicio), Number(duracion_dias));
@@ -105,7 +105,7 @@ export class TreatmentsService {
         entidad: 'tratamiento',
         idEntidad: creados[0].id,
         despues: creados,
-        detalle: `Treatment ${tipo} "${producto}" for ${creados.length} record(s)`,
+        detalle: `Tratamiento ${tipo} "${producto}" para ${creados.length} registro(s)`,
       });
       return ok({ registrados: creados.length, tratamientos: creados }, 201);
     } catch (err) {
@@ -139,7 +139,7 @@ export class TreatmentsService {
       id,
       motivo_cierre != null ? String(motivo_cierre) : undefined,
     );
-    if (!row) return fail('Treatment not found', 404);
+    if (!row) return fail('Tratamiento no encontrado', 404);
     await this.audit.write({
       userId,
       farmId,
@@ -147,7 +147,7 @@ export class TreatmentsService {
       entidad: 'tratamiento',
       idEntidad: row.id,
       despues: row,
-      detalle: `Treatment completed #${row.id} (${row.producto})`,
+      detalle: `Tratamiento terminado #${row.id} (${row.producto})`,
     });
     return ok(row);
   }

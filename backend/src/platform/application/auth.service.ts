@@ -12,16 +12,16 @@ export class AuthService {
   async login(body: { email?: string; password?: string }) {
     const { email, password } = body || {};
     if (!email || !password) {
-      return fail('Email and password are required');
+      return fail('Ingrese el correo y la contraseña');
     }
 
     const user = await this.repository.findUserByEmail(email);
     if (!user || !user.activo) {
-      return fail('Invalid credentials', 401);
+      return fail('Correo o contraseña incorrectos', 401);
     }
 
     const valid = await bcrypt.compare(password, user.password_hash);
-    if (!valid) return fail('Invalid credentials', 401);
+    if (!valid) return fail('Correo o contraseña incorrectos', 401);
 
     const token = jwt.sign(
       { id: user.id, email: user.email, rol: user.rol, nombre: user.nombre },

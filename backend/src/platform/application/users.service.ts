@@ -44,7 +44,7 @@ export class UsersService {
         requested,
         ...(params.targetId != null ? { target: params.targetId } : {}),
       });
-      return fail('Cannot assign farms outside your scope', 403, {
+      return fail('No puede asignar granjas a las que no tiene acceso', 403, {
         granjas_invalidas: invalid,
       });
     }
@@ -63,26 +63,26 @@ export class UsersService {
     const { nombre, email, password, rol, granja_ids = [], especie_ids = [] } =
       body || {};
     if (!nombre || !email || !password || !rol) {
-      return fail('name, email, password and role are required');
+      return fail('Indique el nombre, el correo, la contraseña y el rol');
     }
     const rolStr = String(rol);
     if (rolStr === 'admin' && user.rol !== 'superadmin') {
-      return fail('Only superadmin can create admin accounts', 403);
+      return fail('Solo el superadministrador puede crear cuentas de administrador', 403);
     }
     if (rolStr === 'superadmin') {
-      return fail('Cannot create another superadmin via the API', 403);
+      return fail('No se puede crear otro superadministrador', 403);
     }
     if (
       user.rol === 'admin' &&
       !['encargado', 'supervisor', 'auxiliar'].includes(rolStr)
     ) {
-      return fail('Admin can only create operational roles', 403);
+      return fail('El administrador solo puede crear roles operativos', 403);
     }
     if (
       (ROLE_RANK[rolStr] || 0) >= (ROLE_RANK[user.rol] || 0) &&
       user.rol !== 'superadmin'
     ) {
-      return fail('Cannot assign a role equal to or above your own', 403);
+      return fail('No puede asignar un rol igual o superior al suyo', 403);
     }
 
     const farmIds = Array.isArray(granja_ids)
@@ -136,16 +136,16 @@ export class UsersService {
           return fail('Ya existe una cuenta activa con ese email', 409);
         }
         if (existing.rol === 'superadmin') {
-          return fail('Cannot recreate superadmin via the API', 403);
+          return fail('No se puede volver a crear el superadministrador', 403);
         }
         if (existing.rol === 'admin' && user.rol !== 'superadmin') {
-          return fail('Only superadmin can reactivate Admin accounts', 403);
+          return fail('Solo el superadministrador puede reactivar cuentas de administrador', 403);
         }
         if (
           user.rol === 'admin' &&
           existing.created_by !== user.id
         ) {
-          return fail('You can only reactivate accounts you created', 403);
+          return fail('Solo puede reactivar las cuentas que usted creó', 403);
         }
 
         const reactivated = await this.repository.updateWithFarms({
@@ -165,7 +165,7 @@ export class UsersService {
           idEntidad: existing.id,
           antes: existing,
           despues: full || reactivated,
-          detalle: `Account reactivated: ${emailNorm}`,
+          detalle: `Cuenta reactivada: ${emailNorm}`,
         });
         return ok({ ...(full || reactivated), reactivada: true }, 200);
       }
@@ -185,7 +185,7 @@ export class UsersService {
         entidad: 'usuario',
         idEntidad: created.id,
         despues: created,
-        detalle: `User created: ${created.email}`,
+        detalle: `Usuario creado: ${created.email}`,
       });
       return ok(created, 201);
     } catch (err: any) {
@@ -214,31 +214,31 @@ export class UsersService {
   }) {
     const { activo, granja_ids, password, nombre } = body || {};
     const target = await this.repository.findById(id);
-    if (!target) return fail('User not found', 404);
+    if (!target) return fail('Usuario no encontrado', 404);
 
     if (target.rol === 'superadmin') {
       if (target.id !== user.id) {
-        return fail('Cannot edit the superadmin account', 403);
+        return fail('No se puede editar la cuenta del superadministrador', 403);
       }
       if (activo === false) {
-        return fail('The superadmin account cannot be deactivated', 403);
+        return fail('La cuenta del superadministrador no se puede desactivar', 403);
       }
       if (granja_ids !== undefined) {
-        return fail('Superadmin already has access to all farms', 400);
+        return fail('El superadministrador ya tiene acceso a todas las granjas', 400);
       }
     }
     if (target.rol === 'admin' && user.rol !== 'superadmin') {
-      return fail('Only superadmin can edit Admin accounts', 403);
+      return fail('Solo el superadministrador puede editar cuentas de administrador', 403);
     }
     if (
       user.rol === 'admin' &&
       target.created_by !== user.id &&
       target.id !== user.id
     ) {
-      return fail('You can only edit accounts you created', 403);
+      return fail('Solo puede editar las cuentas que usted creó', 403);
     }
     if (user.rol === 'admin' && target.id === user.id && granja_ids) {
-      return fail('An admin cannot expand their own farm scope', 403);
+      return fail('Un administrador no puede ampliar sus propias granjas', 403);
     }
 
     if (granja_ids) {
@@ -278,7 +278,7 @@ export class UsersService {
       idEntidad: id,
       antes: target,
       despues: updated,
-      detalle: `User updated: ${target.email}`,
+      detalle: `Usuario actualizado: ${target.email}`,
     });
     return ok(full || updated);
   }

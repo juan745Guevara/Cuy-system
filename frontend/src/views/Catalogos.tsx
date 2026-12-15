@@ -61,7 +61,7 @@ const Catalogos = () => {
     }
   };
 
-  const deactivateRaza = async (id, nombre) => {
+  const desactivarRaza = async (id, nombre) => {
     setError('');
     setOk('');
     try {
@@ -73,7 +73,7 @@ const Catalogos = () => {
     }
   };
 
-  const deactivateCategoria = async (id, nombre) => {
+  const desactivarCategoria = async (id, nombre) => {
     setError('');
     setOk('');
     try {
@@ -81,11 +81,7 @@ const Catalogos = () => {
       setOk(`Categoría "${nombre}" desactivada`);
       load();
     } catch (err) {
-      if (err.response?.status === 404) {
-        setError('Endpoint de deactivate categoría no disponible aún');
-      } else {
-        setError(mensajeDeError(err, 'No se pudo desactivar la categoría'));
-      }
+      setError(mensajeDeError(err, 'No se pudo desactivar la categoría'));
     }
   };
 
@@ -125,7 +121,7 @@ const Catalogos = () => {
                 }}
               >
                 <span>{r.nombre}</span>
-                <button type="button" style={s.btnDanger} onClick={() => deactivateRaza(r.id, r.nombre)}>
+                <button type="button" style={s.btnDanger} onClick={() => desactivarRaza(r.id, r.nombre)}>
                   Desactivar
                 </button>
               </li>
@@ -174,7 +170,7 @@ const Catalogos = () => {
                 <button
                   type="button"
                   style={s.btnDanger}
-                  onClick={() => deactivateCategoria(c.id, c.nombre)}
+                  onClick={() => desactivarCategoria(c.id, c.nombre)}
                 >
                   Desactivar
                 </button>

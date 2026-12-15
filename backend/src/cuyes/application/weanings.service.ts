@@ -49,7 +49,7 @@ export class WeaningsService {
       const id = Number(jaulaPorSexo[sexo]);
       const campo = sexo === 'M' ? 'id_jaula_m' : 'id_jaula_h';
       const jaula = Number.isInteger(id) && id > 0 ? await this.repository.findCage(farmId, id) : null;
-      if (!jaula) return { error: fail('Invalid destination cage in this farm', 400, { campo }) };
+      if (!jaula) return { error: fail('La jaula de destino no existe en esta granja', 400, { campo }) };
       const grupo = grupos.get(id) || { jaula, crias: [] };
       grupo.crias.push(
         ...crias
@@ -99,22 +99,22 @@ export class WeaningsService {
       confirmar_area,
     } = body || {};
     if (!id_parto || !fecha_destete) {
-      return fail('id_parto and fecha_destete are required');
+      return fail('Indique el parto y la fecha de destete');
     }
     if (!isValidDateStr(fecha_destete)) {
-      return fail('Invalid weaning date', 400, { campo: 'fecha_destete' });
+      return fail('Fecha de destete inválida', 400, { campo: 'fecha_destete' });
     }
     if (esFechaFutura(fecha_destete)) {
-      return fail('fecha_destete cannot be in the future', 400, {
+      return fail('La fecha de destete no puede ser futura', 400, {
         campo: 'fecha_destete',
       });
     }
 
     const parto = await this.repository.findBirth(farmId, Number(id_parto));
-    if (!parto) return fail('Birth record not found', 404);
+    if (!parto) return fail('Parto no encontrado', 404);
     const fechaPartoISO = new Date(parto.fecha_parto).toISOString().slice(0, 10);
     if (String(fecha_destete) <= fechaPartoISO) {
-      return fail('fecha_destete must be after the birth date', 400, {
+      return fail('La fecha de destete debe ser posterior al parto', 400, {
         campo: 'fecha_destete',
       });
     }
@@ -156,13 +156,13 @@ export class WeaningsService {
         },
       });
       if (result.error === 'DESTETE_DUPLICADO') {
-        return fail('this birth already has a weaning record', 409, {
+        return fail('Este parto ya tiene un destete registrado', 409, {
           campo: 'id_parto',
           destete_previo: result.destete_previo,
         });
       }
       if (result.error === 'CRIAS_NO_COINCIDEN') {
-        return fail('every active pup of the litter needs one destination', 409, {
+        return fail('Cada cría viva de la camada necesita una jaula de destino', 409, {
           campo: 'crias',
           sin_destino: result.sin_destino,
           no_disponibles: result.no_disponibles,
@@ -176,7 +176,7 @@ export class WeaningsService {
         entidad: 'destete',
         idEntidad: destete.id,
         despues: destete,
-        detalle: `Weaning #${destete.id}: ${destete.destetados_m}M/${destete.destetados_h}H, ${destete.muertos} dead, from birth #${id_parto}`,
+        detalle: `Destete #${destete.id}: ${destete.destetados_m}M/${destete.destetados_h}H, ${destete.muertos} muertos, del parto #${id_parto}`,
       });
       return ok(
         {
@@ -196,7 +196,7 @@ export class WeaningsService {
   /** Crías que siguen vivas del parto: son las que necesitan destino al destetar. */
   async listPups(farmId: number, idParto: number) {
     const parto = await this.repository.findBirth(farmId, idParto);
-    if (!parto) return fail('Birth record not found', 404);
+    if (!parto) return fail('Parto no encontrado', 404);
     return ok(await this.repository.listActivePups(farmId, idParto));
   }
 

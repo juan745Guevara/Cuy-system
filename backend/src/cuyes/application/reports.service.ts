@@ -518,7 +518,7 @@ private async hojaMensual(wb, farmId, year, month) {
         for (let c = 2; c <= 8; c++) ws.getColumn(c).width = 16;
       });
 
-      if (!buffer) return fail('No data to consolidate');
+      if (!buffer) return fail('No hay datos para consolidar');
 
       return ok({
         buffer,

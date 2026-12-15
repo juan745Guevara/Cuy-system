@@ -35,20 +35,20 @@ export class AuditService {
   }) {
     const { motivo } = body || {};
     if (!(String(motivo || '')).trim()) {
-      return fail('void reason is required');
+      return fail('Indique el motivo de la anulación');
     }
     const idRegistro = Number(id);
-    if (!Number.isInteger(idRegistro)) return fail('Invalid id', 400, { campo: 'id' });
+    if (!Number.isInteger(idRegistro)) return fail('id inválido', 400, { campo: 'id' });
     const before = await this.repository.findMortality(idRegistro, farmId);
-    if (!before) return fail('Record not found', 404);
-    if ((before as any).anulado) return fail('Already voided', 409);
+    if (!before) return fail('Registro no encontrado', 404);
+    if ((before as any).anulado) return fail('El registro ya está anulado', 409);
 
     const result = await this.repository.voidMortality(
       idRegistro,
       farmId,
       String(motivo).trim(),
     );
-    if (!result) return fail('Already voided', 409);
+    if (!result) return fail('El registro ya está anulado', 409);
     const row = { ...result.registro, animales_reactivados: result.reactivados };
     await this.audit.write({
       userId,
@@ -76,17 +76,17 @@ export class AuditService {
   }) {
     const { motivo } = body || {};
     if (!(String(motivo || '')).trim()) {
-      return fail('void reason is required');
+      return fail('Indique el motivo de la anulación');
     }
     const idRegistro = Number(id);
-    if (!Number.isInteger(idRegistro)) return fail('Invalid id', 400, { campo: 'id' });
+    if (!Number.isInteger(idRegistro)) return fail('id inválido', 400, { campo: 'id' });
     const before = await this.repository.findSale(idRegistro, farmId);
-    if (!before) return fail('Record not found', 404);
+    if (!before) return fail('Registro no encontrado', 404);
 
-    if ((before as any).anulado) return fail('Already voided', 409);
+    if ((before as any).anulado) return fail('El registro ya está anulado', 409);
 
     const result = await this.repository.voidSale(idRegistro, farmId, String(motivo).trim());
-    if (!result) return fail('Already voided', 409);
+    if (!result) return fail('El registro ya está anulado', 409);
     const row = { ...result.registro, animales_reactivados: result.reactivados };
     await this.audit.write({
       userId,

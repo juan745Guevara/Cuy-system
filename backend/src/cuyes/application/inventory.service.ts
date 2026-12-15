@@ -3,7 +3,7 @@ import { ok, fail, fromError } from '../../shared/kernel/service-result.kernel';
 import { InventoryRepositoryPort } from '../domain/ports/inventory.repository.port';
 import { UserFarm } from '../../shared/auth/auth-user.types';
 import { CuyesDepsService } from './cuyes-deps.service';
-import { isValidDateStr, esFechaFutura, especieDelFiltro } from '../../shared/utils/helpers';
+import { isValidDateStr, esFechaFutura, especieDelFiltro, todayISO } from '../../shared/utils/helpers';
 
 /** Entero >= 0 o null si el valor no es válido. */
 function conteoValido(v: unknown): number | null {
@@ -46,22 +46,22 @@ export class InventoryService {
   }) {
     const { fecha, id_jaula, machos_contados, hembras_contadas, observaciones } = body || {};
 
-    if (!isValidDateStr(fecha)) return fail('Invalid date', 400, { campo: 'fecha' });
-    if (esFechaFutura(fecha)) return fail('date cannot be in the future', 400, { campo: 'fecha' });
+    if (!isValidDateStr(fecha)) return fail('Fecha inválida', 400, { campo: 'fecha' });
+    if (esFechaFutura(fecha)) return fail('La fecha no puede ser futura', 400, { campo: 'fecha' });
 
     const jaulaId = Number(id_jaula);
     const jaula = Number.isInteger(jaulaId) && jaulaId > 0
       ? await this.repository.findActiveCage(farmId, jaulaId)
       : null;
-    if (!jaula) return fail('Cage not found in this farm', 404, { campo: 'id_jaula' });
+    if (!jaula) return fail('La jaula no existe en esta granja', 404, { campo: 'id_jaula' });
 
     const machos = conteoValido(machos_contados);
     if (machos === null) {
-      return fail('machos_contados must be an integer >= 0', 400, { campo: 'machos_contados' });
+      return fail('Los machos contados deben ser un número entero igual o mayor que 0', 400, { campo: 'machos_contados' });
     }
     const hembras = conteoValido(hembras_contadas);
     if (hembras === null) {
-      return fail('hembras_contadas must be an integer >= 0', 400, { campo: 'hembras_contadas' });
+      return fail('Las hembras contadas deben ser un número entero igual o mayor que 0', 400, { campo: 'hembras_contadas' });
     }
 
     const pesos = [body?.peso_muestra1, body?.peso_muestra2, body?.peso_muestra3].map((p) =>
@@ -69,7 +69,7 @@ export class InventoryService {
     ) as [number | null, number | null, number | null];
     const pesoInvalido = pesos.findIndex((p) => p !== null && !(Number.isFinite(p) && p > 0));
     if (pesoInvalido > -1) {
-      return fail('sample weight must be greater than zero', 400, {
+      return fail('El peso de muestra debe ser mayor que cero', 400, {
         campo: `peso_muestra${pesoInvalido + 1}`,
       });
     }
@@ -78,7 +78,7 @@ export class InventoryService {
     const diferencia = machos + hembras - (sistema.machos + sistema.hembras);
     const obs = typeof observaciones === 'string' && observaciones.trim() ? observaciones.trim() : null;
     if (diferencia < 0 && !obs) {
-      return fail('observaciones are required when animals are missing', 400, {
+      return fail('Si faltan animales, escriba las observaciones', 400, {
         campo: 'observaciones',
         diferencia,
       });
@@ -104,7 +104,7 @@ export class InventoryService {
         entidad: 'conteo_inventario',
         idEntidad: row.id,
         despues: row,
-        detalle: `Physical count of cage ${jaula.codigo}: difference ${diferencia}`,
+        detalle: `Conteo físico de la jaula ${jaula.codigo}: diferencia ${diferencia}`,
       });
       return ok({ ...row, diferencia }, 201);
     } catch (err) {
@@ -128,7 +128,7 @@ export class InventoryService {
     farmId: number;
     query: Record<string, string>;
   }) {
-    const fecha = query?.fecha || new Date().toISOString().slice(0, 10);
+    const fecha = query?.fecha || todayISO();
     if (!isValidDateStr(fecha)) return fail('Fecha inválida', 400, { campo: 'fecha' });
     const rows = (await this.repository.populationAt(farmId, fecha)) as any[];
 

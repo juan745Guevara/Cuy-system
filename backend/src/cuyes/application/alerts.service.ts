@@ -2,16 +2,13 @@ import { Injectable } from '@nestjs/common';
 import { ok, fail } from '../../shared/kernel/service-result.kernel';
 import { AlertsRepositoryPort } from '../domain/ports/alerts.repository.port';
 import { CuyesDepsService } from './cuyes-deps.service';
+import { todayISO as hoyISO } from '../../shared/utils/helpers';
 
 function addDays(fecha: unknown, dias: number) {
   const isoDate = new Date(fecha as string | Date).toISOString().slice(0, 10);
-  const d = new Date(`${isoDate}T00:00:00`);
-  d.setDate(d.getDate() + Number(dias));
+  const d = new Date(`${isoDate}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + Number(dias));
   return d.toISOString().slice(0, 10);
-}
-
-function hoyISO() {
-  return new Date().toISOString().slice(0, 10);
 }
 
 @Injectable()
@@ -49,7 +46,7 @@ export class AlertsService {
   }) {
     const items = Array.isArray(body) ? body : (body as Record<string, unknown>)?.items;
     if (!Array.isArray(items)) {
-      return fail('Send an array of settings');
+      return fail('Envíe la lista de configuraciones');
     }
     await this.repository.upsertConfig(farmId, items);
     await this.audit.write({
@@ -59,7 +56,7 @@ export class AlertsService {
       entidad: 'alerta',
       idEntidad: farmId,
       despues: items,
-      detalle: `Configured ${items.length} alert(s)`,
+      detalle: `${items.length} alerta(s) configurada(s)`,
     });
     return ok(await this.loadConfig(farmId));
   }
@@ -187,7 +184,7 @@ export class AlertsService {
     body: Record<string, unknown>;
   }) {
     const { tipo, id_animal, id_referencia, motivo } = body || {};
-    if (!tipo) return fail('tipo is required');
+    if (!tipo) return fail('Indique el tipo');
     const row = await this.repository.insertDiscard({
       farmId,
       userId,
@@ -203,7 +200,7 @@ export class AlertsService {
       entidad: 'alerta',
       idEntidad: row.id,
       despues: row,
-      detalle: `Alert dismissed ${tipo}${id_animal ? ` for animal ${id_animal}` : ''}`,
+      detalle: `Alerta descartada ${tipo}${id_animal ? ` del animal ${id_animal}` : ''}`,
     });
     return ok(row, 201);
   }

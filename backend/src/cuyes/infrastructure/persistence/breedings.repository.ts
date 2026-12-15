@@ -215,12 +215,12 @@ export class BreedingsRepository extends BreedingsRepositoryPort {
         const { rows } = await client.query(
           `INSERT INTO mortalidad
             (id_granja, id_animal, fecha, categoria, cantidad, causa, created_by)
-           VALUES ($1,$2,$3::date,'reproductora',1,'Died during breeding cycle',$4) RETURNING id`,
+           VALUES ($1,$2,$3::date,'reproductora',1,'Murió durante el ciclo de empadre',$4) RETURNING id`,
           [farmId, id, fechaRes, userId]
         );
         await dischargeAnimals(client, 'mortalidad', rows[0].id, [id], {
           fecha: fechaRes,
-          motivo: 'Died during breeding cycle',
+          motivo: 'Murió durante el ciclo de empadre',
         });
         await client.query('COMMIT');
       } catch (err) {
@@ -333,7 +333,7 @@ export class BreedingsRepository extends BreedingsRepositoryPort {
         );
         if (!jaula.rows[0]) {
           await client.query('ROLLBACK');
-          return { error: 'Invalid return cage' };
+          return { error: 'La jaula de retorno no es válida' };
         }
         const macho = await client.query(
           `SELECT id, id_jaula FROM animales WHERE id = $1 AND id_granja = $2`,

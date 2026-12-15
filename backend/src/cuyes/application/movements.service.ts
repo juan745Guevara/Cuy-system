@@ -3,10 +3,7 @@ import { ok, fail, fromError } from '../../shared/kernel/service-result.kernel';
 import { MovementsRepositoryPort } from '../domain/ports/movements.repository.port';
 import { CuyesDepsService } from './cuyes-deps.service';
 import { areaConflict, capacityConflict, excedeCapacidad, fueraDeArea } from './cage-checks';
-import { isValidDateStr } from '../../shared/utils/helpers';
-function hoyISO() {
-  return new Date().toISOString().slice(0, 10);
-}
+import { isValidDateStr, todayISO as hoyISO } from '../../shared/utils/helpers';
 
 /** Rechaza fechas imposibles (2025-02-29, 2026-13-01) y futuras antes de llegar a la base. */
 function validarFecha(fecha: unknown) {
@@ -43,14 +40,14 @@ export class MovementsService {
       } = body || {};
 
       if (!fecha || !id_jaula_destino) {
-        return fail('date and id_jaula_destino are required');
+        return fail('Indique la fecha y la jaula de destino');
       }
       const errorFecha = validarFecha(fecha);
       if (errorFecha) return errorFecha;
 
       try {
         const destino = await this.repository.getCage(null, id_jaula_destino, farmId);
-        if (!destino) return fail('Invalid destination cage in this farm');
+        if (!destino) return fail('La jaula de destino no existe en esta granja');
 
         let animalIds = Array.isArray(ids_animales) ? ids_animales.map(Number) : [];
         if (id_jaula_origen_completa) {
@@ -60,16 +57,16 @@ export class MovementsService {
             farmId
           );
         }
-        if (!animalIds.length) return fail('Select at least one animal');
+        if (!animalIds.length) return fail('Seleccione al menos un animal');
 
         const animales = await this.repository.getActiveAnimals(null, animalIds, farmId);
         if (animales.length !== animalIds.length) {
-          return fail('Some animals are not active in this farm');
+          return fail('Algunos animales ya no están activos en esta granja');
         }
 
         for (const a of animales) {
           if (a.fecha_nacimiento && fecha < new Date(a.fecha_nacimiento).toISOString().slice(0, 10)) {
-            return fail(`Date before birth of ${a.codigo}`);
+            return fail(`La fecha es anterior al nacimiento de ${a.codigo}`);
           }
         }
 
@@ -81,7 +78,7 @@ export class MovementsService {
           return areaConflict(this.areaRules(), avisosArea, destino);
         }
         if (avisosArea.length && confirmar_area && !(motivo || '').trim()) {
-          return fail('Provide a reason when confirming an out-of-area animal', 400, {
+          return fail('Indique el motivo para confirmar un animal fuera de su área', 400, {
             campo: 'motivo'
           });
         }
@@ -104,7 +101,7 @@ export class MovementsService {
           entidad: 'movimiento',
           idEntidad: creados[0].id,
           despues: creados,
-          detalle: `Relocated ${creados.length} animals to cage ${id_jaula_destino}`
+          detalle: `${creados.length} animal(es) trasladado(s) a la jaula ${id_jaula_destino}`
         });
 
         return ok(
@@ -124,13 +121,13 @@ export class MovementsService {
       const enAlcance =
         user.rol === 'superadmin' ||
         (userFarms || []).some((g) => Number(g.id) === idDest);
-      if (!enAlcance) return fail('No access to destination farm', 403);
+      if (!enAlcance) return fail('No tiene acceso a la granja de destino', 403);
 
       const origen = await this.repository.getFarmSpecies(farmId);
       const dest = await this.repository.getActiveFarm(idDest);
-      if (!origen || !dest) return fail('Invalid farm');
+      if (!origen || !dest) return fail('Granja inválida');
       if (origen.id_especie !== dest.id_especie) {
-        return fail('Destination farm belongs to another species');
+        return fail('La granja de destino es de otra especie');
       }
 
       return ok(await this.repository.listDestinationCages(idDest));
@@ -147,11 +144,11 @@ export class MovementsService {
 
       if (!fecha || !id_granja_destino || !id_jaula_destino || !ids_animales?.length) {
         return fail(
-          'date, destination farm, destination cage and animal ids are required'
+          'Indique la fecha, la granja y la jaula de destino y los animales'
         );
       }
       if (!(motivo || '').trim()) {
-        return fail('Transfer reason is required');
+        return fail('Indique el motivo de la transferencia');
       }
       const errorFecha = validarFecha(fecha);
       if (errorFecha) return errorFecha;
@@ -159,31 +156,31 @@ export class MovementsService {
       const enAlcance =
         user.rol === 'superadmin' ||
         (userFarms || []).some((g) => Number(g.id) === Number(id_granja_destino));
-      if (!enAlcance) return fail('No access to destination farm', 403);
+      if (!enAlcance) return fail('No tiene acceso a la granja de destino', 403);
 
       const origen = await this.repository.getFarmSpecies(farmId);
       const dest = await this.repository.getActiveFarm(id_granja_destino);
-      if (!origen || !dest) return fail('Invalid origin or destination farm');
+      if (!origen || !dest) return fail('Granja de origen o de destino inválida');
       if (origen.id_especie !== dest.id_especie) {
-        return fail('Transfers only allowed between farms of the same species');
+        return fail('Solo se puede transferir entre granjas de la misma especie');
       }
       if (Number(id_granja_destino) === Number(farmId)) {
-        return fail('Use relocate for moves within the same farm');
+        return fail('Para mover dentro de la misma granja use el traslado');
       }
 
       try {
         const jaulaDest = await this.repository.getCage(null, id_jaula_destino, id_granja_destino);
-        if (!jaulaDest) return fail('Invalid destination cage');
+        if (!jaulaDest) return fail('Jaula de destino inválida');
 
         const animalIds = ids_animales.map(Number);
         const animales = await this.repository.getTransferAnimals(null, animalIds, farmId);
         if (animales.length !== animalIds.length) {
-          return fail('Some animals are not active at origin');
+          return fail('Algunos animales ya no están activos en la granja de origen');
         }
 
         for (const a of animales) {
           if (a.fecha_nacimiento && fecha < new Date(a.fecha_nacimiento).toISOString().slice(0, 10)) {
-            return fail(`Date before birth of ${a.codigo}`);
+            return fail(`La fecha es anterior al nacimiento de ${a.codigo}`);
           }
           const clash = await this.repository.codeExistsInFarm(
             null,
@@ -219,7 +216,7 @@ export class MovementsService {
           entidad: 'movimiento',
           idEntidad: creados[0].id,
           despues: creados,
-          detalle: `Transferred ${creados.length} animals to farm ${id_granja_destino}`
+          detalle: `${creados.length} animal(es) transferido(s) a la granja ${id_granja_destino}`
         });
 
         return ok(
@@ -240,7 +237,7 @@ export class MovementsService {
     async cageHistory({ farmId, jaulaId, query }) {
       const fecha = query?.fecha || hoyISO();
       const jaula = await this.repository.findCageInFarm(jaulaId, farmId);
-      if (!jaula) return fail('Cage not found', 404);
+      if (!jaula) return fail('Jaula no encontrada', 404);
 
       const [actuales, enFecha, historial] = await Promise.all([
         this.repository.currentAnimalsInCage(jaulaId, farmId),

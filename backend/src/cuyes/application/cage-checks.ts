@@ -12,7 +12,7 @@ export const excedeCapacidad = (destino: Destino, aMover: number) =>
   destino.capacidad_maxima != null && destino.ocupacion + aMover > destino.capacidad_maxima;
 
 export const capacityConflict = (destino: Destino, aMover: number, jaulas = [destino.codigo]) =>
-  fail('Destination cage exceeds capacity', 409, {
+  fail('La jaula de destino supera su capacidad', 409, {
     requiere_confirmacion: 'capacidad',
     jaulas,
     ocupacion_actual: destino.ocupacion,
@@ -32,7 +32,7 @@ export const areaConflict = (
   destino: Destino,
   jaulas = [destino.codigo],
 ) =>
-  fail('Some animals do not match destination area purpose', 409, {
+  fail('Algunos animales no corresponden al propósito del área de destino', 409, {
     requiere_confirmacion: 'area',
     jaulas,
     animales: animales.map((a) => a.codigo),

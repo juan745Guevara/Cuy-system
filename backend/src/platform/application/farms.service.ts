@@ -30,7 +30,7 @@ export class FarmsService {
   }) {
     const { nombre, id_especie, ubicacion } = body || {};
     if (!nombre || !id_especie) {
-      return fail('name and species_id are required');
+      return fail('Indique el nombre y la especie');
     }
     const details = {
       ubicacion: (ubicacion as string) || null,
@@ -53,7 +53,7 @@ export class FarmsService {
           idEntidad: granja.id,
           antes: existing,
           despues: granja,
-          detalle: `Farm reactivated: ${granja.nombre}`,
+          detalle: `Granja reactivada: ${granja.nombre}`,
         });
         return ok({ ...granja, reactivada: true }, 200);
       }
@@ -70,7 +70,7 @@ export class FarmsService {
         entidad: 'granja',
         idEntidad: granja.id,
         despues: granja,
-        detalle: `Farm created: ${granja.nombre}`,
+        detalle: `Granja creada: ${granja.nombre}`,
       });
       return ok(granja, 201);
     } catch (err: any) {
@@ -91,9 +91,9 @@ export class FarmsService {
     body: Record<string, unknown>;
   }) {
     const nombre = String(body?.nombre ?? '').trim();
-    if (!nombre) return fail('name is required');
+    if (!nombre) return fail('Indique el nombre');
     const existing = await this.repository.findById(id);
-    if (!existing || existing.activa === false) return fail('Farm not found', 404);
+    if (!existing || existing.activa === false) return fail('Granja no encontrada', 404);
     try {
       const granja = await this.repository.update(id, {
         nombre,
@@ -107,7 +107,7 @@ export class FarmsService {
         idEntidad: id,
         antes: existing,
         despues: granja,
-        detalle: `Farm updated: ${granja.nombre}`,
+        detalle: `Granja actualizada: ${granja.nombre}`,
       });
       return ok(granja);
     } catch (err: any) {
@@ -128,7 +128,7 @@ export class FarmsService {
     id: number;
   }) {
     const granja = await this.repository.deactivate(id);
-    if (!granja) return fail('Farm not found', 404);
+    if (!granja) return fail('Granja no encontrada', 404);
     await this.audit.write({
       userId,
       farmId,
@@ -136,7 +136,7 @@ export class FarmsService {
       entidad: 'granja',
       idEntidad: granja.id,
       despues: granja,
-      detalle: `Farm deleted (inactive): ${granja.nombre}`,
+      detalle: `Granja eliminada (inactiva): ${granja.nombre}`,
     });
     return ok(granja);
   }
@@ -156,9 +156,9 @@ export class FarmsService {
   }) {
     const allowed = userFarms.map((g) => g.id);
     if (userRol !== 'superadmin' && !allowed.includes(farmId)) {
-      return fail('Farm is outside your scope', 403);
+      return fail('No tiene acceso a esa granja', 403);
     }
-    if (!(await this.repository.findById(farmId))) return fail('Farm not found', 404);
+    if (!(await this.repository.findById(farmId))) return fail('Granja no encontrada', 404);
     const ids = (usuario_ids || []).map(Number);
     await this.repository.assignUsers(farmId, ids);
     await this.audit.write({
@@ -168,7 +168,7 @@ export class FarmsService {
       entidad: 'granja',
       idEntidad: farmId,
       despues: { id_granja: farmId, usuarios: ids },
-      detalle: `Farm user configuration: ${farmId}`,
+      detalle: `Usuarios de la granja configurados: ${farmId}`,
     });
     return ok({ ok: true, id_granja: farmId, usuarios: ids });
   }

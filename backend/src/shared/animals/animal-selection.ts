@@ -12,16 +12,16 @@ export function readAnimalSelection(body: Record<string, unknown>): AnimalSelect
       ? [id_animal]
       : [];
   if (!raw.length) {
-    return { ids: [], error: 'select the animals that leave the population', campo: 'id_animales' };
+    return { ids: [], error: 'Seleccione los animales que salen de la población', campo: 'id_animales' };
   }
   const ids = [...new Set(raw.map(Number))];
   if (ids.some((n) => !Number.isInteger(n) || n <= 0)) {
-    return { ids: [], error: 'id_animales must contain valid ids', campo: 'id_animales' };
+    return { ids: [], error: 'Los animales seleccionados no son válidos', campo: 'id_animales' };
   }
   if (cantidad != null && cantidad !== '' && Number(cantidad) !== ids.length) {
     return {
       ids: [],
-      error: `quantity (${cantidad}) does not match the selected animals (${ids.length})`,
+      error: `La cantidad (${cantidad}) no coincide con los animales seleccionados (${ids.length})`,
       campo: 'cantidad',
     };
   }

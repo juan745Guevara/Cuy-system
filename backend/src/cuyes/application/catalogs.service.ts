@@ -47,7 +47,7 @@ export class CatalogsService {
     body: Record<string, unknown>;
   }) {
     const { nombre } = body || {};
-    if (!nombre) return fail('name is required');
+    if (!nombre) return fail('Indique el nombre');
     const idEspecie = await this.especieDeGranja(farmId);
     try {
       const raza = await this.repository.insertBreed(idEspecie!, String(nombre));
@@ -58,7 +58,7 @@ export class CatalogsService {
         entidad: 'raza',
         idEntidad: raza.id,
         despues: raza,
-        detalle: `Breed created: ${raza.nombre}`,
+        detalle: `Raza creada: ${raza.nombre}`,
       });
       return ok(raza, 201);
     } catch (err: any) {
@@ -82,7 +82,7 @@ export class CatalogsService {
     body: Record<string, unknown>;
   }) {
     const { nombre, proposito_area } = body || {};
-    if (!nombre) return fail('name is required');
+    if (!nombre) return fail('Indique el nombre');
     const idEspecie = await this.especieDeGranja(farmId);
     try {
       const categoria = await this.repository.insertCategory(
@@ -97,7 +97,7 @@ export class CatalogsService {
         entidad: 'categoria',
         idEntidad: categoria.id,
         despues: categoria,
-        detalle: `Category created: ${categoria.nombre}`,
+        detalle: `Categoría creada: ${categoria.nombre}`,
       });
       return ok(categoria, 201);
     } catch (err: any) {
@@ -117,7 +117,7 @@ export class CatalogsService {
   }) {
     const idEspecie = await this.especieDeGranja(farmId);
     const raza = await this.repository.deactivateBreed(Number(id), idEspecie!);
-    if (!raza) return fail('Breed not found', 404);
+    if (!raza) return fail('Raza no encontrada', 404);
     await this.audit.write({
       userId,
       farmId,
@@ -125,7 +125,7 @@ export class CatalogsService {
       entidad: 'raza',
       idEntidad: raza.id,
       despues: raza,
-      detalle: `Breed deactivated: ${raza.nombre}`,
+      detalle: `Raza desactivada: ${raza.nombre}`,
     });
     return ok(raza);
   }
@@ -144,7 +144,7 @@ export class CatalogsService {
       Number(id),
       idEspecie!,
     );
-    if (!categoria) return fail('Category not found', 404);
+    if (!categoria) return fail('Categoría no encontrada', 404);
     await this.audit.write({
       userId,
       farmId,
@@ -152,7 +152,7 @@ export class CatalogsService {
       entidad: 'categoria',
       idEntidad: categoria.id,
       despues: categoria,
-      detalle: `Category deactivated: ${categoria.nombre}`,
+      detalle: `Categoría desactivada: ${categoria.nombre}`,
     });
     return ok(categoria);
   }
