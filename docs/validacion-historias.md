@@ -13,13 +13,13 @@ Fecha: 14/12/2026 · Documento fuente: [historias-de-usuario.md](historias-de-us
 
 ## Resultado general
 
-**56 de 65 historias cumplen sus criterios (`✅`)** · **9 son parciales (`⚠️`)** · **0 sin implementar (`❌`)**.
+**57 de 65 historias cumplen sus criterios (`✅`)** · **8 son parciales (`⚠️`)** · **0 sin implementar (`❌`)**.
 
 | Parte | Total | ✅ | ⚠️ | ❌ |
 |---|---|---|---|---|
-| Núcleo (NUC-01 a NUC-41) | 41 | 38 | 3 | 0 |
+| Núcleo (NUC-01 a NUC-41) | 41 | 39 | 2 | 0 |
 | Módulo cuyes (CUY-01 a CUY-24) | 24 | 18 | 6 | 0 |
-| **Total** | **65** | **56** | **9** | **0** |
+| **Total** | **65** | **57** | **8** | **0** |
 
 El total coincide con la revisión anterior, pero no son las mismas historias. Ahora cumplen las alertas (NUC-33, CUY-18), la continuidad del resumen mensual (NUC-29 en el cálculo), la auditoría (NUC-41), los borradores (NUC-38), el ranking (CUY-19), los descartes agrupados (CUY-21) y los rangos de peso (CUY-16 en lo persistente). Esta revisión, en cambio, encontró fallas nuevas en las exportaciones, en los códigos duplicados y en algunas fechas.
 
@@ -88,7 +88,7 @@ El total coincide con la revisión anterior, pero no son las mismas historias. A
 
 | Hist | Estado | Sustento | Notas |
 |---|---|---|---|
-| NUC-28 | ⚠️ | `GET /cuyes/inventory/population` | **Falta:** «ver la población a una fecha». El cálculo usa la fecha en que se cargó el animal (`created_at`), no la de su nacimiento o ingreso, así que un animal cargado tarde no aparece en fechas anteriores. → [#27](https://github.com/juan745Guevara/Cuy-system/issues/27). |
+| NUC-28 | ✅ | `GET /cuyes/inventory/population?fecha=` | El animal cuenta desde su fecha de nacimiento (sin ella, desde su carga), sale con su muerte, venta o descarte y pertenece a la granja que tenía ese día según sus transferencias (probado en `poblacion.integration.test.ts`, [#27](https://github.com/juan745Guevara/Cuy-system/issues/27)). La pantalla de Inventario todavía muestra solo la población de hoy. |
 | NUC-29 | ✅ | `GET /cuyes/inventory/monthly-summary`, `GET /cuyes/reports/monthly-inventory` | La continuidad se calcula de verdad (población inicial + nacimientos − mortalidad − ventas ± transferencias = final). Los nacidos muertos cuentan en ambos lados (#8). El cuadro se exporta desde Inventario ([#24](https://github.com/juan745Guevara/Cuy-system/issues/24)). |
 | NUC-30 | ✅ | `GET /cuyes/inventory/consolidated` | Agrupa por especie; solo las granjas del usuario. |
 | NUC-31 | ✅ | `GET /cuyes/inventory/by-area`, `/by-category-area` | |
