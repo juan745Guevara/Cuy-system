@@ -24,8 +24,8 @@ export class InventoryRepository extends InventoryRepositoryPort {
    */
   async populationAt(farmId: number, fechaHasta: string) {
     const { rows } = await this.db.query(
-      `SELECT COALESCE(r.nombre, 'sin_raza') AS raza,
-              COALESCE(c.nombre, 'sin_categoria') AS categoria,
+      `SELECT COALESCE(r.nombre, 'Sin raza') AS raza,
+              COALESCE(c.nombre, 'Sin categoría') AS categoria,
               a.sexo,
               COUNT(*)::int AS cantidad
        FROM animales a
@@ -87,10 +87,10 @@ export class InventoryRepository extends InventoryRepositoryPort {
   async mortalityInPeriod(farmId: number, ini: string, fin: string) {
     const { rows } = await this.db.query(
       `SELECT COALESCE(SUM(cantidad),0)::int AS mortalidad,
-              COALESCE(categoria,'sin_categoria') AS categoria
+              COALESCE(categoria,'Sin categoría') AS categoria
        FROM ${salidasVigentesSql('mortalidad')} s
        WHERE id_granja = $1 AND fecha BETWEEN $2::date AND $3::date
-       GROUP BY COALESCE(categoria,'sin_categoria')`,
+       GROUP BY COALESCE(categoria,'Sin categoría')`,
       [farmId, ini, fin],
     );
     return rows;
@@ -99,10 +99,10 @@ export class InventoryRepository extends InventoryRepositoryPort {
   async salesInPeriod(farmId: number, ini: string, fin: string) {
     const { rows } = await this.db.query(
       `SELECT COALESCE(SUM(cantidad),0)::int AS ventas,
-              COALESCE(categoria,'sin_categoria') AS categoria
+              COALESCE(categoria,'Sin categoría') AS categoria
        FROM ${salidasVigentesSql('venta')} s
        WHERE id_granja = $1 AND fecha BETWEEN $2::date AND $3::date
-       GROUP BY COALESCE(categoria,'sin_categoria')`,
+       GROUP BY COALESCE(categoria,'Sin categoría')`,
       [farmId, ini, fin],
     );
     return rows;
@@ -142,7 +142,7 @@ export class InventoryRepository extends InventoryRepositoryPort {
 
   async byCategoryArea(farmId: number) {
     const { rows } = await this.db.query(
-      `SELECT COALESCE(c.nombre, 'sin_categoria') AS categoria,
+      `SELECT COALESCE(c.nombre, 'Sin categoría') AS categoria,
               ar.nombre AS area, a.sexo, COUNT(*)::int AS cantidad
        FROM animales a
        LEFT JOIN categorias c ON c.id = a.id_categoria

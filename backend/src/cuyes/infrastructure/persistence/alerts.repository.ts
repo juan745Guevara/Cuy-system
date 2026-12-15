@@ -51,7 +51,7 @@ export class AlertsRepository extends AlertsRepositoryPort {
 
   async findDiscards(farmId: number) {
     const { rows } = await this.db.query(
-      `SELECT tipo, id_animal, id_referencia FROM alertas_descarte WHERE id_granja = $1`,
+      `SELECT tipo, id_animal, id_referencia, motivo, created_at FROM alertas_descarte WHERE id_granja = $1`,
       [farmId],
     );
     return rows;

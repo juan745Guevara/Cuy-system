@@ -33,3 +33,26 @@ test('la alerta «sin preñez» abre la ficha de la reproductora', async () => {
   const alerta = r.data.pendientes.find((a: any) => a.tipo === 'sin_prenez');
   assert.equal(alerta.ruta, '/reproductoras?hembra=3');
 });
+
+test('una alerta descartada pasa a «descartadas» con su motivo y no cuenta como pendiente', async () => {
+  const conDescarte = {
+    ...repositorio,
+    findDiscards: async () => [{ tipo: 'parto_proximo', id_animal: 3, id_referencia: 5, motivo: 'se vendió', created_at: '2026-12-01' }],
+  };
+  const r: any = await new AlertsService(conDescarte, { toDeps: () => ({}) } as any).list(1);
+  assert.ok(!r.data.pendientes.some((a: any) => a.tipo === 'parto_proximo'));
+  assert.equal(r.data.descartadas.length, 1);
+  assert.equal(r.data.descartadas[0].tipo, 'parto_proximo');
+  assert.equal(r.data.descartadas[0].motivo_descarte, 'se vendió');
+});
+
+test('los mensajes de las alertas están en español', async () => {
+  const r: any = await new AlertsService(repositorio, { toDeps: () => ({}) } as any).list(1);
+  const mensajes = r.data.pendientes.map((a: any) => a.mensaje).sort();
+  assert.deepEqual(mensajes, [
+    'Confirmar preñez de H3 (empadre sin resultado)',
+    'Destete pendiente de la camada de H3',
+    'H3 disponible para empadre',
+    'Parto próximo de H3',
+  ]);
+});

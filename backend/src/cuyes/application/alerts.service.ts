@@ -71,21 +71,28 @@ export class AlertsService {
     const alertas: Array<Record<string, unknown>> = [];
 
     const descartes = await this.repository.findDiscards(farmId);
+    const descartadas: Array<Record<string, unknown>> = [];
+    type Descarte = { tipo: string; id_animal: unknown; id_referencia: unknown; motivo?: string | null; created_at?: unknown };
+    // Una alerta descartada sigue a la vista, con su motivo, mientras el evento siga pendiente.
     const descartado = (tipo: string, idAnimal: unknown, idRef: unknown) =>
-      descartes.some(
-        (d: { tipo: string; id_animal: unknown; id_referencia: unknown }) =>
+      (descartes as Descarte[]).find(
+        (d) =>
           d.tipo === tipo &&
           Number(d.id_animal || 0) === Number(idAnimal || 0) &&
           Number(d.id_referencia || 0) === Number(idRef || 0),
       );
+    const agregar = (alerta: Record<string, unknown>) => {
+      const d = descartado(String(alerta.tipo), alerta.id_animal, alerta.id_referencia);
+      if (d) descartadas.push({ ...alerta, motivo_descarte: d.motivo || null, fecha_descarte: d.created_at || null });
+      else alertas.push(alerta);
+    };
 
     const gest = byTipo.parto_proximo;
     if (gest?.activo) {
       const rows = await this.repository.findUpcomingBirths(farmId);
       for (const r of rows) {
-        if (descartado('parto_proximo', r.id_hembra, r.id_empadre)) continue;
         const prevista = addDays(r.fecha_empadre, gest.dias);
-        alertas.push({
+        agregar({
           key: `parto_proximo-${r.id_hembra}-${r.id_empadre}`,
           tipo: 'parto_proximo',
           id_animal: r.id_hembra,
@@ -95,7 +102,7 @@ export class AlertsService {
           fecha_prevista: prevista,
           vencida: prevista < hoy,
           ruta: '/partos',
-          mensaje: `Upcoming birth for ${r.codigo}`,
+          mensaje: `Parto próximo de ${r.codigo}`,
         });
       }
     }
@@ -104,9 +111,8 @@ export class AlertsService {
     if (dest?.activo) {
       const rows = await this.repository.findPendingWeanings(farmId);
       for (const r of rows) {
-        if (descartado('destete_pendiente', r.id_hembra, r.id)) continue;
         const prevista = addDays(r.fecha_parto, dest.dias);
-        alertas.push({
+        agregar({
           key: `destete_pendiente-${r.id}`,
           tipo: 'destete_pendiente',
           id_animal: r.id_hembra,
@@ -116,7 +122,7 @@ export class AlertsService {
           fecha_prevista: prevista,
           vencida: prevista < hoy,
           ruta: '/destetes',
-          mensaje: `Pending weaning for litter of ${r.codigo}`,
+          mensaje: `Destete pendiente de la camada de ${r.codigo}`,
         });
       }
     }
@@ -125,9 +131,8 @@ export class AlertsService {
     if (sinP?.activo) {
       const rows = await this.repository.findWithoutPregnancy(farmId);
       for (const r of rows) {
-        if (descartado('sin_prenez', r.id_hembra, r.id_empadre)) continue;
         const prevista = addDays(r.fecha_empadre, sinP.dias);
-        alertas.push({
+        agregar({
           key: `sin_prenez-${r.id_hembra}-${r.id_empadre}`,
           tipo: 'sin_prenez',
           id_animal: r.id_hembra,
@@ -138,7 +143,7 @@ export class AlertsService {
           vencida: prevista < hoy,
           // CUY-18: en la ficha de la reproductora se registra si quedó vacía o abortó.
           ruta: `/reproductoras?hembra=${r.id_hembra}`,
-          mensaje: `Check pregnancy for ${r.codigo} (breeding unconfirmed)`,
+          mensaje: `Confirmar preñez de ${r.codigo} (empadre sin resultado)`,
         });
       }
     }
@@ -147,9 +152,8 @@ export class AlertsService {
     if (empDisp?.activo) {
       const rows = await this.repository.findAvailableBreeding(farmId);
       for (const r of rows) {
-        if (descartado('empadre_disponible', r.id_hembra, null)) continue;
         const prevista = addDays(r.ultimo_evento, empDisp.dias);
-        alertas.push({
+        agregar({
           key: `empadre_disponible-${r.id_hembra}`,
           tipo: 'empadre_disponible',
           id_animal: r.id_hembra,
@@ -159,7 +163,7 @@ export class AlertsService {
           fecha_prevista: prevista,
           vencida: prevista < hoy,
           ruta: '/empadres',
-          mensaje: `Breeding available for ${r.codigo}`,
+          mensaje: `${r.codigo} disponible para empadre`,
         });
       }
     }
@@ -171,6 +175,7 @@ export class AlertsService {
       pendientes: alertas,
       vencidas: alertas.filter((a) => a.vencida),
       proximas: alertas.filter((a) => !a.vencida),
+      descartadas,
     });
   }
 
