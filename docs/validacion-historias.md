@@ -13,13 +13,13 @@ Fecha: 14/12/2026 · Documento fuente: [historias-de-usuario.md](historias-de-us
 
 ## Resultado general
 
-**59 de 65 historias cumplen sus criterios (`✅`)** · **6 son parciales (`⚠️`)** · **0 sin implementar (`❌`)**.
+**61 de 65 historias cumplen sus criterios (`✅`)** · **4 son parciales (`⚠️`)** · **0 sin implementar (`❌`)**.
 
 | Parte | Total | ✅ | ⚠️ | ❌ |
 |---|---|---|---|---|
 | Núcleo (NUC-01 a NUC-41) | 41 | 40 | 1 | 0 |
-| Módulo cuyes (CUY-01 a CUY-24) | 24 | 19 | 5 | 0 |
-| **Total** | **65** | **59** | **6** | **0** |
+| Módulo cuyes (CUY-01 a CUY-24) | 24 | 21 | 3 | 0 |
+| **Total** | **65** | **61** | **4** | **0** |
 
 El total coincide con la revisión anterior, pero no son las mismas historias. Ahora cumplen las alertas (NUC-33, CUY-18), la continuidad del resumen mensual (NUC-29 en el cálculo), la auditoría (NUC-41), los borradores (NUC-38), el ranking (CUY-19), los descartes agrupados (CUY-21) y los rangos de peso (CUY-16 en lo persistente). Esta revisión, en cambio, encontró fallas nuevas en las exportaciones, en los códigos duplicados y en algunas fechas.
 
@@ -136,7 +136,7 @@ El total coincide con la revisión anterior, pero no son las mismas historias. A
 
 | Hist | Estado | Sustento | Notas |
 |---|---|---|---|
-| CUY-06 | ⚠️ | `POST /cuyes/breedings/breeding-females` | **Falta:** «al guardar, la hembra queda en categoría reproductora». El backend guarda la categoría que envía la pantalla, sin forzarla (la reproductora se asigna recién con el primer parto). El código repetido responde 409 desde [#25](https://github.com/juan745Guevara/Cuy-system/issues/25). → [#30](https://github.com/juan745Guevara/Cuy-system/issues/30). |
+| CUY-06 | ✅ | `POST /cuyes/breedings/breeding-females` | Al guardar, el sistema asigna el código UH y la categoría reproductora de la especie, sin depender del formulario ([#30](https://github.com/juan745Guevara/Cuy-system/issues/30), probado en `reglas.unit.test.ts`). El código repetido responde 409 desde [#25](https://github.com/juan745Guevara/Cuy-system/issues/25). |
 | CUY-07 | ✅ | `POST /cuyes/breedings` | Macho activo; fecha no futura ni anterior al último parto; abre la alerta de parto. |
 | CUY-08 | ✅ | `POST /cuyes/births` | Desde #8 se puede registrar una camada toda muerta, y sus muertos pasan a mortalidad neonatal en la misma transacción. |
 | CUY-09 | ✅ | `POST /cuyes/weanings`, `GET /cuyes/weanings/births/:id/pups` | Desde #6 hay un solo destete por parto. Desde #7 cada cría se marca destetada (con su peso) o muerta. Desde #9 el traslado queda registrado y se revisa la capacidad. El plazo del aviso es #11. |
@@ -147,7 +147,7 @@ El total coincide con la revisión anterior, pero no son las mismas historias. A
 
 | Hist | Estado | Sustento | Notas |
 |---|---|---|---|
-| CUY-12 | ⚠️ | `POST /cuyes/breedings/breeding-males` | **Falta:** «al guardar, queda en categoría reproductor». Se fuerza recién al asignarlo a un empadre. El código repetido responde 409 desde [#25](https://github.com/juan745Guevara/Cuy-system/issues/25). → [#30](https://github.com/juan745Guevara/Cuy-system/issues/30). |
+| CUY-12 | ✅ | `POST /cuyes/breedings/breeding-males` | Al guardar, el sistema asigna el código UM y la categoría reproductor de la especie, sin depender del formulario ([#30](https://github.com/juan745Guevara/Cuy-system/issues/30), probado en `reglas.unit.test.ts`). El código repetido responde 409 desde [#25](https://github.com/juan745Guevara/Cuy-system/issues/25). |
 | CUY-13 | ✅ | `POST /cuyes/breedings` | Preñadas ≤ hembras; se refleja en el macho y en cada hembra. |
 | CUY-14 | ✅ | `GET /cuyes/breedings/breeding-males/:id` | % de preñez y camada promedio desde los partos. |
 | CUY-15 | ✅ | `GET /cuyes/breedings/cage/:id/females`, `POST /cuyes/breedings/:id/close` | Devuelve el macho en un paso y deja el traslado. |

@@ -49,6 +49,18 @@ export class BreedingsRepository extends BreedingsRepositoryPort {
     return rows[0]?.dias ?? null;
   }
 
+  /** Categorías activas de la especie de la granja. */
+  async listFarmCategories(farmId) {
+    const { rows } = await this.db.query(
+      `SELECT c.id, c.nombre FROM categorias c
+       JOIN granjas g ON g.id_especie = c.id_especie
+       WHERE g.id = $1 AND c.activa = true
+       ORDER BY c.id`,
+      [farmId],
+    );
+    return rows;
+  }
+
   async findByCode(farmId, codigoNorm) {
       const { rows } = await this.db.query(
         'SELECT id, codigo, sexo, estado FROM animales WHERE id_granja = $1 AND codigo_norm = $2',

@@ -43,7 +43,7 @@ beforeEach(async () => {
     INSERT INTO usuarios (nombre,email,password_hash,rol) VALUES ('t','t@test','x','admin');
     INSERT INTO especies (nombre) VALUES ('cuyes');
     INSERT INTO granjas (nombre,id_especie) VALUES ('G',1),('G2',1);
-    INSERT INTO categorias (id_especie,nombre) VALUES (1,'gazapo'),(1,'reproductora');
+    INSERT INTO categorias (id_especie,nombre) VALUES (1,'gazapo'),(1,'reproductora'),(1,'reproductor');
     INSERT INTO areas (id_granja,nombre,proposito) VALUES (1,'A','gestacion_maternidad'),(2,'B','gestacion_maternidad');
     INSERT INTO recintos (id_granja,id_area,codigo,capacidad_maxima) VALUES (1,1,'J1',50),(2,2,'J2',50);`);
 });

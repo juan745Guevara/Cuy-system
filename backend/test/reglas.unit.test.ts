@@ -164,6 +164,36 @@ test('destete: una jaula llena pide confirmación antes de guardar', async () =>
   assert.deepEqual(traslado, { id_animal: 2, id_jaula_destino: 8, excedio: true, aviso_area: false });
 });
 
+/* -------------------- Alta de reproductores -------------------- */
+
+test('alta: la reproductora y el reproductor quedan en su categoría, envíe lo que envíe el formulario', async () => {
+  const categorias = [
+    { id: 1, nombre: 'gazapo' },
+    { id: 2, nombre: 'recria' },
+    { id: 3, nombre: 'reproductora' },
+    { id: 4, nombre: 'reproductor' },
+  ];
+  const { repo, llamadas } = falso({
+    listFarmCategories: () => categorias,
+    insertBreedingMale: (d: any) => ({ id: 10, codigo: d.sexo === 'H' ? 'UH01' : 'UM01', ...d }),
+  });
+  const svc = new BreedingsService(repo, deps);
+  // El formulario manda «recria» (2) o ninguna categoría: se ignora.
+  const h: any = await svc.createBreedingFemale({ farmId: 1, userId: 1, body: { id_jaula: 1, id_categoria: 2 } });
+  const m: any = await svc.createBreedingMale({ farmId: 1, userId: 1, body: { id_jaula: 1 } });
+  assert.deepEqual([h.status, h.data.categoria], [201, 'reproductora']);
+  assert.deepEqual([m.status, m.data.categoria], [201, 'reproductor']);
+  assert.deepEqual(llamadas.insertBreedingMale.map(([d]: any) => [d.sexo, d.id_categoria]), [['H', 3], ['M', 4]]);
+});
+
+test('alta: sin la categoría en el catálogo responde 400 y no guarda', async () => {
+  const { repo, llamadas } = falso({ listFarmCategories: () => [{ id: 3, nombre: 'reproductora' }] });
+  const r: any = await new BreedingsService(repo, deps).createBreedingMale({ farmId: 1, userId: 1, body: {} });
+  assert.equal(r.status, 400);
+  assert.match(r.error, /reproductor/);
+  assert.equal(llamadas.insertBreedingMale, undefined);
+});
+
 /* ----------------------------- Empadre ----------------------------- */
 
 const empadres = (hembra: Record<string, any>, extra: Record<string, any> = {}) =>
