@@ -28,6 +28,12 @@ const Reproductoras = () => {
   const [ficha, setFicha] = useState(null);
   const [error, setError] = useState('');
   const [ok, setOk] = useState('');
+  // Fecha del resultado del ciclo (vacía, aborto, murió o preñez); por defecto, hoy.
+  const hoyLocal = () => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  };
+  const [fechaResultado, setFechaResultado] = useState(hoyLocal);
   const [altas, setAltas] = useState(0);
   const [form, setForm] = useState({
     id_raza: '',
@@ -104,8 +110,11 @@ const Reproductoras = () => {
     setError('');
     setOk('');
     try {
-      await api.patch(`/cuyes/breedings/${idEmpadre}/females/${idHembra}`, { resultado });
-      setOk(`Resultado: ${resultado}`);
+      await api.patch(`/cuyes/breedings/${idEmpadre}/females/${idHembra}`, {
+        resultado,
+        fecha: fechaResultado,
+      });
+      setOk(`Resultado: ${resultado} el ${fechaResultado.split('-').reverse().join('/')}`);
       verFicha(idHembra);
       if (resultado === 'murio') loadBase();
     } catch (err) {
@@ -260,6 +269,7 @@ const Reproductoras = () => {
               <p>
                 Empadre #{c.id} — {String(c.fecha_empadre).slice(0, 10)} — resultado:{' '}
                 <strong>{c.resultado || 'abierto'}</strong>
+                {c.fecha_resultado && <> el {String(c.fecha_resultado).slice(0, 10).split('-').reverse().join('/')}</>}
               </p>
               {(c.partos || []).map((p) => (
                 <p key={p.id} style={{ margin: '0.25rem 0' }}>
@@ -270,11 +280,23 @@ const Reproductoras = () => {
               ))}
               {(!c.resultado || c.resultado === 'abierto') && (
                 <div style={s.row}>
+                  <label style={{ display: 'inline-flex', gap: '0.4rem', alignItems: 'center' }}>
+                    Fecha del resultado
+                    <input
+                      type="date"
+                      style={s.input}
+                      value={fechaResultado}
+                      min={String(c.fecha_empadre).slice(0, 10)}
+                      max={hoyLocal()}
+                      onChange={(e) => setFechaResultado(e.target.value)}
+                    />
+                  </label>
                   {['vacia', 'aborto', 'murio', 'prenez'].map((r) => (
                     <button
                       key={r}
                       type="button"
                       style={r === 'murio' ? s.btnDanger : s.btnGhost}
+                      disabled={!fechaResultado}
                       onClick={() => setResultado(c.id, ficha.animal.id, r)}
                     >
                       {r}

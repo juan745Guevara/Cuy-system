@@ -256,6 +256,7 @@ model EmpadreHembra {
   id_empadre Int
   id_hembra  Int
   resultado  String? @default("abierto") @db.VarChar(20)
+  fecha_resultado DateTime? @db.Date
 
   empadre Empadre @relation(fields: [id_empadre], references: [id], onDelete: Cascade)
   hembra  Animal  @relation(fields: [id_hembra], references: [id])

@@ -181,18 +181,34 @@ export class BreedingsService {
     async list(farmId) {
       return ok(await this.repository.listBreedings(farmId));
     }
-    async updateFemaleBreedingResult({ farmId, userId, empadreId, hembraId, body }) {
+    async updateFemaleBreedingResult({ farmId, userId, empadreId: idEmpadre, hembraId: idHembra, body }) {
+      // Llegan de la URL como texto; las consultas comparan con columnas enteras.
+      const empadreId = Number(idEmpadre);
+      const hembraId = Number(idHembra);
+      if (!Number.isInteger(empadreId) || !Number.isInteger(hembraId)) return fail('Record not found', 404);
       const { resultado, fecha } = body || {};
       if (!['prenez', 'vacia', 'aborto', 'murio'].includes(resultado)) {
         return fail('Invalid result');
       }
-      const fechaRes = fecha && isValidDateStr(fecha) ? fecha : todayISO();
+      // La fecha del resultado es obligatoria: válida, no futura y no anterior al empadre.
+      if (!fecha) return fail('La fecha del resultado es obligatoria', 400, { campo: 'fecha' });
+      if (!isValidDateStr(fecha)) return fail('Fecha inválida', 400, { campo: 'fecha' });
+      if (fecha > todayISO()) return fail('La fecha no puede ser futura', 400, { campo: 'fecha' });
+      const fechaRes = String(fecha);
       const antes = await this.repository.findBreedingFemale(farmId, empadreId, hembraId);
+      if (!antes) return fail('Record not found', 404);
+      const fechaEmpadre = antes.fecha_empadre instanceof Date
+        ? antes.fecha_empadre.toISOString().slice(0, 10)
+        : String(antes.fecha_empadre || '').slice(0, 10);
+      if (fechaEmpadre && fechaRes < fechaEmpadre) {
+        return fail(`La fecha del resultado no puede ser anterior al empadre (${fechaEmpadre})`, 400, { campo: 'fecha' });
+      }
       const row = await this.repository.updateBreedingFemaleResult(
         farmId,
         empadreId,
         hembraId,
-        resultado
+        resultado,
+        fechaRes
       );
       if (!row) return fail('Record not found', 404);
 
