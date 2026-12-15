@@ -205,3 +205,4 @@ Agrupan las brechas anteriores. La duración del destete (CUY-17) sigue en [#11]
 | #9 | CUY-09, NUC-15, NUC-18, NUC-19 | Traslado del destete en el historial; capacidad y área con las reglas de Movimientos. |
 | #10 | NUC-33, CUY-18 | Enlace de la alerta «sin preñez». |
 | #13 | RNF-21 | Pruebas de las reglas de negocio y ejecución en cada pull request. |
+| Sin issue | NUC-21, CUY-06, CUY-12, CUY-16 | El pesaje individual y la configuración de rangos respondían 500 (columnas `min_gramos`/`max_gramos` inexistentes). Registrar una reproductora o un reproductor con fecha de nacimiento también respondía 500; ahora la fecha se valida. Esta revisión los había dado por cumplidos sin probarlos contra la base. |

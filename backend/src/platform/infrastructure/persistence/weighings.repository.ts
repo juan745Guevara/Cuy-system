@@ -16,7 +16,7 @@ export class WeighingsRepository extends WeighingsRepositoryPort {
 
   async getRangeRows(farmId: number) {
     const { rows } = await this.db.query(
-      `SELECT categoria, min_gramos AS min, max_gramos AS max FROM peso_rangos WHERE id_granja = $1`,
+      `SELECT categoria, "min", "max" FROM peso_rangos WHERE id_granja = $1`,
       [farmId],
     );
     return rows;
@@ -26,7 +26,7 @@ export class WeighingsRepository extends WeighingsRepositoryPort {
     for (const cat of CATEGORIAS_RANGO) {
       const r = RANGOS_DEFAULT[cat];
       await this.db.query(
-        `INSERT INTO peso_rangos (id_granja, categoria, min_gramos, max_gramos)
+        `INSERT INTO peso_rangos (id_granja, categoria, "min", "max")
            VALUES ($1,$2,$3,$4) ON CONFLICT (id_granja, categoria) DO NOTHING`,
         [farmId, cat, r.min, r.max],
       );
@@ -44,10 +44,10 @@ export class WeighingsRepository extends WeighingsRepositoryPort {
       for (const cat of CATEGORIAS_RANGO) {
         if (!next[cat]) continue;
         await client.query(
-          `INSERT INTO peso_rangos (id_granja, categoria, min_gramos, max_gramos, updated_by, updated_at)
+          `INSERT INTO peso_rangos (id_granja, categoria, "min", "max", updated_by, updated_at)
              VALUES ($1,$2,$3,$4,$5,NOW())
              ON CONFLICT (id_granja, categoria) DO UPDATE SET
-               min_gramos = EXCLUDED.min_gramos, max_gramos = EXCLUDED.max_gramos,
+               "min" = EXCLUDED."min", "max" = EXCLUDED."max",
                updated_by = EXCLUDED.updated_by, updated_at = NOW()`,
           [farmId, cat, next[cat].min, next[cat].max, userId || null],
         );
