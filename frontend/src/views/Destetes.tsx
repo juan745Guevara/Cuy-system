@@ -16,6 +16,18 @@ const emptyForm = () => ({
   id_jaula_h: '',
 });
 
+/** Texto del aviso cuando una jaula de destete no cumple las reglas de Movimientos. */
+const textoAviso = (d) => {
+  const jaulas = (d.jaulas || []).join(', ');
+  if (d.requiere_confirmacion === 'capacidad') {
+    return `La jaula ${jaulas} quedaría sobre su capacidad: tiene ${d.ocupacion_actual} de ${d.capacidad_maxima} y entrarían ${d.a_mover}.`;
+  }
+  return `${(d.animales || []).join(', ')} no corresponde${d.animales?.length > 1 ? 'n' : ''} al área de la jaula ${jaulas} por su sexo o categoría.`;
+};
+
+const etiquetaJaula = (j) =>
+  `${j.area ? `${j.area} / ` : ''}${j.codigo} · ${j.ocupacion ?? 0}${j.capacidad_maxima != null ? `/${j.capacidad_maxima}` : ''}`;
+
 const DESTINOS = [
   ['destetado', 'Destetada'],
   ['muerto', 'Murió'],
@@ -28,6 +40,9 @@ const Destetes = () => {
   const [jaulas, setJaulas] = useState([]);
   const [crias, setCrias] = useState(null);
   const [recarga, setRecarga] = useState(0);
+  // Avisos de capacidad o área ya confirmados por el usuario para este envío.
+  const [confirmado, setConfirmado] = useState<Record<string, boolean>>({});
+  const [aviso, setAviso] = useState(null);
   const [error, setError] = useState('');
   const [ok, setOk] = useState('');
   const [form, setForm] = useState(() => ({ ...emptyForm(), ...loadDraft(DRAFT_KEY) }));
@@ -76,6 +91,11 @@ const Destetes = () => {
   }, [idParto, recarga]);
 
   useEffect(() => {
+    setConfirmado({});
+    setAviso(null);
+  }, [form.id_parto, form.id_jaula_m, form.id_jaula_h, crias]);
+
+  useEffect(() => {
     saveDraft(DRAFT_KEY, form);
   }, [form]);
 
@@ -97,8 +117,9 @@ const Destetes = () => {
   const sinDestino = (crias || []).length - destetadas.length - con('muerto').length;
   const previewPromedio = promedioPesos(...destetadas.map((c) => form.crias[c.id].peso));
 
-  const crear = async (e) => {
-    e.preventDefault();
+  const crear = async (e, confirmar = confirmado) => {
+    e?.preventDefault();
+    setAviso(null);
     setError('');
     setOk('');
     try {
@@ -115,8 +136,11 @@ const Destetes = () => {
         }),
         id_jaula_m: form.id_jaula_m ? Number(form.id_jaula_m) : null,
         id_jaula_h: form.id_jaula_h ? Number(form.id_jaula_h) : null,
+        confirmar_capacidad: !!confirmar.capacidad,
+        confirmar_area: !!confirmar.area,
       });
       setOk('Destete registrado');
+      clearApiCache();
       clearDraft(DRAFT_KEY);
       setForm(emptyForm());
       load();
@@ -130,6 +154,11 @@ const Destetes = () => {
         );
         clearApiCache();
         load();
+        return;
+      }
+      if (err.response?.status === 409 && data?.requiere_confirmacion) {
+        setConfirmado(confirmar);
+        setAviso(data);
         return;
       }
       if (err.response?.status === 409 && data?.campo === 'crias') {
@@ -252,8 +281,7 @@ const Destetes = () => {
             <option value="">Jaula destete M (opc.)</option>
             {jaulas.map((j) => (
               <option key={j.id} value={j.id}>
-                {j.area ? `${j.area} / ` : ''}
-                {j.codigo}
+                {etiquetaJaula(j)}
               </option>
             ))}
           </select>
@@ -265,8 +293,7 @@ const Destetes = () => {
             <option value="">Jaula destete H (opc.)</option>
             {jaulas.map((j) => (
               <option key={`h-${j.id}`} value={j.id}>
-                {j.area ? `${j.area} / ` : ''}
-                {j.codigo}
+                {etiquetaJaula(j)}
               </option>
             ))}
           </select>
@@ -283,6 +310,23 @@ const Destetes = () => {
             Registrar destete
           </button>
         </div>
+        {aviso && (
+          <div role="alert" style={{ ...s.error, background: theme.okBg, color: theme.ink }}>
+            <p style={{ margin: '0 0 0.6rem' }}>{textoAviso(aviso)}</p>
+            <div style={{ ...s.row, marginBottom: 0 }}>
+              <button
+                type="button"
+                style={s.btn}
+                onClick={() => crear(null, { ...confirmado, [aviso.requiere_confirmacion]: true })}
+              >
+                Confirmar y registrar
+              </button>
+              <button type="button" style={s.btnGhost} onClick={() => setAviso(null)}>
+                Elegir otra jaula
+              </button>
+            </div>
+          </div>
+        )}
       </form>
 
       <div style={s.tableScroll}><table style={s.table}>

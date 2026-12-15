@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { ok, fail, fromError } from '../../shared/kernel/service-result.kernel';
 import { MovementsRepositoryPort } from '../domain/ports/movements.repository.port';
 import { CuyesDepsService } from './cuyes-deps.service';
+import { areaConflict, capacityConflict, excedeCapacidad, fueraDeArea } from './cage-checks';
 function hoyISO() {
   return new Date().toISOString().slice(0, 10);
 }
@@ -65,31 +66,12 @@ export class MovementsService {
           }
         }
 
-        const nuevaOcupacion = destino.ocupacion + animales.length;
-        const excedio =
-          destino.capacidad_maxima != null && nuevaOcupacion > destino.capacidad_maxima;
-        if (excedio && !confirmar_capacidad) {
-          return fail('Destination cage exceeds capacity', 409, {
-            requiere_confirmacion: 'capacidad',
-            ocupacion_actual: destino.ocupacion,
-            capacidad_maxima: destino.capacidad_maxima,
-            a_mover: animales.length
-          });
-        }
+        const excedio = excedeCapacidad(destino, animales.length);
+        if (excedio && !confirmar_capacidad) return capacityConflict(destino, animales.length);
 
-        const avisosArea = animales.filter((a) =>
-          this.areaRules().isAnimalOutOfArea(
-            { sexo: a.sexo, proposito_area: a.proposito_area },
-            destino.proposito
-          )
-        );
+        const avisosArea = fueraDeArea(this.areaRules(), animales, destino);
         if (avisosArea.length && !confirmar_area) {
-          return fail('Some animals do not match destination area purpose', 409, {
-            requiere_confirmacion: 'area',
-            animales: avisosArea.map((a) => a.codigo),
-            proposito_area: destino.proposito,
-            proposito_normalizado: this.areaRules().normalizePurpose(destino.proposito)
-          });
+          return areaConflict(this.areaRules(), avisosArea, destino);
         }
         if (avisosArea.length && confirmar_area && !(motivo || '').trim()) {
           return fail('Provide a reason when confirming an out-of-area animal', 400, {
@@ -208,17 +190,8 @@ export class MovementsService {
           }
         }
 
-        const nuevaOcupacion = jaulaDest.ocupacion + animales.length;
-        const excedio =
-          jaulaDest.capacidad_maxima != null && nuevaOcupacion > jaulaDest.capacidad_maxima;
-        if (excedio && !confirmar_capacidad) {
-          return fail('Destination cage exceeds capacity', 409, {
-            requiere_confirmacion: 'capacidad',
-            ocupacion_actual: jaulaDest.ocupacion,
-            capacidad_maxima: jaulaDest.capacidad_maxima,
-            a_mover: animales.length
-          });
-        }
+        const excedio = excedeCapacidad(jaulaDest, animales.length);
+        if (excedio && !confirmar_capacidad) return capacityConflict(jaulaDest, animales.length);
 
         const creados = await this.repository.executeTransfer({
           granjaOrigen: farmId,

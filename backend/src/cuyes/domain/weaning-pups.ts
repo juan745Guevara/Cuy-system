@@ -1,5 +1,13 @@
 import { ESPECIE_ABS } from '../../platform/domain/weighings.constants';
 
+/** Traslado de una cría al destetar, ya revisado contra las reglas de Movimientos. */
+export type WeaningMove = {
+  id_animal: number;
+  id_jaula_destino: number;
+  excedio: boolean;
+  aviso_area: boolean;
+};
+
 export type PupDestination = {
   id_animal: number;
   destino: 'destetado' | 'muerto';

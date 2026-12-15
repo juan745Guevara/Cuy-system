@@ -1,6 +1,7 @@
 import { MovementsRepositoryPort } from '../../domain/ports/movements.repository.port';
 import { Injectable } from '@nestjs/common';
 import { CuyesDepsService } from '../../application/cuyes-deps.service';
+import { findCage, relocateAnimal } from './cage-moves';
 
 @Injectable()
 export class MovementsRepository extends MovementsRepositoryPort {
@@ -11,18 +12,7 @@ export class MovementsRepository extends MovementsRepositoryPort {
   }
 
   async getCage(client, idJaula, farmId) {
-      const q = client || this.db;
-      const { rows } = await q.query(
-        `SELECT j.id, j.codigo, j.capacidad_maxima, j.id_area, a.nombre AS area,
-                a.proposito, j.id_granja,
-                (SELECT COUNT(*)::int FROM animales an
-                  WHERE an.id_jaula = j.id AND an.estado = 'activo') AS ocupacion
-         FROM recintos j
-         LEFT JOIN areas a ON a.id = j.id_area
-         WHERE j.id = $1 AND j.id_granja = $2 AND j.activa = true`,
-        [idJaula, farmId]
-      );
-      return rows[0] || null;
+      return findCage(client || this.db, idJaula, farmId);
     }
   async getAnimalsFromCage(client, jaulaId, farmId) {
       const q = client || this.db;
@@ -51,29 +41,19 @@ export class MovementsRepository extends MovementsRepositoryPort {
         await client.query('BEGIN');
         const creados = [];
         for (const a of animales) {
-          const { rows } = await client.query(
-            `INSERT INTO movimientos
-              (tipo, id_animal, id_granja_origen, id_granja_destino,
-               id_jaula_origen, id_jaula_destino, fecha, motivo,
-               excedio_capacidad, aviso_area, created_by)
-             VALUES ('relocate',$1,$2,$2,$3,$4,$5::date,$6,$7,$8,$9) RETURNING *`,
-            [
-              a.id,
+          creados.push(
+            await relocateAnimal(client, {
               farmId,
-              a.id_jaula,
-              idJaulaDestino,
-              fecha,
-              motivo || null,
-              excedio,
-              avisosArea.some((x) => x.id === a.id),
               userId,
-            ]
+              idAnimal: a.id,
+              idJaulaOrigen: a.id_jaula,
+              idJaulaDestino: idJaulaDestino,
+              fecha,
+              motivo: motivo || null,
+              excedio,
+              avisoArea: avisosArea.some((x) => x.id === a.id),
+            }),
           );
-          await client.query(`UPDATE animales SET id_jaula = $1, updated_at = NOW() WHERE id = $2`, [
-            idJaulaDestino,
-            a.id,
-          ]);
-          creados.push(rows[0]);
         }
         await client.query('COMMIT');
         return creados;

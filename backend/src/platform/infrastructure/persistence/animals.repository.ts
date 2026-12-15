@@ -51,7 +51,8 @@ const HISTORIAL_SQL = `
          COALESCE(jd.codigo,'—') || ' (' || COALESCE(ad.nombre,'') || ')' ||
          CASE WHEN m.id_granja_origen IS DISTINCT FROM m.id_granja_destino
               THEN ' [' || COALESCE(go.nombre,'') || ' → ' || COALESCE(gd.nombre,'') || ']'
-              ELSE '' END,
+              ELSE '' END ||
+         COALESCE(' · ' || m.motivo, ''),
          m.created_at
   FROM movimientos m
   LEFT JOIN recintos jo ON jo.id = m.id_jaula_origen

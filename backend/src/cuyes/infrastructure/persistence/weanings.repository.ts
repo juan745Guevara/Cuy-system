@@ -1,13 +1,15 @@
 import { WeaningsRepositoryPort } from '../../domain/ports/weanings.repository.port';
 import { Injectable } from '@nestjs/common';
 import { CuyesDepsService } from '../../application/cuyes-deps.service';
-import { PupDestination } from '../../domain/weaning-pups';
+import { PupDestination, WeaningMove } from '../../domain/weaning-pups';
 import {
   commonValue,
   dischargeAnimals,
   lockAnimals,
 } from '../../../shared/animals/animal-discharge';
 import { promedioPesos } from '../../../shared/utils/helpers';
+import { findCage, relocateAnimal } from './cage-moves';
+
 
 @Injectable()
 export class WeaningsRepository extends WeaningsRepositoryPort {
@@ -17,14 +19,20 @@ export class WeaningsRepository extends WeaningsRepositoryPort {
     return this.cuyesDeps.toDeps().db;
   }
 
-  private async catId(client: any, farmId: number, nombres: string[]) {
+  /** Categoría a la que pasan las crías destetadas: recría o, si no existe, reemplazo. */
+  async weaningCategory(farmId: number, client: any = this.db) {
     const { rows } = await client.query(
-      `SELECT c.id, c.nombre FROM categorias c
+      `SELECT c.id, c.nombre, c.proposito_area FROM categorias c
        JOIN granjas g ON g.id_especie = c.id_especie
-       WHERE g.id = $1 AND LOWER(c.nombre) = ANY($2::text[]) AND c.activa = true`,
-      [farmId, nombres.map((n) => n.toLowerCase())],
+       WHERE g.id = $1 AND LOWER(c.nombre) IN ('recria', 'reemplazo') AND c.activa = true
+       ORDER BY LOWER(c.nombre) = 'recria' DESC LIMIT 1`,
+      [farmId],
     );
-    return rows as { id: number; nombre: string }[];
+    return (rows[0] || null) as { id: number; nombre: string; proposito_area: string | null } | null;
+  }
+
+  findCage(farmId: number, idJaula: number) {
+    return findCage(this.db, idJaula, farmId);
   }
 
   async findBirth(farmId: number, partoId: number) {
@@ -37,12 +45,12 @@ export class WeaningsRepository extends WeaningsRepositoryPort {
 
   async listActivePups(farmId: number, partoId: number, client: any = this.db) {
     const { rows } = await client.query(
-      `SELECT id, codigo, sexo FROM animales
+      `SELECT id, codigo, sexo, id_jaula FROM animales
        WHERE id_parto_origen = $1 AND id_granja = $2 AND estado = 'activo'
        ORDER BY sexo DESC, id`,
       [partoId, farmId],
     );
-    return rows as { id: number; codigo: string; sexo: string }[];
+    return rows as { id: number; codigo: string; sexo: string; id_jaula: number | null }[];
   }
 
   async createWeaning(params: {
@@ -52,6 +60,7 @@ export class WeaningsRepository extends WeaningsRepositoryPort {
     data: {
       fecha_destete: unknown;
       destinos: PupDestination[];
+      traslados: WeaningMove[];
       id_jaula_m?: unknown;
       id_jaula_h?: unknown;
     };
@@ -122,21 +131,29 @@ export class WeaningsRepository extends WeaningsRepositoryPort {
         ],
       );
 
-      const cats = await this.catId(client, farmId, ['recria', 'reemplazo']);
-      const idRecria =
-        cats.find((c) => c.nombre.toLowerCase() === 'recria')?.id ||
-        cats.find((c) => c.nombre.toLowerCase() === 'reemplazo')?.id ||
-        null;
-
+      const idRecria = (await this.weaningCategory(farmId, client))?.id ?? null;
+      const trasladoDe = new Map(data.traslados.map((t) => [t.id_animal, t]));
       for (const c of destetadas) {
         await client.query(
-          `UPDATE animales SET
-             id_categoria = COALESCE($1, id_categoria),
-             id_jaula = COALESCE($2, id_jaula),
-             updated_at = NOW()
-           WHERE id = $3`,
-          [idRecria, (c.sexo === 'M' ? data.id_jaula_m : data.id_jaula_h) || null, c.id],
+          `UPDATE animales SET id_categoria = COALESCE($1, id_categoria), updated_at = NOW()
+           WHERE id = $2`,
+          [idRecria, c.id],
         );
+        // CUY-09: el paso a la jaula de recría queda en el historial como un traslado.
+        const t = trasladoDe.get(c.id);
+        if (t && t.id_jaula_destino !== c.id_jaula) {
+          await relocateAnimal(client, {
+            farmId,
+            userId,
+            idAnimal: c.id,
+            idJaulaOrigen: c.id_jaula,
+            idJaulaDestino: t.id_jaula_destino,
+            fecha: data.fecha_destete,
+            motivo: 'Destete',
+            excedio: t.excedio,
+            avisoArea: t.aviso_area,
+          });
+        }
         if (c.peso !== null) {
           await client.query(
             `INSERT INTO pesajes (id_granja, id_animal, fecha, peso_gramos, fuera_rango, created_by)

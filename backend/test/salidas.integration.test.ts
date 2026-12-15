@@ -191,6 +191,7 @@ test('muertos al destete: la mortalidad queda ligada a la cría', opts, async ()
     farmId: FARM, userId: USER, parto: { id: 1, id_hembra: 9 }, data: {
       fecha_destete: hoy,
       destinos: [{ id_animal: 1, destino: 'muerto', peso: null }, { id_animal: 2, destino: 'destetado', peso: null }],
+      traslados: [],
     },
   });
   assert.equal((await pool.query('SELECT * FROM mortalidad_animales')).rowCount, 1);

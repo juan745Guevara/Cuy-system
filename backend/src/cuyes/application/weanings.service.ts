@@ -3,7 +3,8 @@ import { ok, fail, fromError } from '../../shared/kernel/service-result.kernel';
 import { WeaningsRepositoryPort } from '../domain/ports/weanings.repository.port';
 import { CuyesDepsService } from './cuyes-deps.service';
 
-import { readPupDestinations } from '../domain/weaning-pups';
+import { PupDestination, WeaningMove, readPupDestinations } from '../domain/weaning-pups';
+import { areaConflict, capacityConflict, excedeCapacidad, fueraDeArea } from './cage-checks';
 import { isValidDateStr, promedioPesos, esFechaFutura } from '../../shared/utils/helpers';
 
 /** El guardado cuenta a todas las crías; las seis columnas solo alcanzan a tres por sexo. */
@@ -23,6 +24,62 @@ export class WeaningsService {
     return this.cuyesDeps.toDeps().audit;
   }
 
+  private get areaRules() {
+    return this.cuyesDeps.toDeps().areaRules;
+  }
+
+  /**
+   * CUY-09: las crías destetadas pasan a la jaula elegida para su sexo. Revisa cada jaula
+   * con las reglas de Movimientos (capacidad, sexo y categoría del área) antes de guardar.
+   */
+  private async planMoves(
+    farmId: number,
+    idParto: number,
+    destinos: PupDestination[],
+    jaulaPorSexo: Record<'M' | 'H', unknown>,
+  ) {
+    const destetadas = new Set(destinos.filter((d) => d.destino === 'destetado').map((d) => d.id_animal));
+    const crias = (await this.repository.listActivePups(farmId, idParto)).filter((c) =>
+      destetadas.has(Number(c.id)),
+    );
+    const categoria = await this.repository.weaningCategory(farmId);
+    const grupos = new Map<number, { jaula: any; crias: any[] }>();
+    for (const sexo of ['M', 'H'] as const) {
+      if (!jaulaPorSexo[sexo]) continue;
+      const id = Number(jaulaPorSexo[sexo]);
+      const campo = sexo === 'M' ? 'id_jaula_m' : 'id_jaula_h';
+      const jaula = Number.isInteger(id) && id > 0 ? await this.repository.findCage(farmId, id) : null;
+      if (!jaula) return { error: fail('Invalid destination cage in this farm', 400, { campo }) };
+      const grupo = grupos.get(id) || { jaula, crias: [] };
+      grupo.crias.push(
+        ...crias
+          .filter((c) => (c.sexo === 'M' ? 'M' : 'H') === sexo && c.id_jaula !== id)
+          .map((c) => ({ ...c, id: Number(c.id), proposito_area: categoria?.proposito_area })),
+      );
+      grupos.set(id, grupo);
+    }
+
+    const excedidas: { jaula: any; aMover: number }[] = [];
+    const fueraArea: { jaula: any; crias: any[] }[] = [];
+    const traslados: WeaningMove[] = [];
+    for (const [id, { jaula, crias: aMover }] of grupos) {
+      if (!aMover.length) continue;
+      const excedio = excedeCapacidad(jaula, aMover.length);
+      if (excedio) excedidas.push({ jaula, aMover: aMover.length });
+      const avisos = fueraDeArea(this.areaRules, aMover, jaula);
+      if (avisos.length) fueraArea.push({ jaula, crias: avisos });
+      for (const c of aMover) {
+        traslados.push({
+          id_animal: c.id,
+          id_jaula_destino: id,
+          excedio,
+          aviso_area: avisos.includes(c),
+        });
+      }
+    }
+    return { traslados, excedidas, fueraArea };
+  }
+
   async register({
     farmId,
     userId,
@@ -38,6 +95,8 @@ export class WeaningsService {
       crias,
       id_jaula_m,
       id_jaula_h,
+      confirmar_capacidad,
+      confirmar_area,
     } = body || {};
     if (!id_parto || !fecha_destete) {
       return fail('id_parto and fecha_destete are required');
@@ -64,6 +123,26 @@ export class WeaningsService {
     if (error) return fail(error, 400, { campo: 'crias' });
 
     try {
+      const plan = await this.planMoves(farmId, Number(id_parto), destinos, {
+        M: id_jaula_m,
+        H: id_jaula_h,
+      });
+      if ('error' in plan) return plan.error;
+      const { traslados, excedidas, fueraArea } = plan;
+      if (excedidas.length && !confirmar_capacidad) {
+        const [{ jaula, aMover }] = excedidas;
+        return capacityConflict(jaula, aMover, excedidas.map((e) => e.jaula.codigo));
+      }
+      if (fueraArea.length && !confirmar_area) {
+        const [{ jaula }] = fueraArea;
+        return areaConflict(
+          this.areaRules,
+          fueraArea.flatMap((f) => f.crias),
+          jaula,
+          fueraArea.map((f) => f.jaula.codigo),
+        );
+      }
+
       const result = await this.repository.createWeaning({
         farmId,
         userId,
@@ -71,6 +150,7 @@ export class WeaningsService {
         data: {
           fecha_destete,
           destinos,
+          traslados,
           id_jaula_m,
           id_jaula_h,
         },
@@ -103,6 +183,8 @@ export class WeaningsService {
           ...destete,
           peso_promedio_destete: promedioDestete(destete),
           crias_actualizadas: destinos.length,
+          trasladadas: traslados.length,
+          excedio_capacidad: excedidas.length > 0,
         },
         201,
       );

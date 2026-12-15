@@ -3,6 +3,7 @@ import path from 'node:path';
 import { Pool } from 'pg';
 import { PrismaClient } from '@prisma/client';
 import { createSqlBridge } from '../../src/shared/database/sql-bridge';
+import { cuyesAreaRules } from '../../src/shared/species/cuyes/cuyes-area-rules';
 
 /**
  * Base para las pruebas de integración. Borran y recrean el esquema, por eso solo se
@@ -22,7 +23,11 @@ export async function abrirBase() {
   await pool.query('DROP SCHEMA public CASCADE; CREATE SCHEMA public;');
   await pool.query(schema);
   const prisma = new PrismaClient({ datasourceUrl: url });
-  const shared: any = { db: createSqlBridge(prisma), audit: { write: async () => undefined } };
+  const shared: any = {
+    db: createSqlBridge(prisma),
+    audit: { write: async () => undefined },
+    areaRules: cuyesAreaRules,
+  };
   const deps: any = { toDeps: () => shared };
   const cerrar = async () => {
     await prisma.$disconnect();

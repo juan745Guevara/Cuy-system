@@ -56,6 +56,14 @@ export class WeaningsController {
       },
       id_jaula_m: 'integer',
       id_jaula_h: 'integer',
+      confirmar_capacidad: {
+        type: 'boolean',
+        description: 'Confirma el traslado aunque la jaula quede sobre su capacidad.',
+      },
+      confirmar_area: {
+        type: 'boolean',
+        description: 'Confirma el traslado aunque el área no corresponda al sexo o la categoría.',
+      },
     },
     ['id_parto', 'fecha_destete', 'crias'],
   )
