@@ -1,58 +1,53 @@
 'use client';
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from '@/lib/navigation';
 import api from '@/lib/api';
 import { page as s, theme } from '@/lib/ui';
 import { useAuth } from '../context/AuthContext';
 import { mensajeDeError } from '@/lib/errores';
+import { fechaCorta } from '@/lib/fechas';
 
 type Alerta = {
   key: string;
   tipo: string;
-  id_animal?: any;
-  id_referencia?: any;
+  id_animal?: number | null;
+  id_referencia?: number | null;
   codigo?: string;
   jaula?: string;
   fecha_prevista?: string;
   vencida?: boolean;
   ruta?: string;
   mensaje?: string;
-  estado?: 'pendiente' | 'en_proceso' | 'resuelto' | 'descartado';
-  motivo_descarte?: string;
+  motivo_descarte?: string | null;
+  fecha_descarte?: string | null;
 };
 
-const ESTADOS = [
-  { key: 'pendiente', label: 'Pendiente' },
-  { key: 'en_proceso', label: 'En proceso' },
-  { key: 'resuelto', label: 'Resuelto' },
-  { key: 'descartado', label: 'Descartado' },
-] as const;
+type Respuesta = { pendientes?: Alerta[]; descartadas?: Alerta[] };
+
+/** Nombre de cada tipo y lo que hay que hacer para cerrarla. */
+const TIPOS: Record<string, { nombre: string; accion: string }> = {
+  parto_proximo: { nombre: 'Parto próximo', accion: 'Registrar parto' },
+  destete_pendiente: { nombre: 'Destete pendiente', accion: 'Registrar destete' },
+  sin_prenez: { nombre: 'Preñez sin confirmar', accion: 'Registrar resultado' },
+  empadre_disponible: { nombre: 'Disponible para empadre', accion: 'Registrar empadre' },
+};
+
+const nombreTipo = (tipo: string) => TIPOS[tipo]?.nombre || tipo;
 
 const Alertas = () => {
   const { user } = useAuth();
   const admin = user?.rol === 'superadmin' || user?.rol === 'admin' || user?.rol === 'supervisor';
-  const [data, setData] = useState<{ pendientes: any[]; vencidas: any[]; proximas: any[] }>({ pendientes: [], vencidas: [], proximas: [] });
+  const [datos, setDatos] = useState<Respuesta>({});
   const [error, setError] = useState('');
   const [ok, setOk] = useState('');
   const [filtroTipo, setFiltroTipo] = useState('');
-  const [filtroEstado, setFiltroEstado] = useState('');
-  const [alertas, setAlertas] = useState<Alerta[]>([]);
 
   const load = useCallback(async () => {
     try {
       const { data } = await api.get('/cuyes/alerts');
-      setData(data);
-      const todas: Alerta[] = [
-        ...(data.pendientes || []),
-        ...(data.vencidas || []),
-        ...(data.proximas || []),
-      ].map((a: any) => ({
-        ...a,
-        estado: a.estado || 'pendiente',
-      }));
-      setAlertas(todas);
-    } catch (err: any) {
+      setDatos(data || {});
+    } catch (err) {
       setError(mensajeDeError(err, 'Error al cargar alertas'));
     }
   }, []);
@@ -61,8 +56,11 @@ const Alertas = () => {
     load();
   }, [load]);
 
-  const discard = async (alerta: Alerta) => {
-    const motivo = window.prompt('Motivo del descarte') || '';
+  const descartar = async (alerta: Alerta) => {
+    const motivo = window.prompt(`Motivo para descartar «${alerta.mensaje}»`);
+    if (motivo === null) return;
+    setError('');
+    setOk('');
     try {
       await api.post('/cuyes/alerts/discard', {
         tipo: alerta.tipo,
@@ -70,129 +68,117 @@ const Alertas = () => {
         id_referencia: alerta.id_referencia,
         motivo,
       });
-      setAlertas((prev) =>
-        prev.map((a) =>
-          a.key === alerta.key ? { ...a, estado: 'descartado', motivo_descarte: motivo } : a,
-        ),
-      );
       setOk('Alerta descartada');
       load();
-    } catch (err: any) {
+    } catch (err) {
       setError(mensajeDeError(err, 'No se pudo descartar'));
     }
   };
 
-  const marcarEnProceso = (alerta: Alerta) => {
-    setAlertas((prev) => prev.map((a) => (a.key === alerta.key ? { ...a, estado: 'en_proceso' } : a)));
-  };
+  const pendientes = useMemo(() => datos.pendientes || [], [datos.pendientes]);
+  const tipos = useMemo(
+    () => [...new Set([...pendientes, ...(datos.descartadas || [])].map((a) => a.tipo))],
+    [pendientes, datos.descartadas],
+  );
+  const delTipo = (lista: Alerta[]) => (filtroTipo ? lista.filter((a) => a.tipo === filtroTipo) : lista);
 
-  const resolver = (alerta: Alerta) => {
-    setAlertas((prev) => prev.map((a) => (a.key === alerta.key ? { ...a, estado: 'resuelto' } : a)));
-  };
-
-  const tiposUnicos = Array.from(new Set(alertas.map((a) => a.tipo).filter(Boolean)));
-
-  const getAlertasPorEstado = (estado: string) => {
-    return alertas.filter((a) => {
-      const matchEstado = !filtroEstado || a.estado === estado;
-      const matchTipo = !filtroTipo || a.tipo === filtroTipo;
-      return a.estado === estado && matchTipo;
-    });
-  };
-
-  const kanbanColStyle: React.CSSProperties = {
-    background: theme.creamSoft,
-    border: `1px solid ${theme.border}`,
-    borderRadius: theme.radius,
-    padding: '0.75rem',
-    minHeight: '400px',
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '0.75rem',
-  };
-
-  const cardStyle: React.CSSProperties = {
-    background: theme.white,
-    border: `1px solid ${theme.border}`,
-    borderRadius: theme.radiusSm,
-    padding: '0.75rem',
-    boxShadow: theme.shadowSoft,
-  };
+  const columnas = [
+    { key: 'vencidas', titulo: 'Vencidas', alertas: delTipo(pendientes.filter((a) => a.vencida)), vacio: 'Nada vencido' },
+    { key: 'proximas', titulo: 'Próximas', alertas: delTipo(pendientes.filter((a) => !a.vencida)), vacio: 'Nada próximo' },
+    { key: 'descartadas', titulo: 'Descartadas', alertas: delTipo(datos.descartadas || []), vacio: 'Sin descartes' },
+  ];
 
   return (
     <div style={s.wrap}>
       <h1 style={s.title}>Alertas</h1>
       <p style={s.sub}>
-        Kanban por estado de alertas.{' '}
+        Avisos del ciclo reproductivo. La alerta se cierra sola al registrar el evento.{' '}
         {admin && <Link to="/alertas/plazos">Configurar plazos</Link>}
       </p>
       {error && <div style={s.error}>{error}</div>}
       {ok && <div style={s.ok}>{ok}</div>}
 
-      <div style={{ ...s.card, display: 'flex', gap: '0.7rem', flexWrap: 'wrap' }}>
-        <select style={s.select} value={filtroEstado} onChange={(e) => setFiltroEstado(e.target.value)}>
-          <option value="">Todos los estados</option>
-          {ESTADOS.map((e) => (
-            <option key={e.key} value={e.key}>
-              {e.label}
-            </option>
-          ))}
-        </select>
-        <select style={s.select} value={filtroTipo} onChange={(e) => setFiltroTipo(e.target.value)}>
+      <div style={{ ...s.card, display: 'flex', gap: '0.7rem', flexWrap: 'wrap', alignItems: 'center' }}>
+        <select style={s.select} aria-label="Tipo de alerta" value={filtroTipo} onChange={(e) => setFiltroTipo(e.target.value)}>
           <option value="">Todos los tipos</option>
-          {tiposUnicos.map((t) => (
+          {tipos.map((t) => (
             <option key={t} value={t}>
-              {t}
+              {nombreTipo(t)}
             </option>
           ))}
         </select>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(280px, 100%), 1fr))', gap: '1rem' }}>
-        {ESTADOS.map((estado) => (
-          <div key={estado.key}>
-            <h3 style={{ margin: '0 0 0.5rem', color: theme.maroonDeep }}>
-              {estado.label} ({getAlertasPorEstado(estado.key).length})
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(300px, 100%), 1fr))', gap: '1rem' }}>
+        {columnas.map((col) => (
+          <section key={col.key} aria-label={col.titulo}>
+            <h3 style={{ margin: '0 0 0.5rem', color: col.key === 'vencidas' ? theme.danger : theme.maroonDeep }}>
+              {col.titulo} ({col.alertas.length})
             </h3>
-            <div style={kanbanColStyle}>
-              {getAlertasPorEstado(estado.key).length === 0 ? (
-                <p style={{ color: theme.muted, textAlign: 'center' }}>Sin alertas</p>
-              ) : (
-                getAlertasPorEstado(estado.key).map((a) => (
-                  <div key={a.key} style={cardStyle}>
-                    <div style={{ fontWeight: 700, marginBottom: '0.25rem' }}>{a.mensaje || a.codigo || a.tipo}</div>
-                    <div style={{ fontSize: '0.9rem', color: theme.muted, marginBottom: '0.5rem' }}>
-                      {a.fecha_prevista && <span>Fecha: {a.fecha_prevista}</span>}
-                      {a.jaula && <span> · Jaula: {a.jaula}</span>}
-                      {a.vencida && <span style={{ color: theme.danger }}> · Vencida</span>}
-                    </div>
-                    <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-                      {a.ruta && <Link to={a.ruta}>Ir</Link>}
-                      {estado.key === 'pendiente' && (
-                        <button type="button" style={s.btnGhost} onClick={() => marcarEnProceso(a)}>
-                          Marcar en proceso
-                        </button>
-                      )}
-                      {(estado.key === 'pendiente' || estado.key === 'en_proceso') && (
-                        <button type="button" style={s.btn} onClick={() => resolver(a)}>
-                          Resolver
-                        </button>
-                      )}
-                      {estado.key !== 'descartado' && (
-                        <button type="button" style={s.btnDanger} onClick={() => discard(a)}>
-                          Descartar
-                        </button>
-                      )}
-                    </div>
+            <div style={est.columna}>
+              {col.alertas.length === 0 && <p style={{ ...s.muted, textAlign: 'center' }}>{col.vacio}</p>}
+              {col.alertas.map((a) => (
+                <article key={a.key} style={est.tarjeta}>
+                  <span style={est.tipo}>{nombreTipo(a.tipo)}</span>
+                  <div style={{ fontWeight: 700, margin: '0.35rem 0 0.25rem' }}>{a.mensaje || a.codigo}</div>
+                  <div style={{ fontSize: '0.9rem', color: theme.muted }}>
+                    {a.fecha_prevista && <span>Fecha prevista: {fechaCorta(a.fecha_prevista)}</span>}
+                    {a.jaula && <span> · Jaula {a.jaula}</span>}
                   </div>
-                ))
-              )}
+                  {col.key === 'descartadas' ? (
+                    <div style={{ fontSize: '0.88rem', color: theme.muted, marginTop: '0.4rem' }}>
+                      Descartada{a.fecha_descarte ? ` el ${fechaCorta(a.fecha_descarte)}` : ''}
+                      {a.motivo_descarte ? `: ${a.motivo_descarte}` : ' sin motivo'}
+                    </div>
+                  ) : (
+                    <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginTop: '0.65rem' }}>
+                      {a.ruta && (
+                        <Link to={a.ruta} style={{ ...s.btnRow, ...s.btnRowOutline, textDecoration: 'none' }}>
+                          {TIPOS[a.tipo]?.accion || 'Abrir'} →
+                        </Link>
+                      )}
+                      <button type="button" style={{ ...s.btnRow, ...s.btnRowDanger }} onClick={() => descartar(a)}>
+                        Descartar
+                      </button>
+                    </div>
+                  )}
+                </article>
+              ))}
             </div>
-          </div>
+          </section>
         ))}
       </div>
     </div>
   );
+};
+
+const est: Record<string, React.CSSProperties> = {
+  columna: {
+    background: theme.creamSoft,
+    border: `1px solid ${theme.border}`,
+    borderRadius: theme.radius,
+    padding: '0.75rem',
+    minHeight: 200,
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '0.75rem',
+  },
+  tarjeta: {
+    background: theme.white,
+    border: `1px solid ${theme.border}`,
+    borderRadius: theme.radiusSm,
+    padding: '0.75rem',
+    boxShadow: theme.shadowSoft,
+  },
+  tipo: {
+    display: 'inline-block',
+    padding: '0.15rem 0.55rem',
+    borderRadius: 12,
+    background: theme.okBg,
+    color: theme.maroonDeep,
+    fontSize: '0.74rem',
+    fontWeight: 700,
+  },
 };
 
 export default Alertas;

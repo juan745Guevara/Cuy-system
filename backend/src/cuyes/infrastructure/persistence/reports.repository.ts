@@ -88,8 +88,8 @@ export class ReportsRepository extends ReportsRepositoryPort {
     }
   async getActivePopulation(farmId) {
       const { rows } = await this.db.query(
-        `SELECT COALESCE(r.nombre,'sin_raza') AS raza,
-                COALESCE(c.nombre,'sin_categoria') AS categoria,
+        `SELECT COALESCE(r.nombre,'Sin raza') AS raza,
+                COALESCE(c.nombre,'Sin categoría') AS categoria,
                 a.sexo, COUNT(*)::int AS n
          FROM animales a
          LEFT JOIN razas r ON r.id = a.id_raza
@@ -190,7 +190,7 @@ export class ReportsRepository extends ReportsRepositoryPort {
     }
   async getFarmPopulation(farmId) {
       const { rows } = await this.db.query(
-        `SELECT COALESCE(c.nombre,'sin_categoria') AS categoria, a.sexo, COUNT(*)::int AS n
+        `SELECT COALESCE(c.nombre,'Sin categoría') AS categoria, a.sexo, COUNT(*)::int AS n
          FROM animales a LEFT JOIN categorias c ON c.id = a.id_categoria
          WHERE a.id_granja = $1 AND a.estado = 'activo'
          GROUP BY c.nombre, a.sexo`,

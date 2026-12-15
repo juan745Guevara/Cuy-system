@@ -7,18 +7,18 @@ import ExcelJS from 'exceljs';
 
 const MONTH_NAMES = [
   '',
-  'JANUARY',
-  'FEBRUARY',
-  'MARCH',
-  'APRIL',
-  'MAY',
-  'JUNE',
-  'JULY',
-  'AUGUST',
-  'SEPTEMBER',
-  'OCTOBER',
-  'NOVEMBER',
-  'DECEMBER',
+  'ENERO',
+  'FEBRERO',
+  'MARZO',
+  'ABRIL',
+  'MAYO',
+  'JUNIO',
+  'JULIO',
+  'AGOSTO',
+  'SETIEMBRE',
+  'OCTUBRE',
+  'NOVIEMBRE',
+  'DICIEMBRE',
 ];
 
 /**
@@ -74,13 +74,13 @@ private async hojaMensual(wb, farmId, year, month) {
     const ventMap = Object.fromEntries(vent.map((r) => [r.categoria, r.n]));
 
     const ws = wb.addWorksheet(mesNombre);
-    headerUnidad(ws, 'MONTHLY MORTALITY AND SALES RECORD');
-    ws.getCell('A3').value = `MONTH ${mesNombre} ${year}`;
+    headerUnidad(ws, 'REGISTRO MENSUAL DE MORTALIDAD Y VENTAS');
+    ws.getCell('A3').value = `MES ${mesNombre} ${year}`;
     ws.getCell('A3').font = { bold: true };
 
-    ws.getCell('A5').value = 'CLASSIFICATION';
-    ws.getCell('B5').value = 'FEMALES';
-    ws.getCell('C5').value = 'MALES';
+    ws.getCell('A5').value = 'CLASIFICACIÓN';
+    ws.getCell('B5').value = 'HEMBRAS';
+    ws.getCell('C5').value = 'MACHOS';
     ws.getCell('D5').value = 'GAZAPOS';
     ws.getCell('E5').value = 'TOTAL';
     ['A', 'B', 'C', 'D', 'E'].forEach((c) => {
@@ -106,29 +106,29 @@ private async hojaMensual(wb, farmId, year, month) {
     }
 
     row += 2;
-    ws.getCell(row, 1).value = 'Monthly movement';
+    ws.getCell(row, 1).value = 'Movimiento del mes';
     ws.getCell(row, 1).font = { bold: true };
     row += 1;
-    ws.getCell(row, 1).value = 'Births (cavies)';
+    ws.getCell(row, 1).value = 'Nacimientos (cuyes)';
     ws.getCell(row, 2).value = nac;
     row += 1;
-    ws.getCell(row, 1).value = 'Pup mortality';
+    ws.getCell(row, 1).value = 'Mortalidad de gazapos';
     ws.getCell(row, 2).value = mortMap.gazapo || 0;
     row += 1;
-    ws.getCell(row, 1).value = 'Rearing mortality';
+    ws.getCell(row, 1).value = 'Mortalidad de recría';
     ws.getCell(row, 2).value = (mortMap.recria || 0) + (mortMap.reemplazo || 0);
     row += 1;
-    ws.getCell(row, 1).value = 'Breeder mortality';
+    ws.getCell(row, 1).value = 'Mortalidad de reproductores';
     ws.getCell(row, 2).value = (mortMap.reproductor || 0) + (mortMap.reproductora || 0);
     row += 1;
-    ws.getCell(row, 1).value = 'Rearing sales';
+    ws.getCell(row, 1).value = 'Venta de recría';
     ws.getCell(row, 2).value = (ventMap.recria || 0) + (ventMap.reemplazo || 0);
     row += 1;
-    ws.getCell(row, 1).value = 'Culling sales';
+    ws.getCell(row, 1).value = 'Venta de descarte';
     ws.getCell(row, 2).value = ventMap.descarte || 0;
 
     row += 2;
-    ws.getCell(row, 1).value = 'Population by category';
+    ws.getCell(row, 1).value = 'Población por categoría';
     ws.getCell(row, 1).font = { bold: true };
     row += 1;
     const cats = {};
@@ -137,9 +137,9 @@ private async hojaMensual(wb, farmId, year, month) {
       if (!cats[k]) cats[k] = { H: 0, M: 0 };
       cats[k][r.sexo] += r.n;
     }
-    ws.getCell(row, 1).value = 'Category';
-    ws.getCell(row, 2).value = 'Females';
-    ws.getCell(row, 3).value = 'Males';
+    ws.getCell(row, 1).value = 'Categoría';
+    ws.getCell(row, 2).value = 'Hembras';
+    ws.getCell(row, 3).value = 'Machos';
     row += 1;
     for (const [cat, v] of Object.entries(cats)) {
       ws.getCell(row, 1).value = cat;
@@ -167,47 +167,47 @@ private async hojaMensual(wb, farmId, year, month) {
       }
 
       const buffer = await buildWorkbookBuffer(async (wb) => {
-        const ws = wb.addWorksheet('Female record');
-        headerUnidad(ws, 'Individual cavy record');
+        const ws = wb.addWorksheet('Ficha hembra');
+        headerUnidad(ws, 'Ficha individual de la reproductora');
         let row = 4;
         for (const h of hembras) {
-          ws.getCell(row, 1).value = 'Breeder code:';
+          ws.getCell(row, 1).value = 'Código de la reproductora:';
           ws.getCell(row, 3).value = h.codigo;
-          ws.getCell(row, 5).value = h.jaula ? `Cage: ${h.jaula}` : '';
-          ws.getCell(row, 7).value = 'Breed';
+          ws.getCell(row, 5).value = h.jaula ? `Jaula: ${h.jaula}` : '';
+          ws.getCell(row, 7).value = 'Raza';
           ws.getCell(row, 9).value = h.raza || '';
-          ws.getCell(row, 15).value = 'Birth date:';
+          ws.getCell(row, 15).value = 'Fecha de nacimiento:';
           ws.getCell(row, 17).value = h.fecha_nacimiento
             ? new Date(h.fecha_nacimiento).toISOString().slice(0, 10)
             : '';
           row += 1;
-          ws.getCell(row, 1).value = 'Notes:';
+          ws.getCell(row, 1).value = 'Observaciones:';
           ws.getCell(row, 3).value = h.particularidades || '';
           row += 1;
           const headers = [
-            'Birth',
-            'Breeding male code',
-            'Breeding date',
-            'Birth date',
-            'Litter size at birth',
-            'Stillborn',
-            'Weight M1',
-            'Weight M2',
-            'Weight M3',
-            'Weight H1',
-            'Weight H2',
-            'Weight H3',
-            'Avg birth weight',
-            'Weaning date',
-            'Litter size at weaning',
-            'Deaths at weaning',
-            'Wean weight M1',
-            'Wean weight M2',
-            'Wean weight M3',
-            'Wean weight H1',
-            'Wean weight H2',
-            'Wean weight H3',
-            'Avg weaning weight',
+            'Parto',
+            'Código del macho',
+            'Fecha de empadre',
+            'Fecha de parto',
+            'Tamaño de camada al nacer',
+            'Nacidos muertos',
+            'Peso M1',
+            'Peso M2',
+            'Peso M3',
+            'Peso H1',
+            'Peso H2',
+            'Peso H3',
+            'Peso promedio al nacer',
+            'Fecha de destete',
+            'Tamaño de camada al destete',
+            'Muertos al destete',
+            'Peso destete M1',
+            'Peso destete M2',
+            'Peso destete M3',
+            'Peso destete H1',
+            'Peso destete H2',
+            'Peso destete H3',
+            'Peso promedio al destete',
           ];
           headers.forEach((t, i) => {
             ws.getCell(row, i + 1).value = t;
@@ -296,33 +296,33 @@ private async hojaMensual(wb, farmId, year, month) {
       }
 
       const buffer = await buildWorkbookBuffer(async (wb) => {
-        const ws = wb.addWorksheet('Male record');
-        headerUnidad(ws, 'Individual breeder record');
+        const ws = wb.addWorksheet('Ficha macho');
+        headerUnidad(ws, 'Ficha individual del reproductor');
         let row = 4;
         for (const m of machos) {
-          ws.getCell(row, 1).value = 'Breeder code:';
+          ws.getCell(row, 1).value = 'Código del reproductor:';
           ws.getCell(row, 3).value = m.codigo;
-          ws.getCell(row, 5).value = 'Breed';
+          ws.getCell(row, 5).value = 'Raza';
           ws.getCell(row, 6).value = m.raza || '';
-          ws.getCell(row, 8).value = 'Birth date:';
+          ws.getCell(row, 8).value = 'Fecha de nacimiento:';
           ws.getCell(row, 10).value = m.fecha_nacimiento
             ? new Date(m.fecha_nacimiento).toISOString().slice(0, 10)
             : '';
           row += 1;
-          ws.getCell(row, 1).value = 'Notes:';
+          ws.getCell(row, 1).value = 'Observaciones:';
           ws.getCell(row, 3).value = m.particularidades || '';
           row += 1;
           [
-            'Breeding',
-            'Breeding date',
-            'Female codes',
-            'Female count',
-            'Pregnant count',
-            'Litter size at birth',
-            'Births M',
-            'Births H',
-            'Weight before breeding',
-            'Weight after breeding',
+            'Empadre',
+            'Fecha de empadre',
+            'Códigos de las hembras',
+            'N.º de hembras',
+            'N.º de preñadas',
+            'Tamaño de camada al nacer',
+            'Nacidos M',
+            'Nacidos H',
+            'Peso antes del empadre',
+            'Peso después del empadre',
           ].forEach((t, i) => {
             ws.getCell(row, i + 1).value = t;
             ws.getCell(row, i + 1).font = { bold: true };
@@ -394,9 +394,9 @@ private async hojaMensual(wb, farmId, year, month) {
 
       const buffer = await buildWorkbookBuffer(async (wb) => {
         const ws = wb.addWorksheet('Animales');
-        headerUnidad(ws, `Animal list — ${month}/${year}`);
+        headerUnidad(ws, `Lista de animales — ${month}/${year}`);
         ws.addRow([]);
-        ws.addRow(['Code', 'Sex', 'Breed', 'Category', 'Area', 'Cage', 'Birth', 'Status']);
+        ws.addRow(['Código', 'Sexo', 'Raza', 'Categoría', 'Área', 'Jaula', 'Nacimiento', 'Estado']);
         for (const r of rows) {
           ws.addRow([
             r.codigo,
@@ -472,20 +472,20 @@ private async hojaMensual(wb, farmId, year, month) {
       }
 
       const buffer = await buildWorkbookBuffer(async (wb) => {
-        const ws = wb.addWorksheet('Consolidated');
-        headerUnidad(ws, 'CONSOLIDATED FARM REPORT');
-        ws.getCell('A3').value = `PERIOD ${mes && !Number.isNaN(mes) ? MONTH_NAMES[mes] + ' ' : 'YEAR '}${year}`;
+        const ws = wb.addWorksheet('Consolidado');
+        headerUnidad(ws, 'REPORTE CONSOLIDADO DE GRANJAS');
+        ws.getCell('A3').value = `PERIODO ${mes && !Number.isNaN(mes) ? MONTH_NAMES[mes] + ' ' : 'AÑO '}${year}`;
         ws.getCell('A3').font = { bold: true };
 
         const headers = [
-          'FARM',
-          'FEMALES',
-          'MALES',
-          'PUPS',
-          'TOTAL POPULATION',
-          'BIRTHS',
-          'MORTALITY',
-          'SALES',
+          'GRANJA',
+          'HEMBRAS',
+          'MACHOS',
+          'GAZAPOS',
+          'POBLACIÓN TOTAL',
+          'NACIMIENTOS',
+          'MORTALIDAD',
+          'VENTAS',
         ];
         let row = 5;
         headers.forEach((t, i) => {
