@@ -160,7 +160,7 @@ export class BreedingsController {
   @UseGuards(RolesGuard)
   @Roles('superadmin', 'admin', 'encargado', 'auxiliar')
   @ApiOperation({ summary: 'Registrar resultado de una hembra en el empadre' })
-  @ApiJsonBody({ resultado: 'string', fecha: 'date' }, ['resultado'])
+  @ApiJsonBody({ resultado: 'string', fecha: 'date' }, ['resultado', 'fecha'])
   async updateFemaleResult(
     @FarmId() farmId: number,
     @CurrentUser() user: AuthUser,

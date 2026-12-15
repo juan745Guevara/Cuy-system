@@ -64,9 +64,10 @@ export class BirthsRepository extends BirthsRepositoryPort {
 
       if (data.id_empadre) {
         await client.query(
-          `UPDATE empadre_hembras SET resultado = 'prenez'
+          `UPDATE empadre_hembras SET resultado = 'prenez',
+                  fecha_resultado = COALESCE(fecha_resultado, $3::date)
            WHERE id_empadre = $1 AND id_hembra = $2`,
-          [data.id_empadre, data.id_hembra],
+          [data.id_empadre, data.id_hembra, data.fecha_parto],
         );
       }
 

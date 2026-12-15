@@ -468,3 +468,6 @@ CREATE TABLE IF NOT EXISTS codigo_secuencias (
   ultimo INTEGER NOT NULL,
   PRIMARY KEY (id_granja, prefijo)
 );
+
+-- Fecha del resultado de cada hembra en el empadre: preñez, vacía, aborto o murió (issue #31).
+ALTER TABLE empadre_hembras ADD COLUMN IF NOT EXISTS fecha_resultado DATE;

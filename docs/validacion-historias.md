@@ -13,13 +13,13 @@ Fecha: 14/12/2026 · Documento fuente: [historias-de-usuario.md](historias-de-us
 
 ## Resultado general
 
-**61 de 65 historias cumplen sus criterios (`✅`)** · **4 son parciales (`⚠️`)** · **0 sin implementar (`❌`)**.
+**62 de 65 historias cumplen sus criterios (`✅`)** · **3 son parciales (`⚠️`)** · **0 sin implementar (`❌`)**.
 
 | Parte | Total | ✅ | ⚠️ | ❌ |
 |---|---|---|---|---|
 | Núcleo (NUC-01 a NUC-41) | 41 | 40 | 1 | 0 |
-| Módulo cuyes (CUY-01 a CUY-24) | 24 | 21 | 3 | 0 |
-| **Total** | **65** | **61** | **4** | **0** |
+| Módulo cuyes (CUY-01 a CUY-24) | 24 | 22 | 2 | 0 |
+| **Total** | **65** | **62** | **3** | **0** |
 
 El total coincide con la revisión anterior, pero no son las mismas historias. Ahora cumplen las alertas (NUC-33, CUY-18), la continuidad del resumen mensual (NUC-29 en el cálculo), la auditoría (NUC-41), los borradores (NUC-38), el ranking (CUY-19), los descartes agrupados (CUY-21) y los rangos de peso (CUY-16 en lo persistente). Esta revisión, en cambio, encontró fallas nuevas en las exportaciones, en los códigos duplicados y en algunas fechas.
 
@@ -140,7 +140,7 @@ El total coincide con la revisión anterior, pero no son las mismas historias. A
 | CUY-07 | ✅ | `POST /cuyes/breedings` | Macho activo; fecha no futura ni anterior al último parto; abre la alerta de parto. |
 | CUY-08 | ✅ | `POST /cuyes/births` | Desde #8 se puede registrar una camada toda muerta, y sus muertos pasan a mortalidad neonatal en la misma transacción. |
 | CUY-09 | ✅ | `POST /cuyes/weanings`, `GET /cuyes/weanings/births/:id/pups` | Desde #6 hay un solo destete por parto. Desde #7 cada cría se marca destetada (con su peso) o muerta. Desde #9 el traslado queda registrado y se revisa la capacidad. El plazo del aviso es #11. |
-| CUY-10 | ⚠️ | `PATCH /cuyes/breedings/:id/females/:fid` | «Murió» da de baja y registra la mortalidad. **Falta:** «el resultado se guarda con su fecha». `empadre_hembras` no tiene fecha de resultado; solo queda en la auditoría. → [#31](https://github.com/juan745Guevara/Cuy-system/issues/31). |
+| CUY-10 | ✅ | `PATCH /cuyes/breedings/:id/females/:fid` | El resultado (vacía, aborto, murió o preñez) se guarda con su fecha en `empadre_hembras.fecha_resultado`: obligatoria, válida, no futura y no anterior al empadre. «Murió» da de baja y registra la mortalidad con esa fecha, y la ficha de la reproductora la muestra (probado en `resultado-ciclo.integration.test.ts`, [#31](https://github.com/juan745Guevara/Cuy-system/issues/31)). |
 | CUY-11 | ✅ | `GET /cuyes/breedings/breeding-females/:id`; `Reproductoras.tsx` exporta su registro | |
 
 ### Épica C3 — Reproductores (CUY-12 a CUY-15)

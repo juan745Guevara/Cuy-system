@@ -179,20 +179,20 @@ export class BreedingsRepository extends BreedingsRepositoryPort {
     }
   async findBreedingFemale(farmId, empadreId, hembraId) {
       const { rows } = await this.db.query(
-        `SELECT eh.* FROM empadre_hembras eh
+        `SELECT eh.*, e.fecha_empadre FROM empadre_hembras eh
          JOIN empadres e ON e.id = eh.id_empadre
          WHERE e.id = $1 AND eh.id_hembra = $2 AND e.id_granja = $3`,
         [empadreId, hembraId, farmId]
       );
       return rows[0] || null;
     }
-  async updateBreedingFemaleResult(farmId, empadreId, hembraId, resultado) {
+  async updateBreedingFemaleResult(farmId, empadreId, hembraId, resultado, fecha) {
       const { rows } = await this.db.query(
-        `UPDATE empadre_hembras eh SET resultado = $1
+        `UPDATE empadre_hembras eh SET resultado = $1, fecha_resultado = $5::date
          FROM empadres e
          WHERE eh.id_empadre = e.id AND e.id = $2 AND eh.id_hembra = $3 AND e.id_granja = $4
          RETURNING eh.*`,
-        [resultado, empadreId, hembraId, farmId]
+        [resultado, empadreId, hembraId, farmId, fecha]
       );
       return rows[0] || null;
     }
@@ -227,7 +227,7 @@ export class BreedingsRepository extends BreedingsRepositoryPort {
     }
   async getFemaleBreedingCycles(hembraId, farmId) {
       const { rows } = await this.db.query(
-        `SELECT e.*, eh.resultado, m.codigo AS macho_codigo,
+        `SELECT e.*, eh.resultado, to_char(eh.fecha_resultado, 'YYYY-MM-DD') AS fecha_resultado, m.codigo AS macho_codigo,
                 (SELECT json_agg(json_build_object(
                    'id', p.id, 'fecha_parto', p.fecha_parto,
                    'vivos_m', p.vivos_m, 'vivos_h', p.vivos_h, 'muertos', p.muertos,
