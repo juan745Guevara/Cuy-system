@@ -4,6 +4,8 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import api from '@/lib/api';
 import { page as s } from '@/lib/ui';
 import { clearDraft, loadDraft, saveDraft } from '@/lib/draftForm';
+import { hoyLocal, fechaCorta } from '@/lib/fechas';
+import { mensajeDeError } from '@/lib/errores';
 
 const DRAFT_KEY = 'draft:empadres:wizard';
 
@@ -11,7 +13,7 @@ const emptyForm = () => ({
   id_macho: '',
   hembras: [] as number[],
   id_jaula: '',
-  fecha_empadre: new Date().toISOString().slice(0, 10),
+  fecha_empadre: hoyLocal(),
   cantidad_prenadas: '',
   peso_antes: '',
   peso_despues: '',
@@ -43,7 +45,7 @@ const Empadres = () => {
       setMachos(m.data.data || m.data);
       setJaulas(j.data);
     } catch (err: any) {
-      setError(err.response?.data?.error || 'Error al cargar datos');
+      setError(mensajeDeError(err, 'Error al cargar datos'));
     } finally {
       setLoading(false);
     }
@@ -72,7 +74,7 @@ const Empadres = () => {
   const validarPaso1 = () => {
     setError('');
     if (!form.fecha_empadre) return 'Debe indicar fecha de empadre';
-    const hoy = new Date().toISOString().slice(0, 10);
+    const hoy = hoyLocal();
     if (form.fecha_empadre > hoy) return 'La fecha de empadre no puede ser futura';
     if (form.hembras.length === 0) return 'Debe seleccionar al menos una hembra';
     return null;
@@ -109,7 +111,7 @@ const Empadres = () => {
       setStep(3);
       setOk('Empadre # registrado');
     } catch (err: any) {
-      setError(err.response?.data?.error || 'No se pudo registrar empadre');
+      setError(mensajeDeError(err, 'No se pudo registrar empadre'));
     } finally {
       setLoading(false);
     }
@@ -155,7 +157,7 @@ const Empadres = () => {
               style={s.input}
               type="date"
               required
-              max={new Date().toISOString().slice(0, 10)}
+              max={hoyLocal()}
               value={form.fecha_empadre}
               onChange={(e) => setForm({ ...form, fecha_empadre: e.target.value })}
             />
@@ -263,8 +265,8 @@ const Empadres = () => {
                   style={s.input}
                   type="date"
                   min={form.fecha_empadre}
-                  max={new Date().toISOString().slice(0, 10)}
-                  value={form.fecha_peso_despues || new Date().toISOString().slice(0, 10)}
+                  max={hoyLocal()}
+                  value={form.fecha_peso_despues || hoyLocal()}
                   onChange={(e) => setForm({ ...form, fecha_peso_despues: e.target.value })}
                 />
               </label>
@@ -322,7 +324,7 @@ const Empadres = () => {
           {form.peso_despues !== '' && (
             <div style={{ marginBottom: '0.75rem' }}>
               <strong>Peso después:</strong> {form.peso_despues} g (
-              {(form.fecha_peso_despues || new Date().toISOString().slice(0, 10)).split('-').reverse().join('/')})
+              {fechaCorta(form.fecha_peso_despues || hoyLocal())})
             </div>
           )}
           {form.notas && (

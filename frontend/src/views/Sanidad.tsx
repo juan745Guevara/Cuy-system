@@ -4,6 +4,8 @@ import React, { useCallback, useEffect, useState } from 'react';
 import api from '@/lib/api';
 import { page as s } from '@/lib/ui';
 import { clearDraft, loadDraft, saveDraft } from '@/lib/draftForm';
+import { hoyLocal } from '@/lib/fechas';
+import { mensajeDeError } from '@/lib/errores';
 
 const DRAFT_KEY = 'draft:sanidad';
 
@@ -12,7 +14,7 @@ const emptyForm = () => ({
   producto: '',
   dosis: '',
   via: '',
-  fecha_inicio: new Date().toISOString().slice(0, 10),
+  fecha_inicio: hoyLocal(),
   duracion_dias: 3,
   diagnostico: '',
   responsable: '',
@@ -49,7 +51,7 @@ const Sanidad = () => {
       setAreas(ar.data);
       setJaulas(j.data);
     } catch (err) {
-      setError(err.response?.data?.error || 'Error al cargar');
+      setError(mensajeDeError(err, 'Error al cargar'));
     }
   }, [filtroArea]);
 
@@ -78,7 +80,7 @@ const Sanidad = () => {
       setForm(emptyForm());
       load();
     } catch (err) {
-      setError(err.response?.data?.error || 'No se pudo registrar');
+      setError(mensajeDeError(err, 'No se pudo registrar'));
     }
   };
 
@@ -89,7 +91,7 @@ const Sanidad = () => {
       setOk('Tratamiento cerrado');
       load();
     } catch (err) {
-      setError(err.response?.data?.error || 'No se pudo cerrar');
+      setError(mensajeDeError(err, 'No se pudo cerrar'));
     }
   };
 

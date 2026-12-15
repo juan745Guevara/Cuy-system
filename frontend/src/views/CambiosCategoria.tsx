@@ -5,6 +5,7 @@ import { Link } from '@/lib/navigation';
 import api from '@/lib/api';
 import { page as s, theme } from '@/lib/ui';
 import { useAuth } from '../context/AuthContext';
+import { mensajeDeError } from '@/lib/errores';
 
 type Propuesta = {
   id_animal: number;
@@ -36,7 +37,7 @@ const CambiosCategoria = () => {
       setDatos(data);
       setElegidos(new Set());
     } catch (err) {
-      setError(err.response?.data?.error || 'No se pudieron cargar las propuestas');
+      setError(mensajeDeError(err, 'No se pudieron cargar las propuestas'));
     }
   }, []);
 
@@ -69,7 +70,7 @@ const CambiosCategoria = () => {
       );
       await load();
     } catch (err) {
-      setError(err.response?.data?.error || 'No se pudo confirmar el cambio');
+      setError(mensajeDeError(err, 'No se pudo confirmar el cambio'));
       await load();
     } finally {
       setGuardando(false);

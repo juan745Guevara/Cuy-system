@@ -12,6 +12,7 @@ import {
   fieldFull,
   fieldLabel,
 } from '@/components/FormModal';
+import { mensajeDeError } from '@/lib/errores';
 
 const formatModulo = (name?: string) => {
   if (!name) return '—';
@@ -74,7 +75,7 @@ const Usuarios = () => {
       setGranjas(results[1].data);
       if (esSuper && results[2]) setModulos(results[2].data);
     } catch (err) {
-      setError(err.response?.data?.error || 'No se pudo cargar usuarios');
+      setError(mensajeDeError(err, 'No se pudo cargar usuarios'));
     }
   }, [puedeAdmin, esSuper]);
 
@@ -190,7 +191,7 @@ const Usuarios = () => {
       cerrarCrear();
       load();
     } catch (err) {
-      setError(err.response?.data?.error || 'No se pudo crear el usuario');
+      setError(mensajeDeError(err, 'No se pudo crear el usuario'));
     }
   };
 
@@ -233,7 +234,7 @@ const Usuarios = () => {
         setOk('Contraseña actualizada');
         cerrarEditar();
       } catch (err) {
-        setError(err.response?.data?.error || 'No se pudo actualizar');
+        setError(mensajeDeError(err, 'No se pudo actualizar'));
       }
       return;
     }
@@ -274,7 +275,7 @@ const Usuarios = () => {
       cerrarEditar();
       load();
     } catch (err) {
-      setError(err.response?.data?.error || 'No se pudo actualizar');
+      setError(mensajeDeError(err, 'No se pudo actualizar'));
     }
   };
 
@@ -295,7 +296,7 @@ const Usuarios = () => {
       if (editId === u.id) cerrarEditar();
       load();
     } catch (err) {
-      setError(err.response?.data?.error || 'No se pudo eliminar la cuenta');
+      setError(mensajeDeError(err, 'No se pudo eliminar la cuenta'));
     }
   };
 

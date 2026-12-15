@@ -4,12 +4,14 @@ import React, { useCallback, useEffect, useState } from 'react';
 import api, { clearApiCache } from '@/lib/api';
 import { page as s, theme } from '@/lib/ui';
 import { clearDraft, loadDraft, promedioPesos, saveDraft } from '@/lib/draftForm';
+import { hoyLocal } from '@/lib/fechas';
+import { mensajeDeError } from '@/lib/errores';
 
 const DRAFT_KEY = 'draft:destetes:v2';
 
 const emptyForm = () => ({
   id_parto: '',
-  fecha_destete: new Date().toISOString().slice(0, 10),
+  fecha_destete: hoyLocal(),
   // Destino y peso de cada cría, por id: { [id]: { destino, peso } }
   crias: {},
   id_jaula_m: '',
@@ -66,7 +68,7 @@ const Destetes = () => {
       );
       setJaulas(j.data);
     } catch (err) {
-      setError(err.response?.data?.error || 'Error al cargar destetes');
+      setError(mensajeDeError(err, 'Error al cargar destetes'));
     }
   }, []);
 
@@ -83,7 +85,7 @@ const Destetes = () => {
       .get(`/cuyes/weanings/births/${idParto}/pups`)
       .then((r) => vigente && setCrias(r.data))
       .catch((err) => {
-        if (vigente) setError(err.response?.data?.error || 'No se pudieron cargar las crías');
+        if (vigente) setError(mensajeDeError(err, 'No se pudieron cargar las crías'));
       });
     return () => {
       vigente = false;

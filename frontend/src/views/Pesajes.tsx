@@ -4,12 +4,14 @@ import React, { useCallback, useEffect, useState } from 'react';
 import api from '@/lib/api';
 import { page as s } from '@/lib/ui';
 import { clearDraft, loadDraft, saveDraft } from '@/lib/draftForm';
+import { hoyLocal } from '@/lib/fechas';
+import { mensajeDeError } from '@/lib/errores';
 
 const DRAFT_KEY = 'draft:pesajes';
 
 const emptyForm = () => ({
   id_animal: '',
-  fecha: new Date().toISOString().slice(0, 10),
+  fecha: hoyLocal(),
   peso_gramos: '',
   id_jaula: '',
 });
@@ -40,7 +42,7 @@ const Pesajes = () => {
       setJaulas(j.data);
       setRangos(r.data);
     } catch (err) {
-      setError(err.response?.data?.error || 'Error al cargar');
+      setError(mensajeDeError(err, 'Error al cargar'));
     }
   }, []);
 
@@ -85,7 +87,7 @@ const Pesajes = () => {
       setLoteAnimales(data);
       setPesosLote({});
     } catch (err) {
-      setError(err.response?.data?.error || 'No se pudo list la jaula');
+      setError(mensajeDeError(err, 'No se pudo cargar la jaula'));
     }
   };
 
@@ -123,7 +125,7 @@ const Pesajes = () => {
       setHistorial(data);
       setPromedio([]);
     } catch (err) {
-      setError(err.response?.data?.error || 'No se pudo cargar evolución');
+      setError(mensajeDeError(err, 'No se pudo cargar evolución'));
     }
   };
 
@@ -136,7 +138,7 @@ const Pesajes = () => {
       setPromedio(data);
       setHistorial([]);
     } catch (err) {
-      setError(err.response?.data?.error || 'No se pudo cargar promedio');
+      setError(mensajeDeError(err, 'No se pudo cargar promedio'));
     }
   };
 

@@ -5,20 +5,9 @@ import api from '@/lib/api';
 import { page as s } from '@/lib/ui';
 import CodigoAsignado from '@/components/CodigoAsignado';
 import { promedioPesos } from '@/lib/draftForm';
-
-async function blobErrorMessage(err, fallback) {
-  const data = err.response?.data;
-  if (data instanceof Blob) {
-    try {
-      const text = await data.text();
-      const json = JSON.parse(text);
-      return json.error || json.message || fallback;
-    } catch {
-      return fallback;
-    }
-  }
-  return data?.error || data?.message || fallback;
-}
+import { hoyLocal, fechaCorta } from '@/lib/fechas';
+import { mensajeDeError } from '@/lib/errores';
+import { descargarArchivo } from '@/lib/descargas';
 
 /** Alta de hembras, resultado de ciclo y ficha individual */
 const Reproductoras = () => {
@@ -29,10 +18,6 @@ const Reproductoras = () => {
   const [error, setError] = useState('');
   const [ok, setOk] = useState('');
   // Fecha del resultado del ciclo (vacía, aborto, murió o preñez); por defecto, hoy.
-  const hoyLocal = () => {
-    const d = new Date();
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-  };
   const [fechaResultado, setFechaResultado] = useState(hoyLocal);
   const [altas, setAltas] = useState(0);
   const [form, setForm] = useState({
@@ -54,7 +39,7 @@ const Reproductoras = () => {
       const animals = a.data.data || a.data;
       setLista(animals);
     } catch (err) {
-      setError(err.response?.data?.error || 'Error al cargar');
+      setError(mensajeDeError(err, 'Error al cargar'));
     }
   }, []);
 
@@ -84,7 +69,7 @@ const Reproductoras = () => {
       }));
       loadBase();
     } catch (err) {
-      setError(err.response?.data?.error || 'No se pudo registrar');
+      setError(mensajeDeError(err, 'No se pudo registrar'));
     }
   };
 
@@ -94,7 +79,7 @@ const Reproductoras = () => {
       const { data } = await api.get(`/cuyes/breedings/breeding-females/${id}`);
       setFicha(data);
     } catch (err) {
-      setError(err.response?.data?.error || 'No se pudo cargar ficha');
+      setError(mensajeDeError(err, 'No se pudo cargar ficha'));
       setFicha(null);
     }
   };
@@ -114,11 +99,11 @@ const Reproductoras = () => {
         resultado,
         fecha: fechaResultado,
       });
-      setOk(`Resultado: ${resultado} el ${fechaResultado.split('-').reverse().join('/')}`);
+      setOk(`Resultado: ${resultado} el ${fechaCorta(fechaResultado)}`);
       verFicha(idHembra);
       if (resultado === 'murio') loadBase();
     } catch (err) {
-      setError(err.response?.data?.error || 'No se pudo actualizar resultado');
+      setError(mensajeDeError(err, 'No se pudo actualizar resultado'));
     }
   };
 
@@ -130,15 +115,9 @@ const Reproductoras = () => {
         : animal?.codigo
           ? { codigo: animal.codigo }
           : {};
-      const res = await api.get('/cuyes/reports/females', { responseType: 'blob', params });
-      const url = window.URL.createObjectURL(new Blob([res.data]));
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `hembra-${animal?.codigo || animal?.id || 'export'}.xlsx`;
-      a.click();
-      window.URL.revokeObjectURL(url);
+      await descargarArchivo('/cuyes/reports/females', `hembra-${animal?.codigo || animal?.id || 'export'}.xlsx`, params);
     } catch (err) {
-      setError(await blobErrorMessage(err, 'No se pudo exportar'));
+      setError(mensajeDeError(err, 'No se pudo exportar'));
     }
   };
 
@@ -269,7 +248,7 @@ const Reproductoras = () => {
               <p>
                 Empadre #{c.id} — {String(c.fecha_empadre).slice(0, 10)} — resultado:{' '}
                 <strong>{c.resultado || 'abierto'}</strong>
-                {c.fecha_resultado && <> el {String(c.fecha_resultado).slice(0, 10).split('-').reverse().join('/')}</>}
+                {c.fecha_resultado && <> el {fechaCorta(c.fecha_resultado)}</>}
               </p>
               {(c.partos || []).map((p) => (
                 <p key={p.id} style={{ margin: '0.25rem 0' }}>

@@ -5,12 +5,14 @@ import api, { clearApiCache } from '@/lib/api';
 import { page as s } from '@/lib/ui';
 import SelectorAnimales from '@/components/SelectorAnimales';
 import { clearDraft, loadDraft, saveDraft } from '@/lib/draftForm';
+import { hoyLocal } from '@/lib/fechas';
+import { mensajeDeError } from '@/lib/errores';
 
 const DRAFT_KEY = 'draft:mortalidad';
 
 const emptyForm = () => ({
   id_animales: [],
-  fecha: new Date().toISOString().slice(0, 10),
+  fecha: hoyLocal(),
   causa: '',
   id_jaula: '',
 });
@@ -39,7 +41,7 @@ const Mortalidad = () => {
       setForm((f) => ({ ...f, id_animales: f.id_animales.filter((id) => vigentes.has(id)) }));
       setJaulas(j.data);
     } catch (err) {
-      setError(err.response?.data?.error || 'Error al cargar');
+      setError(mensajeDeError(err, 'Error al cargar'));
     }
   }, []);
 

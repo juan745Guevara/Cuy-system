@@ -5,6 +5,7 @@ import { Link } from '@/lib/navigation';
 import api from '@/lib/api';
 import { page as s } from '@/lib/ui';
 import { useAuth } from '../context/AuthContext';
+import { mensajeDeError } from '@/lib/errores';
 
 /** Configuración de plazos del ciclo biológico (admin). */
 const AlertasPlazos = () => {
@@ -19,7 +20,7 @@ const AlertasPlazos = () => {
       const { data } = await api.get('/cuyes/alerts/config');
       setConfig(data);
     } catch (err) {
-      setError(err.response?.data?.error || 'Error al cargar plazos');
+      setError(mensajeDeError(err, 'Error al cargar plazos'));
     }
   }, []);
 
@@ -35,7 +36,7 @@ const AlertasPlazos = () => {
       setConfig(data);
       setOk('Plazos actualizados');
     } catch (err) {
-      setError(err.response?.data?.error || 'No se pudo guardar');
+      setError(mensajeDeError(err, 'No se pudo guardar'));
     }
   };
 

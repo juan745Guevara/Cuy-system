@@ -5,6 +5,7 @@ import { useNavigate } from '@/lib/navigation';
 import { useAuth } from '../context/AuthContext';
 import { theme } from '@/lib/ui';
 import { isSuperadmin, SUPERADMIN_HOME } from '@/lib/roles';
+import { mensajeDeError } from '@/lib/errores';
 
 const Login = () => {
   const [email, setEmail] = useState('');
@@ -27,7 +28,7 @@ const Login = () => {
       if (data.granjas?.length === 1) navigate('/');
       else navigate('/seleccionar-granja');
     } catch (err) {
-      setError(err.response?.data?.error || 'No se pudo iniciar sesión');
+      setError(mensajeDeError(err, 'No se pudo iniciar sesión'));
     } finally {
       setSubmitting(false);
     }

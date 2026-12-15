@@ -3,6 +3,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import api from '@/lib/api';
 import { page as s, theme } from '@/lib/ui';
+import { hoyLocal } from '@/lib/fechas';
+import { mensajeDeError } from '@/lib/errores';
 
 /** Mensaje en español según el campo que el backend rechazó. */
 const MENSAJES: Record<string, string> = {
@@ -16,7 +18,6 @@ const MENSAJES: Record<string, string> = {
   observaciones: 'Faltan animales: indique la posible causa en observaciones.',
 };
 
-const hoy = () => new Date().toISOString().slice(0, 10);
 const vacio = {
   id_jaula: '',
   machos_contados: '',
@@ -45,7 +46,7 @@ function textoDiferencia(d: number) {
 const ConteoInventario = () => {
   const [jaulas, setJaulas] = useState([]);
   const [conteos, setConteos] = useState([]);
-  const [fecha, setFecha] = useState(hoy());
+  const [fecha, setFecha] = useState(hoyLocal());
   const [form, setForm] = useState(vacio);
   const [registrado, setRegistrado] = useState<{ machos: number; hembras: number } | null>(null);
   const [error, setError] = useState('');
@@ -58,7 +59,7 @@ const ConteoInventario = () => {
       setJaulas(j.data || []);
       setConteos(c.data || []);
     } catch (err) {
-      setError(err.response?.data?.error || 'No se pudieron cargar las jaulas y los conteos');
+      setError(mensajeDeError(err, 'No se pudieron cargar las jaulas y los conteos'));
     }
   }, []);
 
@@ -145,7 +146,7 @@ const ConteoInventario = () => {
           <label>
             Fecha
             <br />
-            <input type="date" style={s.input} value={fecha} max={hoy()} onChange={(e) => setFecha(e.target.value)} required />
+            <input type="date" style={s.input} value={fecha} max={hoyLocal()} onChange={(e) => setFecha(e.target.value)} required />
           </label>
           <label>
             Jaula

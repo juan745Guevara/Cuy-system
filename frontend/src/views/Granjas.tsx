@@ -5,6 +5,7 @@ import api from '@/lib/api';
 import { page as s } from '@/lib/ui';
 import { useAuth } from '../context/AuthContext';
 import { ChoiceChips, FormModal, ModalSection, fieldFull, fieldLabel } from '@/components/FormModal';
+import { mensajeDeError } from '@/lib/errores';
 
 const emptyForm = () => ({
   nombre: '',
@@ -37,7 +38,7 @@ const Granjas = () => {
         setEspecies(e.data);
       }
     } catch (err) {
-      setError(err.response?.data?.error || 'No se pudieron cargar granjas');
+      setError(mensajeDeError(err, 'No se pudieron cargar granjas'));
     }
   }, [esSuper]);
 
@@ -69,7 +70,7 @@ const Granjas = () => {
       setCreateOpen(false);
       load();
     } catch (err) {
-      setError(err.response?.data?.error || 'No se pudo crear');
+      setError(mensajeDeError(err, 'No se pudo crear'));
     }
   };
 
@@ -94,7 +95,7 @@ const Granjas = () => {
       setEditing(null);
       load();
     } catch (err) {
-      setError(err.response?.data?.error || 'No se pudo guardar');
+      setError(mensajeDeError(err, 'No se pudo guardar'));
     }
   };
 
@@ -107,7 +108,7 @@ const Granjas = () => {
       setOk(`${g.nombre} eliminada`);
       load();
     } catch (err) {
-      setError(err.response?.data?.error || 'No se pudo eliminar');
+      setError(mensajeDeError(err, 'No se pudo eliminar'));
     }
   };
 

@@ -5,6 +5,7 @@ import api from '@/lib/api';
 import { page as s, theme } from '@/lib/ui';
 import { propositoLabel } from '@/lib/areas';
 import { FormModal, ModalSection, SelectField, fieldFull, fieldLabel } from '@/components/FormModal';
+import { mensajeDeError } from '@/lib/errores';
 
 const emptyForm = () => ({ codigo: '', capacidad: '', id_area: null as number | null });
 
@@ -24,7 +25,7 @@ const Jaulas = () => {
       setJaulas(j.data);
       setAreas(a.data);
     } catch (err) {
-      setError(err.response?.data?.error || 'No se pudieron cargar las jaulas');
+      setError(mensajeDeError(err, 'No se pudieron cargar las jaulas'));
     }
   }, []);
 
@@ -73,7 +74,7 @@ const Jaulas = () => {
       setModal(null);
       load();
     } catch (err) {
-      setError(err.response?.data?.error || 'No se pudo guardar');
+      setError(mensajeDeError(err, 'No se pudo guardar'));
     }
   };
 
@@ -86,7 +87,7 @@ const Jaulas = () => {
       setOk(`Jaula ${j.codigo} eliminada`);
       load();
     } catch (err) {
-      setError(err.response?.data?.error || 'No se pudo eliminar');
+      setError(mensajeDeError(err, 'No se pudo eliminar'));
     }
   };
 
@@ -96,7 +97,7 @@ const Jaulas = () => {
       const { data } = await api.get(`/recintos/${j.id}/animals`);
       setOcupantes({ jaula: j, data });
     } catch (err) {
-      setError(err.response?.data?.error || 'No se pudieron cargar los animales');
+      setError(mensajeDeError(err, 'No se pudieron cargar los animales'));
     }
   };
 

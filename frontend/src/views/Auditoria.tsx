@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import api from '@/lib/api';
 import { page as s } from '@/lib/ui';
+import { mensajeDeError } from '@/lib/errores';
 
 /** Ruta de la API para anular cada tipo de registro. */
 const RUTA_ANULAR = { mortalidad: 'mortality', venta: 'sale' };
@@ -22,7 +23,7 @@ const Auditoria = () => {
       });
       setRows(data);
     } catch (err) {
-      setError(err.response?.data?.error || 'No se pudo cargar auditoría');
+      setError(mensajeDeError(err, 'No se pudo cargar auditoría'));
     }
   }, [entidad]);
 
@@ -43,7 +44,7 @@ const Auditoria = () => {
       setAnular({ ...anular, id: '', motivo: '' });
       load();
     } catch (err) {
-      setError(err.response?.data?.error || 'No se pudo anular');
+      setError(mensajeDeError(err, 'No se pudo anular'));
     }
   };
 
