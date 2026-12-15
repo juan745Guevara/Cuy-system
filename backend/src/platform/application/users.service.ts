@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import * as bcrypt from 'bcryptjs';
-import { ok, fail, fromError } from '../../shared/kernel/service-result.kernel';
+import { ok, fail, fromError, esClaveDuplicada } from '../../shared/kernel/service-result.kernel';
 import { UsersRepositoryPort } from '../domain/ports/users.repository.port';
 import { SharedDepsService } from '../../shared/deps/shared-deps.service';
 import { AuthUser } from '../../shared/auth/auth-user.types';
@@ -189,7 +189,7 @@ export class UsersService {
       });
       return ok(created, 201);
     } catch (err: any) {
-      if (err.code === '23505') {
+      if (esClaveDuplicada(err)) {
         return fail('Ya existe una cuenta con ese email', 409);
       }
       return fromError(err);

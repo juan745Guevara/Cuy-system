@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { ok, fail, fromError } from '../../shared/kernel/service-result.kernel';
+import { ok, fail, fromError, esClaveDuplicada } from '../../shared/kernel/service-result.kernel';
 import { AreasRepositoryPort } from '../domain/ports/areas.repository.port';
 import { SharedDepsService } from '../../shared/deps/shared-deps.service';
 
@@ -78,8 +78,8 @@ export class AreasService {
       });
       return ok(area, 201);
     } catch (err: any) {
-      if (err.code === '23505') {
-        return fail('An area with that name already exists in the farm', 409);
+      if (esClaveDuplicada(err)) {
+        return fail('Ya existe un área con ese nombre en la granja', 409);
       }
       return fromError(err);
     }
@@ -147,8 +147,8 @@ export class AreasService {
       });
       return ok(area);
     } catch (err: any) {
-      if (err.code === '23505') {
-        return fail('An area with that name already exists in the farm', 409);
+      if (esClaveDuplicada(err)) {
+        return fail('Ya existe un área con ese nombre en la granja', 409);
       }
       return fromError(err);
     }

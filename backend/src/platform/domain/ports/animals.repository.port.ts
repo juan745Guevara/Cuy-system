@@ -19,6 +19,7 @@ export abstract class AnimalsRepositoryPort {
   abstract findByNormalizedCodeRaw(...args: any[]): Promise<any> | any;
   abstract findById(...args: any[]): Promise<any> | any;
   abstract findActiveCage(...args: any[]): Promise<any> | any;
+  abstract nextCode(...args: any[]): Promise<any> | any;
   abstract getHistory(...args: any[]): Promise<any> | any;
   abstract getTreatments(...args: any[]): Promise<any> | any;
   abstract insertNew(params: InsertNewAnimalParams): Promise<any> | any;

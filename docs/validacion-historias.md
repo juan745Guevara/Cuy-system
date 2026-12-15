@@ -13,13 +13,13 @@ Fecha: 14/12/2026 · Documento fuente: [historias-de-usuario.md](historias-de-us
 
 ## Resultado general
 
-**54 de 65 historias cumplen sus criterios (`✅`)** · **11 son parciales (`⚠️`)** · **0 sin implementar (`❌`)**.
+**55 de 65 historias cumplen sus criterios (`✅`)** · **10 son parciales (`⚠️`)** · **0 sin implementar (`❌`)**.
 
 | Parte | Total | ✅ | ⚠️ | ❌ |
 |---|---|---|---|---|
-| Núcleo (NUC-01 a NUC-41) | 41 | 36 | 5 | 0 |
+| Núcleo (NUC-01 a NUC-41) | 41 | 37 | 4 | 0 |
 | Módulo cuyes (CUY-01 a CUY-24) | 24 | 18 | 6 | 0 |
-| **Total** | **65** | **54** | **11** | **0** |
+| **Total** | **65** | **55** | **10** | **0** |
 
 El total coincide con la revisión anterior, pero no son las mismas historias. Ahora cumplen las alertas (NUC-33, CUY-18), la continuidad del resumen mensual (NUC-29 en el cálculo), la auditoría (NUC-41), los borradores (NUC-38), el ranking (CUY-19), los descartes agrupados (CUY-21) y los rangos de peso (CUY-16 en lo persistente). Esta revisión, en cambio, encontró fallas nuevas en las exportaciones, en los códigos duplicados y en algunas fechas.
 
@@ -44,7 +44,7 @@ El total coincide con la revisión anterior, pero no son las mismas historias. A
 
 | Hist | Estado | Sustento | Notas |
 |---|---|---|---|
-| NUC-09 | ✅ | `POST /animals` | Código y sexo obligatorios; raza de catálogo; jaula obligatoria. |
+| NUC-09 | ✅ | `POST /animals` | Sexo y jaula obligatorios; raza de catálogo. Desde [#37](https://github.com/juan745Guevara/Cuy-system/issues/37) el código se asigna solo (UM machos, UH hembras, también las crías) y el formulario muestra el que tocará. |
 | NUC-10 | ✅ | `PATCH /animals/:id` (`PastDate` para la fecha de baja) | Las particularidades se agregan sin sobrescribir. |
 | NUC-11 | ✅ | `GET /animals/search/:codigo` | Normaliza el código; línea de tiempo con todos los eventos. |
 | NUC-12 | ✅ | `GET /animals` con filtros combinados y orden; `Animales.tsx` | La exportación de la lista es NUC-37. |
@@ -115,7 +115,7 @@ El total coincide con la revisión anterior, pero no son las mismas historias. A
 |---|---|---|---|
 | NUC-38 | ✅ | `draftForm.ts` en Animales, Partos, Destetes, Empadres, Mortalidad, Movimientos, Pesajes, Sanidad y Ventas | |
 | NUC-39 | ⚠️ | `isValidDateStr` y `esFechaFutura` en venta, mortalidad, parto, destete, empadre y sanidad (probado en `reglas.unit.test.ts`) | **Falta:** «rechaza fechas imposibles» en traslados, transferencias y pesajes. Ahí solo se compara el texto con hoy, así que `2025-02-29` llega a la base y responde error 500. → [#26](https://github.com/juan745Guevara/Cuy-system/issues/26). |
-| NUC-40 | ⚠️ | `normalizeCodigo` + `UNIQUE(id_granja, codigo_norm)`; `animals.service.ts` muestra el animal y pide confirmar la reutilización | **Falta:** «al repetir un código, lo impide y muestra el animal», en reproductoras, reproductores, razas, categorías, áreas y jaulas. Esos servicios esperan el error `23505`, pero el puente SQL de Prisma lo entrega como `P2010` (con `23505` dentro de `meta`): el duplicado responde 500. Comprobado contra PostgreSQL. → [#25](https://github.com/juan745Guevara/Cuy-system/issues/25). |
+| NUC-40 | ✅ | `normalizeCodigo` + `UNIQUE(id_granja, codigo_norm)`; `esClaveDuplicada` en `service-result.kernel.ts` | Un código, nombre o email repetido responde 409 con un mensaje claro en animales, reproductoras, reproductores, razas, categorías, áreas, jaulas, granjas y usuarios; reproductoras y reproductores indican qué animal ya tiene el código ([#25](https://github.com/juan745Guevara/Cuy-system/issues/25)). La asignación automática del código se propone en #37. |
 | NUC-41 | ✅ | `audit.write` con `antes`/`despues` en 18 servicios; `GET /audit?entidad&id_entidad`; anulación de ventas y mortalidades (#5) | Lo anulado queda marcado y deja de contar en todos los resúmenes. |
 
 ---
@@ -136,7 +136,7 @@ El total coincide con la revisión anterior, pero no son las mismas historias. A
 
 | Hist | Estado | Sustento | Notas |
 |---|---|---|---|
-| CUY-06 | ⚠️ | `POST /cuyes/breedings/breeding-females` | **Falta:** «al guardar, la hembra queda en categoría reproductora». El backend guarda la categoría que envía la pantalla, sin forzarla (la reproductora se asigna recién con el primer parto). Un código repetido responde 500 (NUC-40). → [#25](https://github.com/juan745Guevara/Cuy-system/issues/25) y [#30](https://github.com/juan745Guevara/Cuy-system/issues/30). |
+| CUY-06 | ⚠️ | `POST /cuyes/breedings/breeding-females` | **Falta:** «al guardar, la hembra queda en categoría reproductora». El backend guarda la categoría que envía la pantalla, sin forzarla (la reproductora se asigna recién con el primer parto). El código repetido responde 409 desde [#25](https://github.com/juan745Guevara/Cuy-system/issues/25). → [#30](https://github.com/juan745Guevara/Cuy-system/issues/30). |
 | CUY-07 | ✅ | `POST /cuyes/breedings` | Macho activo; fecha no futura ni anterior al último parto; abre la alerta de parto. |
 | CUY-08 | ✅ | `POST /cuyes/births` | Desde #8 se puede registrar una camada toda muerta, y sus muertos pasan a mortalidad neonatal en la misma transacción. |
 | CUY-09 | ✅ | `POST /cuyes/weanings`, `GET /cuyes/weanings/births/:id/pups` | Desde #6 hay un solo destete por parto. Desde #7 cada cría se marca destetada (con su peso) o muerta. Desde #9 el traslado queda registrado y se revisa la capacidad. El plazo del aviso es #11. |
@@ -147,7 +147,7 @@ El total coincide con la revisión anterior, pero no son las mismas historias. A
 
 | Hist | Estado | Sustento | Notas |
 |---|---|---|---|
-| CUY-12 | ⚠️ | `POST /cuyes/breedings/breeding-males` | **Falta:** «al guardar, queda en categoría reproductor». Se fuerza recién al asignarlo a un empadre. Un código repetido responde 500 (NUC-40). → [#25](https://github.com/juan745Guevara/Cuy-system/issues/25) y [#30](https://github.com/juan745Guevara/Cuy-system/issues/30). |
+| CUY-12 | ⚠️ | `POST /cuyes/breedings/breeding-males` | **Falta:** «al guardar, queda en categoría reproductor». Se fuerza recién al asignarlo a un empadre. El código repetido responde 409 desde [#25](https://github.com/juan745Guevara/Cuy-system/issues/25). → [#30](https://github.com/juan745Guevara/Cuy-system/issues/30). |
 | CUY-13 | ✅ | `POST /cuyes/breedings` | Preñadas ≤ hembras; se refleja en el macho y en cada hembra. |
 | CUY-14 | ✅ | `GET /cuyes/breedings/breeding-males/:id` | % de preñez y camada promedio desde los partos. |
 | CUY-15 | ✅ | `GET /cuyes/breedings/cage/:id/females`, `POST /cuyes/breedings/:id/close` | Devuelve el macho en un paso y deja el traslado. |

@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { ok, fail, fromError } from '../../shared/kernel/service-result.kernel';
+import { ok, fail, fromError, esClaveDuplicada } from '../../shared/kernel/service-result.kernel';
 import { CatalogsRepositoryPort } from '../domain/ports/catalogs.repository.port';
 import { CuyesDepsService } from './cuyes-deps.service';
 
@@ -48,7 +48,7 @@ export class CatalogsService {
       });
       return ok(raza, 201);
     } catch (err: any) {
-      if (err.code === '23505') return fail('Breed already exists', 409);
+      if (esClaveDuplicada(err)) return fail('Ya existe una raza con ese nombre', 409);
       return fromError(err);
     }
   }
@@ -87,7 +87,7 @@ export class CatalogsService {
       });
       return ok(categoria, 201);
     } catch (err: any) {
-      if (err.code === '23505') return fail('Category already exists', 409);
+      if (esClaveDuplicada(err)) return fail('Ya existe una categoría con ese nombre', 409);
       return fromError(err);
     }
   }

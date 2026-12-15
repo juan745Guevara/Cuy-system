@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { ok, fail, fromError } from '../../shared/kernel/service-result.kernel';
+import { ok, fail, fromError, esClaveDuplicada } from '../../shared/kernel/service-result.kernel';
 import { BreedingsRepositoryPort } from '../domain/ports/breedings.repository.port';
 import { CuyesDepsService } from './cuyes-deps.service';
 import {
@@ -35,17 +35,23 @@ export class BreedingsService {
     return { animal };
   }
 
+    /** Código repetido: indica qué animal ya lo tiene, como el registro general de animales. */
+    private async codigoDuplicado(farmId, codigoNorm) {
+      const ex = await this.repository.findByCode(farmId, codigoNorm);
+      const quien = ex ? ` por ${ex.sexo === 'H' ? 'una hembra' : 'un macho'} (${ex.estado})` : '';
+      return fail(`El código ${ex?.codigo || codigoNorm} ya está usado en la granja${quien}`, 409, { animal: ex });
+    }
     async createBreedingFemale({ farmId, userId, body }) {
       const { codigo, id_raza, id_categoria, id_jaula, fecha_nacimiento, particularidad } = body || {};
-      if (!codigo) return fail('code is required');
       if (!id_jaula) return fail('cage is required', 400, { campo: 'id_jaula' });
       const errFecha = fechaNacimientoInvalida(fecha_nacimiento);
       if (errFecha) return errFecha;
-      const codigoNorm = normalizeCodigo(codigo);
+      // Sin código escrito, el repositorio asigna el siguiente UM/UH.
+      const codigoNorm = codigo ? normalizeCodigo(codigo) : null;
       try {
         const animal = await this.repository.insertBreedingMale({
           farmId,
-          codigo: String(codigo).trim(),
+          codigo: codigo ? String(codigo).trim() : null,
           codigoNorm,
           sexo: 'H',
           id_raza,
@@ -59,20 +65,20 @@ export class BreedingsService {
         }
         return ok(animal, 201);
       } catch (err: any) {
-        if (err.code === '23505') return fail('Duplicate code', 409);
+        if (esClaveDuplicada(err)) return this.codigoDuplicado(farmId, codigoNorm);
         return fromError(err);
       }
     }
     async createBreedingMale({ farmId, userId, body }) {
       const { codigo, id_raza, id_categoria, id_jaula, fecha_nacimiento, particularidad } = body || {};
-      if (!codigo) return fail('code is required');
       const errFecha = fechaNacimientoInvalida(fecha_nacimiento);
       if (errFecha) return errFecha;
-      const codigoNorm = normalizeCodigo(codigo);
+      // Sin código escrito, el repositorio asigna el siguiente UM/UH.
+      const codigoNorm = codigo ? normalizeCodigo(codigo) : null;
       try {
         const animal = await this.repository.insertBreedingMale({
           farmId,
-          codigo: String(codigo).trim(),
+          codigo: codigo ? String(codigo).trim() : null,
           codigoNorm,
           sexo: 'M',
           id_raza,
@@ -86,7 +92,7 @@ export class BreedingsService {
         }
         return ok(animal, 201);
       } catch (err: any) {
-        if (err.code === '23505') return fail('Duplicate code', 409);
+        if (esClaveDuplicada(err)) return this.codigoDuplicado(farmId, codigoNorm);
         return fromError(err);
       }
     }

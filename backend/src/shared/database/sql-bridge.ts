@@ -15,10 +15,31 @@ function toRows(result: unknown): { rows: SqlRow[] } {
   return { rows: Array.isArray(result) ? result : [] };
 }
 
+/**
+ * Prisma informa los errores de SQL crudo como P2010 y deja el código de PostgreSQL en
+ * `meta.code`. Como este puente se comporta como un cliente `pg`, el error expone ese código
+ * en `code` (por ejemplo, 23505 para una clave duplicada), igual que lo haría `pg`.
+ */
+export function comoErrorPg(err: any) {
+  if (err?.code === 'P2010' && typeof err.meta?.code === 'string') {
+    err.prismaCode = err.code;
+    err.code = err.meta.code;
+  }
+  return err;
+}
+
+async function ejecutar(client: QueryClient, sql: string, params: unknown[]) {
+  try {
+    return toRows(await client.$queryRawUnsafe(sql, ...params));
+  } catch (err) {
+    throw comoErrorPg(err);
+  }
+}
+
 function createQueryFn(client: QueryClient) {
   return async (sql: string, params: unknown[] = []) => {
     if (isControlStatement(sql)) return { rows: [] };
-    return toRows(await client.$queryRawUnsafe(sql, ...params));
+    return ejecutar(client, sql, params);
   };
 }
 
@@ -65,7 +86,7 @@ export function createSqlBridge(prisma: PrismaClient): SqlBridge {
                 await done.catch(() => undefined);
                 return { rows: [] };
               }
-              return toRows(await tx.$queryRawUnsafe(sql, ...params));
+              return ejecutar(tx, sql, params);
             },
             release() {
               finish('COMMIT');

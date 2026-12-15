@@ -32,6 +32,12 @@ export class AnimalsController {
     return unwrapServiceResult(await this.service.list({ farmId, query }));
   }
 
+  @Get('next-code')
+  @ApiOperation({ summary: 'Código que recibirá el próximo animal (UM machos, UH hembras)' })
+  async nextCode(@FarmId() farmId: number, @Query('sexo') sexo: string) {
+    return unwrapServiceResult(await this.service.nextCode({ farmId, sexo }));
+  }
+
   @Get('search/:codigo')
   @ApiOperation({ summary: 'Buscar animal por código' })
   async findByCode(@FarmId() farmId: number, @Param('codigo') codigo: string) {

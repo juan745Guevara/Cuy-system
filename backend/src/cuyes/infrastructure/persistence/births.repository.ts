@@ -1,6 +1,7 @@
 import { BirthsRepositoryPort } from '../../domain/ports/births.repository.port';
 import { Injectable } from '@nestjs/common';
 import { CuyesDepsService } from '../../application/cuyes-deps.service';
+import { siguienteCodigo } from '../../../shared/database/codigo-animal';
 
 @Injectable()
 export class BirthsRepository extends BirthsRepositoryPort {
@@ -103,7 +104,8 @@ export class BirthsRepository extends BirthsRepositoryPort {
       const vh = Number(data.vh) || 0;
       const crias: unknown[] = [];
       for (let i = 1; i <= vm; i += 1) {
-        const codigo = `${madre.codigo}-P${parto.id}-M${i}`;
+        // Cada cría recibe su código UM/UH en la transacción del parto (issue #37).
+        const codigo = await siguienteCodigo(client, farmId, 'M');
         const ins = await client.query(
           `INSERT INTO animales
             (id_granja, codigo, codigo_norm, sexo, id_raza, id_categoria, id_jaula,
@@ -133,7 +135,7 @@ export class BirthsRepository extends BirthsRepositoryPort {
         }
       }
       for (let i = 1; i <= vh; i += 1) {
-        const codigo = `${madre.codigo}-P${parto.id}-H${i}`;
+        const codigo = await siguienteCodigo(client, farmId, 'H');
         const ins = await client.query(
           `INSERT INTO animales
             (id_granja, codigo, codigo_norm, sexo, id_raza, id_categoria, id_jaula,

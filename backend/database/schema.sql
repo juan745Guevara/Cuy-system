@@ -460,3 +460,11 @@ BEGIN
     RAISE WARNING 'Partos con más de un destete: %. Corríjalos y vuelva a ejecutar db:migrate.', repetidos;
   END IF;
 END $$;
+
+-- Último número de código asignado por granja y prefijo (UM machos, UH hembras; issue #37).
+CREATE TABLE IF NOT EXISTS codigo_secuencias (
+  id_granja INTEGER NOT NULL REFERENCES granjas(id) ON DELETE CASCADE,
+  prefijo VARCHAR(10) NOT NULL,
+  ultimo INTEGER NOT NULL,
+  PRIMARY KEY (id_granja, prefijo)
+);

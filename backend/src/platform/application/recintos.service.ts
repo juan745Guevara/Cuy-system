@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { ok, fail, fromError } from '../../shared/kernel/service-result.kernel';
+import { ok, fail, fromError, esClaveDuplicada } from '../../shared/kernel/service-result.kernel';
 import { RecintosRepositoryPort } from '../domain/ports/recintos.repository.port';
 import { SharedDepsService } from '../../shared/deps/shared-deps.service';
 import { normalizeCodigo } from '../../shared/utils/helpers';
@@ -97,7 +97,7 @@ export class RecintosService {
     const codigoNorm = normalizeCodigo(codigo);
     const dup = await this.repository.findDuplicateCode(farmId, codigoNorm);
     if (dup) {
-      return fail('A cage with that name already exists in the farm', 409);
+      return fail('Ya existe una jaula con ese código en la granja', 409);
     }
 
     try {
@@ -118,8 +118,8 @@ export class RecintosService {
       });
       return ok(recinto, 201);
     } catch (err: any) {
-      if (err.code === '23505') {
-        return fail('A cage with that code already exists in the farm', 409);
+      if (esClaveDuplicada(err)) {
+        return fail('Ya existe una jaula con ese código en la granja', 409);
       }
       return fromError(err);
     }
@@ -147,7 +147,7 @@ export class RecintosService {
     if (codigo) {
       const codigoNorm = normalizeCodigo(codigo);
       const dup = await this.repository.findDuplicateCode(farmId, codigoNorm, id);
-      if (dup) return fail('Duplicate cage name in the farm', 409);
+      if (dup) return fail('Ya existe una jaula con ese código en la granja', 409);
     }
 
     const updated = await this.repository.update({
