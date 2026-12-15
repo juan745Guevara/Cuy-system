@@ -1,0 +1,113 @@
+import test, { after, before, beforeEach } from 'node:test';
+import assert from 'node:assert/strict';
+import type { Pool } from 'pg';
+import { abrirBase, opts, url } from './support/db';
+import { BreedingsService } from '../src/cuyes/application/breedings.service';
+import { BreedingsRepository } from '../src/cuyes/infrastructure/persistence/breedings.repository';
+import { WeighingsService } from '../src/platform/application/weighings.service';
+import { WeighingsRepository } from '../src/platform/infrastructure/persistence/weighings.repository';
+
+let pool: Pool;
+let svc: BreedingsService;
+let pesajes: WeighingsService;
+let cerrar: () => Promise<void>;
+let macho: number;
+let hembra: number;
+
+const empadrar = (extra: Record<string, unknown>) =>
+  svc.createBreeding({
+    farmId: 1,
+    userId: 1,
+    body: { id_macho: macho, hembras: [hembra], id_jaula: 1, fecha_empadre: '2026-03-01', ...extra },
+  }) as any;
+
+/** Historial de pesos del macho, como lo lee el gráfico de pesajes. */
+const pesosMacho = async () =>
+  (await pool.query(
+    `SELECT to_char(fecha, 'YYYY-MM-DD') AS fecha, peso_gramos::float AS peso
+       FROM pesajes WHERE id_animal = $1 ORDER BY fecha, id`,
+    [macho],
+  )).rows;
+
+before(async () => {
+  if (!url) return;
+  let deps: any;
+  let shared: any;
+  ({ pool, deps, shared, cerrar } = await abrirBase());
+  svc = new BreedingsService(new BreedingsRepository(deps), deps);
+  pesajes = new WeighingsService(new WeighingsRepository(shared), shared);
+});
+
+after(async () => {
+  await cerrar?.();
+});
+
+beforeEach(async () => {
+  if (!url) return;
+  await pool.query('TRUNCATE usuarios, especies, granjas RESTART IDENTITY CASCADE');
+  await pool.query(`
+    INSERT INTO usuarios (nombre,email,password_hash,rol) VALUES ('t','t@test','x','admin');
+    INSERT INTO especies (nombre) VALUES ('cuyes');
+    INSERT INTO granjas (nombre,id_especie) VALUES ('G',1);
+    INSERT INTO categorias (id_especie,nombre) VALUES (1,'reproductora'),(1,'reproductor');
+    INSERT INTO areas (id_granja,nombre,proposito) VALUES (1,'A','gestacion_maternidad');
+    INSERT INTO recintos (id_granja,id_area,codigo,capacidad_maxima) VALUES (1,1,'E-01',50),(1,1,'RM-01',50);`);
+  const m: any = await svc.createBreedingMale({ farmId: 1, userId: 1, body: { id_jaula: 2, fecha_nacimiento: '2025-05-01' } });
+  const h: any = await svc.createBreedingFemale({ farmId: 1, userId: 1, body: { id_jaula: 1, fecha_nacimiento: '2025-06-01' } });
+  macho = m.data.id;
+  hembra = h.data.id;
+});
+
+test('registrar el empadre pasa los pesos del macho a su historial con su fecha', opts, async () => {
+  const r = await empadrar({ peso_antes: 1250, peso_despues: 1180, fecha_peso_despues: '2026-03-20' });
+  assert.equal(r.ok, true, r.error);
+  assert.deepEqual(await pesosMacho(), [
+    { fecha: '2026-03-01', peso: 1250 },
+    { fecha: '2026-03-20', peso: 1180 },
+  ]);
+});
+
+test('sin pesos no se crea ningún pesaje', opts, async () => {
+  assert.equal((await empadrar({})).ok, true);
+  assert.deepEqual(await pesosMacho(), []);
+});
+
+test('un peso imposible o una fecha fuera del empadre responde 400 y no guarda nada', opts, async () => {
+  const casos = [
+    [{ peso_antes: 5000 }, 'peso_antes'],
+    [{ peso_despues: -3 }, 'peso_despues'],
+    [{ peso_despues: 1180, fecha_peso_despues: '2026-02-28' }, 'fecha_peso_despues'],
+    [{ peso_despues: 1180, fecha_peso_despues: '2026-02-30' }, 'fecha_peso_despues'],
+  ] as const;
+  for (const [extra, campo] of casos) {
+    const r = await empadrar(extra);
+    assert.deepEqual([r.status, r.campo], [400, campo], JSON.stringify(extra));
+  }
+  assert.equal((await pool.query('SELECT COUNT(*)::int AS n FROM empadres')).rows[0].n, 0);
+  assert.deepEqual(await pesosMacho(), []);
+});
+
+test('cerrar el empadre con peso lo pasa al historial con la fecha del cierre', opts, async () => {
+  const e = await empadrar({ peso_antes: 1250 });
+  // Como en la API: el id del empadre llega de la URL como texto.
+  const r: any = await svc.closeBreeding({
+    farmId: 1,
+    userId: 1,
+    empadreId: String(e.data.id),
+    body: { id_jaula_retorno: 2, peso_despues: 1190, fecha: '2026-04-02' },
+  });
+  assert.equal(r.ok, true, r.error);
+  assert.deepEqual(await pesosMacho(), [
+    { fecha: '2026-03-01', peso: 1250 },
+    { fecha: '2026-04-02', peso: 1190 },
+  ]);
+  const { rows } = await pool.query('SELECT peso_despues::float AS peso FROM empadres WHERE id = $1', [e.data.id]);
+  assert.equal(rows[0].peso, 1190);
+});
+
+test('el gráfico de pesos del macho incluye los del empadre (id de la URL como texto)', opts, async () => {
+  await empadrar({ peso_antes: 1250, peso_despues: 1180, fecha_peso_despues: '2026-03-20' });
+  const r: any = await pesajes.animalTrend({ farmId: 1, animalId: String(macho) });
+  assert.equal(r.ok, true, r.error);
+  assert.deepEqual(r.data.map((p: any) => [Number(p.peso_gramos), p.ganancia_gramos]), [[1250, null], [1180, -70]]);
+});

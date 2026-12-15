@@ -189,8 +189,11 @@ export class WeighingsService {
     }
   }
 
-  async animalTrend({ farmId, animalId }: { farmId: number; animalId: number }) {
-    const rows = await this.repository.listByAnimal(animalId, farmId);
+  async animalTrend({ farmId, animalId }: { farmId: number; animalId: number | string }) {
+    // El id llega de la URL como texto; la consulta compara con una columna entera.
+    const id = Number(animalId);
+    if (!Number.isInteger(id) || id <= 0) return fail('Animal not found', 404);
+    const rows = await this.repository.listByAnimal(id, farmId);
     return ok(
       rows.map((r: Record<string, unknown>, i: number) => ({
         ...r,

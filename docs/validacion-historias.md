@@ -13,13 +13,13 @@ Fecha: 14/12/2026 · Documento fuente: [historias-de-usuario.md](historias-de-us
 
 ## Resultado general
 
-**62 de 65 historias cumplen sus criterios (`✅`)** · **3 son parciales (`⚠️`)** · **0 sin implementar (`❌`)**.
+**63 de 65 historias cumplen sus criterios (`✅`)** · **2 son parciales (`⚠️`)** · **0 sin implementar (`❌`)**.
 
 | Parte | Total | ✅ | ⚠️ | ❌ |
 |---|---|---|---|---|
 | Núcleo (NUC-01 a NUC-41) | 41 | 40 | 1 | 0 |
-| Módulo cuyes (CUY-01 a CUY-24) | 24 | 22 | 2 | 0 |
-| **Total** | **65** | **62** | **3** | **0** |
+| Módulo cuyes (CUY-01 a CUY-24) | 24 | 23 | 1 | 0 |
+| **Total** | **65** | **63** | **2** | **0** |
 
 El total coincide con la revisión anterior, pero no son las mismas historias. Ahora cumplen las alertas (NUC-33, CUY-18), la continuidad del resumen mensual (NUC-29 en el cálculo), la auditoría (NUC-41), los borradores (NUC-38), el ranking (CUY-19), los descartes agrupados (CUY-21) y los rangos de peso (CUY-16 en lo persistente). Esta revisión, en cambio, encontró fallas nuevas en las exportaciones, en los códigos duplicados y en algunas fechas.
 
@@ -156,7 +156,7 @@ El total coincide con la revisión anterior, pero no son las mismas historias. A
 
 | Hist | Estado | Sustento | Notas |
 |---|---|---|---|
-| CUY-16 | ⚠️ | Tabla `peso_rangos` por granja; confirmación `fuera_rango` | Los rangos se guardan y se confirman. Los pesos de parto y destete pasan al historial. **Falta:** los pesos antes y después del empadre (CUY-13) no llegan al historial de pesos del macho. → [#32](https://github.com/juan745Guevara/Cuy-system/issues/32). |
+| CUY-16 | ✅ | Tabla `peso_rangos` por granja; confirmación `fuera_rango` | Los rangos se guardan y se confirman. Los pesos de parto, destete y empadre pasan al historial: el peso del macho antes del empadre con la fecha del empadre y el de después con su propia fecha, al registrar o al cerrar el empadre (probado en `pesos-empadre.integration.test.ts`, [#32](https://github.com/juan745Guevara/Cuy-system/issues/32)). |
 | CUY-17 | ⚠️ | `alerta_config` con gestación 67, destete 14, `edad_recria` 21 y `edad_empadre` 90 | El empadre y la propuesta de CUY-02 usan los plazos configurados de la granja ([#29](https://github.com/juan745Guevara/Cuy-system/issues/29)). **Falta:** el valor del destete no está confirmado con la unidad → [#11](https://github.com/juan745Guevara/Cuy-system/issues/11). |
 | CUY-18 | ✅ | `alerts.service.ts` | Los cuatro tipos llevan a su pantalla (#10). Desde #8 un parto sin crías vivas no genera alerta de destete. |
 
