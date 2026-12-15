@@ -7,6 +7,7 @@ import {
   ESPECIE_ABS,
 } from '../domain/weighings.constants';
 import { SharedDepsService } from '../../shared/deps/shared-deps.service';
+import { isValidDateStr } from '../../shared/utils/helpers';
 
 function hoyISO() {
   return new Date().toISOString().slice(0, 10);
@@ -69,7 +70,8 @@ export class WeighingsService {
     if (!fecha || peso == null) return fail('date and peso_gramos are required');
     const pesoNum = Number(peso);
     if (!(pesoNum > 0)) return fail('Weight must be greater than zero');
-    if (fecha > hoyISO()) return fail('Date cannot be in the future');
+    if (!isValidDateStr(fecha)) return fail('Fecha inválida', 400, { campo: 'fecha' });
+    if (fecha > hoyISO()) return fail('La fecha no puede ser futura', 400, { campo: 'fecha' });
     if (pesoNum < ESPECIE_ABS.min || pesoNum > ESPECIE_ABS.max) {
       return fail(`Invalid weight for species (${ESPECIE_ABS.min}-${ESPECIE_ABS.max} g)`);
     }
@@ -153,6 +155,8 @@ export class WeighingsService {
         p.id_animal && p.peso_gramos != null && p.peso_gramos !== '',
     );
     if (!validos.length) return fail('No weights to save');
+    if (!isValidDateStr(fecha)) return fail('Fecha inválida', 400, { campo: 'fecha' });
+    if (String(fecha) > hoyISO()) return fail('La fecha no puede ser futura', 400, { campo: 'fecha' });
 
     try {
       const rangos = await this.loadRanges(farmId);
