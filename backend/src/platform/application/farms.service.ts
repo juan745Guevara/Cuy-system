@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { ok, fail, fromError } from '../../shared/kernel/service-result.kernel';
+import { ok, fail, fromError, esClaveDuplicada } from '../../shared/kernel/service-result.kernel';
 import { FarmsRepositoryPort } from '../domain/ports/farms.repository.port';
 import { SharedDepsService } from '../../shared/deps/shared-deps.service';
 import { UserFarm } from '../../shared/auth/auth-user.types';
@@ -74,8 +74,8 @@ export class FarmsService {
       });
       return ok(granja, 201);
     } catch (err: any) {
-      if (err.code === '23505' || err.code === 'P2002') {
-        return fail('A farm with that name already exists', 409);
+      if (esClaveDuplicada(err)) {
+        return fail('Ya existe una granja con ese nombre', 409);
       }
       return fromError(err);
     }
@@ -111,8 +111,8 @@ export class FarmsService {
       });
       return ok(granja);
     } catch (err: any) {
-      if (err.code === '23505' || err.code === 'P2002') {
-        return fail('A farm with that name already exists', 409);
+      if (esClaveDuplicada(err)) {
+        return fail('Ya existe una granja con ese nombre', 409);
       }
       return fromError(err);
     }

@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import api from '@/lib/api';
 import { page as s } from '@/lib/ui';
+import CodigoAsignado from '@/components/CodigoAsignado';
 import { promedioPesos } from '@/lib/draftForm';
 
 async function blobErrorMessage(err, fallback) {
@@ -28,8 +29,8 @@ const Reproductoras = () => {
   const [ficha, setFicha] = useState(null);
   const [error, setError] = useState('');
   const [ok, setOk] = useState('');
+  const [altas, setAltas] = useState(0);
   const [form, setForm] = useState({
-    codigo: '',
     id_raza: '',
     id_categoria: '',
     id_jaula: '',
@@ -70,18 +71,18 @@ const Reproductoras = () => {
     setError('');
     setOk('');
     try {
-      await api.post('/cuyes/breedings/breeding-females', {
-        codigo: form.codigo,
+      // El código no se escribe: el sistema asigna el siguiente UH al guardar.
+      const { data } = await api.post('/cuyes/breedings/breeding-females', {
         id_raza: form.id_raza ? Number(form.id_raza) : null,
         id_categoria: form.id_categoria ? Number(form.id_categoria) : null,
         id_jaula: form.id_jaula ? Number(form.id_jaula) : null,
         fecha_nacimiento: form.fecha_nacimiento || null,
         particularidad: form.particularidad || null,
       });
-      setOk(`Reproductora ${form.codigo} registrada`);
+      setOk(`Reproductora ${data.codigo} registrada`);
+      setAltas((n) => n + 1);
       setForm((f) => ({
         ...f,
-        codigo: '',
         id_jaula: '',
         fecha_nacimiento: '',
         particularidad: '',
@@ -164,13 +165,7 @@ const Reproductoras = () => {
       {ok && <div style={s.ok}>{ok}</div>}
 
       <form onSubmit={crear} style={{ ...s.card, ...s.row }}>
-        <input
-          style={s.input}
-          required
-          placeholder="Código (ej. U01)"
-          value={form.codigo}
-          onChange={(e) => setForm({ ...form, codigo: e.target.value })}
-        />
+        <CodigoAsignado sexo="H" version={altas} />
         <select
           style={s.select}
           value={form.id_raza}

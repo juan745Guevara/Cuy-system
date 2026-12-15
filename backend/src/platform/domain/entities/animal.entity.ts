@@ -11,7 +11,8 @@ export type Sex = 'M' | 'H';
  */
 export class NewAnimal {
   private constructor(
-    public readonly code: NormalizedCode,
+    /** null: el sistema asigna el código al guardar (UM machos, UH hembras). */
+    public readonly code: NormalizedCode | null,
     public readonly sex: Sex,
     public readonly cageId: number,
     public readonly breedId: number | null,
@@ -23,8 +24,8 @@ export class NewAnimal {
   ) {}
 
   static register(body: Record<string, unknown>): NewAnimal {
-    if (!body.codigo || !body.sexo) {
-      throw new DomainValidationError('code and sex are required');
+    if (!body.sexo) {
+      throw new DomainValidationError('sex is required', 'sexo');
     }
     if (!['M', 'H'].includes(String(body.sexo))) {
       throw new DomainValidationError('sex must be M or H');
@@ -33,7 +34,8 @@ export class NewAnimal {
       throw new DomainValidationError('cage is required', 'id_jaula');
     }
 
-    const code = NormalizedCode.create(body.codigo);
+    // El código se escribe solo al cargar históricos; si no viene, se asigna automáticamente.
+    const code = body.codigo ? NormalizedCode.create(body.codigo) : null;
     const birthDate = PastDate.createOptional(
       body.fecha_nacimiento,
       'fecha_nacimiento',

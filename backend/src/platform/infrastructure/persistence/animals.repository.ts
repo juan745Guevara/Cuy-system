@@ -5,6 +5,8 @@ import {
 } from '../../domain/ports/animals.repository.port';
 import { Injectable } from '@nestjs/common';
 import { SharedDepsService } from '../../../shared/deps/shared-deps.service';
+import { proximoCodigo, siguienteCodigo } from '../../../shared/database/codigo-animal';
+import { normalizeCodigo } from '../../../shared/utils/helpers';
 
 const ANIMAL_SELECT = `
   SELECT a.*, r.nombre AS raza, c.nombre AS categoria, j.codigo AS jaula, ar.nombre AS area
@@ -147,18 +149,23 @@ export class AnimalsRepository extends AnimalsRepositoryPort {
       );
       return rows[0] || null;
     }
+  nextCode(farmId: number, sexo: 'M' | 'H') {
+      return proximoCodigo(this.db, farmId, sexo);
+    }
   async insertNew({ farmId, userId, animal }: InsertNewAnimalParams) {
       const client = await this.db.connect();
       try {
         await client.query('BEGIN');
+        // Sin código escrito, se reserva el siguiente UM/UH en esta misma transacción.
+        const codigo = animal.code ? animal.code.original : await siguienteCodigo(client, farmId, animal.sex);
         const { rows } = await client.query(
           `INSERT INTO animales
             (id_granja, codigo, codigo_norm, sexo, id_raza, id_categoria, id_jaula, fecha_nacimiento, created_by)
            VALUES ($1,$2,$3,$4,$5,$6,$7,$8::date,$9) RETURNING *`,
           [
             farmId,
-            animal.code.original,
-            animal.code.normalized,
+            codigo,
+            animal.code ? animal.code.normalized : normalizeCodigo(codigo),
             animal.sex,
             animal.breedId,
             animal.categoryId,

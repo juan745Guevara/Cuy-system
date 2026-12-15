@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { ok, fail, fromError } from '../../shared/kernel/service-result.kernel';
+import { ok, fail, fromError, esClaveDuplicada } from '../../shared/kernel/service-result.kernel';
 import { AnimalsRepositoryPort } from '../domain/ports/animals.repository.port';
 import { SharedDepsService } from '../../shared/deps/shared-deps.service';
 import { NewAnimal } from '../domain/entities/animal.entity';
@@ -23,6 +23,12 @@ export class AnimalsService {
     if (filters.q) filters.q = NormalizedCode.normalize(filters.q);
     const rows = await this.repository.list(farmId, filters);
     return ok({ total: rows.length, data: rows });
+  }
+
+  /** El código que recibirá el próximo animal de ese sexo (se muestra en el formulario). */
+  async nextCode({ farmId, sexo }: { farmId: number; sexo: unknown }) {
+    if (sexo !== 'M' && sexo !== 'H') return fail('sex must be M or H', 400, { campo: 'sexo' });
+    return ok({ codigo: await this.repository.nextCode(farmId, sexo) });
   }
 
   async findByCode({ farmId, codigoRaw }: { farmId: number; codigoRaw: string }) {
@@ -75,10 +81,12 @@ export class AnimalsService {
       });
     }
 
-    const ex = await this.repository.findByNormalizedCodeRaw(farmId, newAnimal.code.normalized);
+    const ex = newAnimal.code
+      ? await this.repository.findByNormalizedCodeRaw(farmId, newAnimal.code.normalized)
+      : null;
     if (ex) {
       if (ex.estado === 'activo') {
-        return fail('Duplicate code in farm', 409, { animal: ex });
+        return fail('El código ya está usado en la granja', 409, { animal: ex });
       }
       if (!newAnimal.confirmReuse) {
         return fail('Code belongs to a removed animal. Confirm reuse.', 409, {
@@ -120,8 +128,8 @@ export class AnimalsService {
       });
       return ok(animal, 201);
     } catch (err: any) {
-      if (err.code === '23505') {
-        return fail('Duplicate code in farm', 409);
+      if (esClaveDuplicada(err)) {
+        return fail('El código ya está usado en la granja', 409);
       }
       return fromError(err);
     }

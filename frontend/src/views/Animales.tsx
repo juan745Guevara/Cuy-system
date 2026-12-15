@@ -4,18 +4,17 @@ import React, { useCallback, useEffect, useState } from 'react';
 import api from '@/lib/api';
 import { page as s } from '@/lib/ui';
 import { clearDraft, loadDraft, saveDraft } from '@/lib/draftForm';
+import CodigoAsignado from '@/components/CodigoAsignado';
 
 const DRAFT_KEY = 'draft:animales';
 
 const emptyForm = () => ({
-  codigo: '',
   sexo: 'H',
   id_raza: '',
   id_categoria: '',
   id_jaula: '',
   fecha_nacimiento: '',
   particularidad: '',
-  confirmar_reuso: false,
 });
 
 async function blobErrorMessage(err, fallback) {
@@ -54,6 +53,7 @@ const Animales = () => {
   const [error, setError] = useState('');
   const [ok, setOk] = useState('');
   const [showForm, setShowForm] = useState(false);
+  const [altas, setAltas] = useState(0);
   const [notFoundCodigo, setNotFoundCodigo] = useState('');
   const [detalle, setDetalle] = useState(null);
   const [partTexto, setPartTexto] = useState('');
@@ -148,20 +148,13 @@ const Animales = () => {
     }
   };
 
-  const prefillRegistrar = (codigo) => {
-    setForm((f) => ({ ...f, codigo: codigo || '' }));
-    setShowForm(true);
-    setNotFoundCodigo('');
-    setError('');
-  };
-
   const registrar = async (e) => {
     e.preventDefault();
     setError('');
     setOk('');
     try {
+      // El código no se escribe: el sistema asigna el siguiente UM/UH al guardar.
       const body: Record<string, unknown> = {
-        codigo: form.codigo,
         sexo: form.sexo,
         id_raza: form.id_raza || null,
         id_categoria: form.id_categoria || null,
@@ -169,9 +162,9 @@ const Animales = () => {
         fecha_nacimiento: form.fecha_nacimiento || null,
         particularidad: form.particularidad || null,
       };
-      if (form.confirmar_reuso) body.confirmar_reuso = true;
-      await api.post('/animals', body);
-      setOk(`Animal ${form.codigo} registrado`);
+      const { data } = await api.post('/animals', body);
+      setOk(`Animal ${data.codigo} registrado`);
+      setAltas((n) => n + 1);
       setShowForm(false);
       clearDraft(DRAFT_KEY);
       setForm(emptyForm());
@@ -248,14 +241,6 @@ const Animales = () => {
 
       {error && <div style={s.error}>{error}</div>}
       {ok && <div style={s.ok}>{ok}</div>}
-
-      {notFoundCodigo && (
-        <div style={s.row}>
-          <button type="button" style={s.btn} onClick={() => prefillRegistrar(notFoundCodigo)}>
-            Registrar este código ({notFoundCodigo})
-          </button>
-        </div>
-      )}
 
       <div style={s.row}>
         <button type="button" style={s.btn} onClick={() => setShowForm((v) => !v)}>
@@ -338,13 +323,6 @@ const Animales = () => {
         <form onSubmit={registrar} style={s.card}>
           <h3 style={{ marginTop: 0 }}>Nuevo animal</h3>
           <div style={s.row}>
-            <input
-              style={s.input}
-              required
-              placeholder="Código *"
-              value={form.codigo}
-              onChange={(e) => setForm({ ...form, codigo: e.target.value })}
-            />
             <select
               style={s.select}
               value={form.sexo}
@@ -353,6 +331,7 @@ const Animales = () => {
               <option value="H">Hembra</option>
               <option value="M">Macho</option>
             </select>
+            <CodigoAsignado sexo={form.sexo === 'M' ? 'M' : 'H'} version={altas} />
             <select
               style={s.select}
               value={form.id_raza}
@@ -402,14 +381,6 @@ const Animales = () => {
               value={form.particularidad}
               onChange={(e) => setForm({ ...form, particularidad: e.target.value })}
             />
-            <label style={{ display: 'flex', gap: 6, alignItems: 'center', color: '#4F0C10' }}>
-              <input
-                type="checkbox"
-                checked={!!form.confirmar_reuso}
-                onChange={(e) => setForm({ ...form, confirmar_reuso: e.target.checked })}
-              />
-              Confirmar reuso de código en baja
-            </label>
             <button type="submit" style={s.btn}>
               Guardar
             </button>

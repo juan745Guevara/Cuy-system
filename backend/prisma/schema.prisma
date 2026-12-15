@@ -589,3 +589,13 @@ model MortalidadAnimal {
   @@index([id_animal], map: "idx_mortalidad_animales_animal")
   @@map("mortalidad_animales")
 }
+
+/// Último número de código por granja y prefijo (UM machos, UH hembras).
+model CodigoSecuencia {
+  id_granja Int
+  prefijo   String @db.VarChar(10)
+  ultimo    Int
+
+  @@id([id_granja, prefijo])
+  @@map("codigo_secuencias")
+}

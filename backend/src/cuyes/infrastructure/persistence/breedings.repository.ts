@@ -1,6 +1,7 @@
 import { BreedingsRepositoryPort } from '../../domain/ports/breedings.repository.port';
 import { Injectable } from '@nestjs/common';
 import { CuyesDepsService } from '../../application/cuyes-deps.service';
+import { siguienteCodigo } from '../../../shared/database/codigo-animal';
 import { dischargeAnimals, lockAnimals } from '../../../shared/animals/animal-discharge';
 
 @Injectable()
@@ -39,8 +40,34 @@ export class BreedingsRepository extends BreedingsRepositoryPort {
       );
       return rows[0]?.fecha_parto || null;
     }
-  async insertBreedingMale(data) {
+  async findByCode(farmId, codigoNorm) {
       const { rows } = await this.db.query(
+        'SELECT id, codigo, sexo, estado FROM animales WHERE id_granja = $1 AND codigo_norm = $2',
+        [farmId, codigoNorm]
+      );
+      return rows[0] || null;
+    }
+  /** Alta de reproductora o reproductor. Sin código, reserva el siguiente UM/UH en la misma transacción. */
+  async insertBreedingMale(data) {
+      if (!data.codigo) {
+        const client = await this.db.connect();
+        try {
+          await client.query('BEGIN');
+          const codigo = await siguienteCodigo(client, data.farmId, data.sexo);
+          const animal = await this.insertarAnimal(client, { ...data, codigo, codigoNorm: codigo });
+          await client.query('COMMIT');
+          return animal;
+        } catch (err) {
+          await client.query('ROLLBACK');
+          throw err;
+        } finally {
+          client.release();
+        }
+      }
+      return this.insertarAnimal(this.db, data);
+    }
+  private async insertarAnimal(db, data) {
+      const { rows } = await db.query(
         `INSERT INTO animales
           (id_granja, codigo, codigo_norm, sexo, id_raza, id_categoria, id_jaula, fecha_nacimiento, created_by)
          VALUES ($1,$2,$3,$4,$5,$6,$7,$8::date,$9) RETURNING *`,

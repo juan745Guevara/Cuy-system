@@ -184,7 +184,7 @@ export class MovementsService {
             a.id
           );
           if (clash) {
-            return fail(`Code ${a.codigo} already exists in destination farm`, 409, {
+            return fail(`El código ${a.codigo} ya existe en la granja de destino`, 409, {
               codigo: a.codigo
             });
           }

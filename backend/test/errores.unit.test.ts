@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { unwrapServiceResult } from '../src/shared/http/service-result';
+import { comoErrorPg } from '../src/shared/database/sql-bridge';
+import { fromError } from '../src/shared/kernel/service-result.kernel';
 
 test('el error HTTP conserva los detalles que usan las pantallas', () => {
   for (const campo of ['venta_previa', 'no_disponibles', 'destete_previo']) {
@@ -12,4 +14,15 @@ test('el error HTTP conserva los detalles que usan las pantallas', () => {
       assert.deepEqual(err.getResponse()[campo], { id: 1 });
     }
   }
+});
+
+test('una clave duplicada informada por Prisma llega como 23505 y responde 409', () => {
+  const err = comoErrorPg({ code: 'P2010', meta: { code: '23505', message: 'duplicate key' } });
+  assert.equal(err.code, '23505');
+  assert.equal(err.prismaCode, 'P2010');
+  assert.deepEqual(fromError(err), { ok: false, status: 409, error: 'Ya existe un registro con esos datos' });
+  // El modelo de Prisma informa el duplicado como P2002.
+  assert.equal(fromError({ code: 'P2002' }).status, 409);
+  // Los demás errores no cambian.
+  assert.equal(comoErrorPg({ code: 'P2025' }).code, 'P2025');
 });

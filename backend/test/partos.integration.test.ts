@@ -116,8 +116,13 @@ test('el balance cuadra en partos antiguos y al anular la mortalidad neonatal', 
 });
 
 test('si el parto falla, tampoco queda la mortalidad', opts, async () => {
-  await pool.query(`INSERT INTO animales (id_granja,codigo,codigo_norm,sexo) VALUES (1,'X','MADRE-P1-M1','M')`);
-  await assert.rejects(parir({ vivos_m: 1, muertos: 1 }));
+  // La cría no se puede guardar (restricción temporal): el parto falla después de anotar la mortalidad.
+  await pool.query(`ALTER TABLE animales ADD CONSTRAINT prueba_sin_crias CHECK (id_parto_origen IS NULL) NOT VALID`);
+  try {
+    await assert.rejects(parir({ vivos_m: 1, muertos: 1 }));
+  } finally {
+    await pool.query('ALTER TABLE animales DROP CONSTRAINT prueba_sin_crias');
+  }
   assert.deepEqual(await mortalidad(), []);
   assert.equal((await pool.query('SELECT * FROM partos')).rowCount, 0);
 });
