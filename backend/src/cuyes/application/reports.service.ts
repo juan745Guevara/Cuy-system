@@ -2,7 +2,7 @@
 import { Injectable } from '@nestjs/common';
 import { ok, fail } from '../../shared/kernel/service-result.kernel';
 import { ReportsRepositoryPort } from '../domain/ports/reports.repository.port';
-import { normalizeCodigo, promedioPesos } from '../../shared/utils/helpers';
+import { normalizeCodigo, promedioPesos, especieDelFiltro } from '../../shared/utils/helpers';
 import ExcelJS from 'exceljs';
 
 const MONTH_NAMES = [
@@ -422,7 +422,9 @@ private async hojaMensual(wb, farmId, year, month) {
       const mes =
         query?.mes != null && query?.mes !== '' ? Number(query.mes) : null;
       const isSuper = user?.rol === 'superadmin';
-      const granjas = await this.repository.getUserFarms(isSuper, user.id);
+      const especieId = especieDelFiltro(query?.id_especie);
+      if (Number.isNaN(especieId)) return fail('Especie inválida', 400, { campo: 'id_especie' });
+      const granjas = await this.repository.getUserFarms(isSuper, user.id, especieId);
       if (!granjas.length) return fail('No tiene granjas para consolidar');
 
       const filas = [];

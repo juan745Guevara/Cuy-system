@@ -177,13 +177,14 @@ export class ReportsRepository extends ReportsRepositoryPort {
       const { rows } = await this.db.query(sql, params);
       return rows;
     }
-  async getUserFarms(isSuper, userId) {
+  async getUserFarms(isSuper, userId, especieId = null) {
       const { rows } = await this.db.query(
         `SELECT g.id, g.nombre FROM granjas g
-         WHERE $1::boolean
-            OR EXISTS (SELECT 1 FROM usuario_granjas gu WHERE gu.id_granja = g.id AND gu.id_usuario = $2)
+         WHERE ($1::boolean
+            OR EXISTS (SELECT 1 FROM usuario_granjas gu WHERE gu.id_granja = g.id AND gu.id_usuario = $2))
+           AND ($3::int IS NULL OR g.id_especie = $3::int)
          ORDER BY g.nombre`,
-        [isSuper, userId]
+        [isSuper, userId, especieId]
       );
       return rows;
     }

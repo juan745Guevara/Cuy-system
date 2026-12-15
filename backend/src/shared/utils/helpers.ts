@@ -17,6 +17,13 @@ export function isValidDateStr(s: unknown): boolean {
   return d.getFullYear() === y && d.getMonth() + 1 === m && d.getDate() === day;
 }
 
+/** id_especie del filtro: null si no se envió, NaN si no es un entero positivo. */
+export function especieDelFiltro(v: unknown): number | null {
+  if (v === undefined || v === null || v === '') return null;
+  const n = Number(v);
+  return Number.isInteger(n) && n > 0 ? n : NaN;
+}
+
 export function todayISO(): string {
   return new Date().toISOString().slice(0, 10);
 }
