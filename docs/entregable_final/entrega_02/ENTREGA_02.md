@@ -1079,7 +1079,7 @@ El dimensionamiento parte de los registros de la propia unidad (planillas de inv
 | Ventas (animales) | 327 | 633 |
 | Población al cierre | 494 | 572 (a julio) |
 | Reproductoras / reproductores | ≈ 245 / ≈ 43 | — |
-| Histórico en planillas | 396 fichas de hembras y 806 partos | — |
+| Histórico en planillas | 396 fichas de hembras y 806 ciclos registrados (629 camadas con crías; el resto, vacías y abortos) | — |
 
 ### 7.2. Estimación por tabla (una granja, por año)
 

@@ -11,11 +11,11 @@ Documento único con todas las historias de usuario y sus criterios de aceptaci�
 | [Parte 1 — Núcleo](#parte-1--núcleo-del-sistema) | Común a cualquier especie | NUC-01 a NUC-41 |
 | [Parte 2 — Módulo Cuyes](#parte-2--módulo-cuyes) | Primer módulo de especie | CUY-01 a CUY-24 |
 
-**Estructura del sistema:** especie → granja → área → jaula → animal. Cada granja maneja una sola especie. Ver [01-vision.md](01-vision.md).
+**Estructura del sistema:** especie → granja → área → jaula → animal. Cada granja maneja una sola especie. Ver [vision.md](vision.md).
 
 **Formato de cada historia:** ID, como / quiero / para, criterios de aceptación, notas cuando aplica.
 
-**Plantillas Excel:** [elicitacion/](elicitacion/)
+**Plantillas Excel:** [data/excel/](data/excel/)
 
 Prefijos: `NUC-xx` (núcleo) y `CUY-xx` (cuyes). Los números están **agrupados por épica** (N1 = NUC-01 a NUC-08, N2 = NUC-09 a NUC-12, etc.). Si se agrega una historia nueva dentro de una épica, recibe el siguiente número libre de esa épica.
 
@@ -725,7 +725,7 @@ Criterios de aceptación:
 
 ## Épica C6 — Exportación a Excel de la unidad
 
-Las tres plantillas están en [elicitacion/](elicitacion/) y deben respetarse tal como las recibe la facultad.
+Las tres plantillas están en [data/excel/](data/excel/) y deben respetarse tal como las recibe la facultad.
 
 ### CUY-22 — Exportar el Registro Individual de Hembras
 Como encargado, quiero exportar el registro individual de las hembras con el formato actual para entregarlo sin rehacerlo.
@@ -781,4 +781,4 @@ Total: **24 historias del módulo cuyes** (CUY-01 a CUY-24).
 | Cuyes | C1 a C6 | 24 historias |
 | **Total** | | **65 historias** |
 
-Documentos relacionados: [01-vision.md](01-vision.md) · [02-actores.md](02-actores.md) · [05-modulos-futuros.md](05-modulos-futuros.md) · [06-backlog.md](06-backlog.md)
+Documentos relacionados: [vision.md](vision.md) · [actores.md](actores.md) · [modulos-futuros.md](modulos-futuros.md) · [backlog.md](backlog.md)

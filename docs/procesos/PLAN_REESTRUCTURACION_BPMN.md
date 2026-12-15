@@ -6,6 +6,8 @@
 >
 > Este documento es el mapa maestro: qué existe hoy, qué falta y cómo se cierra la brecha.
 > No sustituye al documento de procesos; lo operacionaliza.
+>
+> **Estado al 14/12/2026:** los incrementos 1, 2 y 4 están implementados. Falta la vista `/flujo` (issue #12), el uso de `destino_descarte` y la solicitud de compra del cliente.
 
 ---
 
@@ -46,10 +48,10 @@
 | Actividad BPMN | Backend (endpoint) | Frontend (vista/ruta) | Estado |
 |---|---|---|---|
 | Nacimiento del cuy / Registro individual | `POST /cuyes/births` | `/partos` | ✅ Cubierto (genera crías) |
-| Decisión ¿nació vivo? → mortalidad neonatal | `POST /mortality` | `/mortalidad` | 🟡 Falta marcar `tipo=neonatal` y causa/observaciones |
+| Decisión ¿nació vivo? → mortalidad neonatal | `POST /mortality` | `/mortalidad` | ✅ El parto pasa sus nacidos muertos a mortalidad con `tipo=neonatal` (#8); el registro manual pide la causa |
 | Registrar gazapo en jaula de la madre | `POST /cuyes/births` (hereda jaula) | `/partos` | ✅ |
 | Sanidad inicial / historial | `POST /treatments` | `/sanidad` | ✅ |
-| Transcribir/registrar destete y recría | `POST /cuyes/weanings` | `/destetes` | 🟡 No persiste jaula destino m/h |
+| Transcribir/registrar destete y recría | `POST /cuyes/weanings` | `/destetes` | ✅ Guarda jaula destino m/h y peso promedio; destino y peso por cría (#7); traslado y capacidad (#9) |
 | Actualizar aforo de jaulas | `POST /cuyes/movements/relocate` · `GET /recintos/occupancy` | `/movimientos`, `/jaulas` | ✅ |
 | Desarrollo, recría y selección | `POST /animals`, `POST /weighings` | `/registro`, `/pesajes` | ✅ |
 | Control sanitario / historial | `POST /treatments` | `/sanidad` | ✅ |
@@ -62,15 +64,15 @@
 |---|---|---|---|
 | Registrar hembra/macho reproductor | `POST /cuyes/breedings/breeding-females` \| `breeding-males` | `/reproductoras`, `/reproductores` | ✅ |
 | Revisar reporte mensual / planificar empadres | `GET /cuyes/inventory/monthly-summary` | `/dashboard` | ✅ |
-| ¿Hembras ≥ 3 meses? | `POST /cuyes/breedings` | `/empadres` | 🟡 Falta validación de edad mínima |
-| ¿Ya tuvo su 6.º parto? | `POST /cuyes/breedings` | `/empadres` | 🟡 Falta regla de 6.º parto |
+| ¿Hembras ≥ 3 meses? | `POST /cuyes/breedings` | `/empadres` | ✅ Exige 3 meses (fijo; el valor configurable `edad_empadre` aún no se usa) |
+| ¿Ya tuvo su 6.º parto? | `POST /cuyes/breedings` | `/empadres` | ✅ Bloquea hembras con 6 o más partos |
 | Asignar macho / definir jaula / trasladar | `POST /cuyes/breedings`, `/movements/relocate` | `/empadres` | ✅ |
 | Registrar traslado (origen/destino/motivo) | `POST /cuyes/movements/relocate` | `/movimientos` | ✅ |
 | Transcribir empadre a Excel | `GET /cuyes/reports/*` | `/inventario` | ✅ |
 | Esperar gestación / ¿llegó a parto? | `POST /cuyes/births`, `PATCH /cuyes/breedings/:id/females/:fid` (`aborto`) | `/partos`, `/reproductoras` | ✅ |
-| Nacidos muertos → registro de mortalidad | `POST /cuyes/births` (muertos) + `POST /mortality` | `/partos`, `/mortalidad` | 🟡 |
+| Nacidos muertos → registro de mortalidad | `POST /cuyes/births` (muertos) + `POST /mortality` | `/partos`, `/mortalidad` | ✅ En la misma transacción del parto (#8) |
 | Registro individual / actualizar reproductora | `POST /cuyes/births` (crías), perfil | `/reproductoras` | ✅ |
-| Evaluar y descartar (motivo + destino) | `POST /cuyes/ranking/:id/mark`, `PATCH /animals/:id` | `/ranking` | 🟡 Falta `destino_descarte` |
+| Evaluar y descartar (motivo + destino) | `POST /cuyes/ranking/:id/mark`, `PATCH /animals/:id` | `/ranking` | 🟡 La columna `destino_descarte` existe, pero ningún endpoint ni pantalla la usa |
 
 ### Fase 3 · Ventas
 
@@ -79,8 +81,8 @@
 | Solicitar compra (cliente) | — | — | 🔴 Sin pantalla propia |
 | Verificar disponibilidad | `GET /cuyes/inventory/population` | `/inventario` | ✅ (implícito en `POST /cuyes/sales`) |
 | Acordar cantidad y precio | `POST /cuyes/sales` | `/ventas` | ✅ |
-| Verificar comprobante de pago | — | — | 🔴 Falta campo comprobante |
-| Registrar venta (serie y número) | `POST /cuyes/sales` | `/ventas` | 🔴 Faltan `serie`/`numero` |
+| Verificar comprobante de pago | — | — | ✅ Tipo de comprobante obligatorio |
+| Registrar venta (serie y número) | `POST /cuyes/sales` | `/ventas` | ✅ Serie y número |
 | Entregar los cuyes / actualizar inventario | `POST /cuyes/sales` (da de baja) | `/ventas` | ✅ |
 
 Leyenda: ✅ cubierto · 🟡 parcial · 🔴 faltante.
@@ -124,10 +126,10 @@ Se añaden columnas idempotentes (migración en caliente al arranque, patrón ya
 
 | # | Incremento | Entrega |
 |---|---|---|
-| 1 | Documento maestro + modelo de datos BPMN | Plan + columnas |
-| 2 | Endpoint `GET /cuyes/procesos/resumen` + reglas de empadre | Backend |
-| 3 | Vista `/flujo` + entrada de menú | Frontend |
-| 4 | Ventas con comprobante + destetes con jaula destino | Backend + Frontend |
+| 1 | Documento maestro + modelo de datos BPMN | Plan + columnas · hecho |
+| 2 | Endpoint `GET /cuyes/procesos/resumen` + reglas de empadre | Backend · hecho |
+| 3 | Vista `/flujo` + entrada de menú | Frontend · pendiente (issue #12) |
+| 4 | Ventas con comprobante + destetes con jaula destino | Backend + Frontend · hecho |
 | 5 | Pantallas guiadas por sub-rutina (wizards) siguiendo el BPMN | Futuro |
 
 ---

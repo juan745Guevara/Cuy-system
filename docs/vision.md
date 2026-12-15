@@ -9,7 +9,7 @@ Fase actual: **Ingeniería de requisitos (historias de usuario)**. No se escribe
 
 El registro de los criaderos se hace **primero a mano en hojas de papel y luego se transcribe a Excel**. Eso genera doble trabajo, demoras y errores de transcripción.
 
-La revisión de los archivos actuales ([elicitacion/](elicitacion/)) confirma el problema con evidencia real:
+La revisión de los archivos actuales ([data/excel/](data/excel/)) confirma el problema con evidencia real:
 
 | Evidencia encontrada en los Excel | Qué demuestra |
 |---|---|
@@ -117,7 +117,7 @@ Incluido como historias de usuario:
 - Pesos, sanidad, alertas, movimientos y ranking de reproductores
 - Exportación a Excel según las tres plantillas reales de la unidad
 
-Fuera de alcance por ahora (ver [05-modulos-futuros.md](05-modulos-futuros.md)):
+Fuera de alcance por ahora (ver [modulos-futuros.md](modulos-futuros.md)):
 
 - Beneficio / faena / rendimiento de carcasa
 - Reportes en PDF
@@ -173,10 +173,10 @@ Se registran como restricción de la solución; **no se implementan en esta fase
 
 ## 9. Documentos de esta fase
 
-- [01-vision.md](01-vision.md) — este documento
-- [02-actores.md](02-actores.md) — roles jerárquicos, alcance por granja/especie y permisos
+- [vision.md](vision.md) — este documento
+- [actores.md](actores.md) — roles jerárquicos, alcance por granja/especie y permisos
 - [historias-de-usuario.md](historias-de-usuario.md) — todas las historias (NUC + CUY)
-- [05-modulos-futuros.md](05-modulos-futuros.md) — cómo se añade una especie nueva
-- [06-backlog.md](06-backlog.md) — backlog priorizado
+- [modulos-futuros.md](modulos-futuros.md) — cómo se añade una especie nueva
+- [backlog.md](backlog.md) — backlog priorizado
 
-Insumos de origen: plantillas Excel en [elicitacion/](elicitacion/) — [INVENTARIO CUYES.xlsx](elicitacion/INVENTARIO%20CUYES.xlsx), [HEMBRAS REGISTRO INDIVIDUAL.xlsx](elicitacion/HEMBRAS%20REGISTRO%20INDIVIDUAL.xlsx), [MACHOS REGISTRO INDIVIDUAL.xlsx](elicitacion/MACHOS%20REGISTRO%20INDIVIDUAL.xlsx).
+Insumos de origen: plantillas Excel en [data/excel/](data/excel/) — [INVENTARIO CUYES.xlsx](data/excel/INVENTARIO%20CUYES.xlsx), [HEMBRAS REGISTRO INDIVIDUAL.xlsx](data/excel/HEMBRAS%20REGISTRO%20INDIVIDUAL.xlsx), [MACHOS REGISTRO INDIVIDUAL.xlsx](data/excel/MACHOS%20REGISTRO%20INDIVIDUAL.xlsx).
