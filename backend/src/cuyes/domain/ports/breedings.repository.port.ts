@@ -4,6 +4,7 @@ export abstract class BreedingsRepositoryPort {
   abstract closeBreeding(...args: any[]): Promise<any> | any;
   abstract createBreeding(...args: any[]): Promise<any> | any;
   abstract findAnimal(...args: any[]): Promise<any> | any;
+  abstract getConfigDays(...args: any[]): Promise<any> | any;
   abstract findByCode(...args: any[]): Promise<any> | any;
   abstract findBreeding(...args: any[]): Promise<any> | any;
   abstract findBreedingFemale(...args: any[]): Promise<any> | any;

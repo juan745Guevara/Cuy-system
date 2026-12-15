@@ -93,4 +93,19 @@ export class CatalogsRepository extends CatalogsRepositoryPort {
       farmId,
     );
   }
+
+  /** Cambia la categoría de varios animales activos de la granja, todo o nada. */
+  updateAnimalCategories(farmId: number, cambios: Array<{ id: number; id_categoria: number }>) {
+    return this.prisma.$transaction(
+      cambios.map((c) =>
+        this.prisma.$executeRawUnsafe(
+          `UPDATE animales SET id_categoria = $1, updated_at = NOW()
+           WHERE id = $2 AND id_granja = $3 AND estado = 'activo'`,
+          c.id_categoria,
+          c.id,
+          farmId,
+        ),
+      ),
+    );
+  }
 }

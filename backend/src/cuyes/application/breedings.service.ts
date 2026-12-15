@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { ok, fail, fromError, esClaveDuplicada } from '../../shared/kernel/service-result.kernel';
 import { BreedingsRepositoryPort } from '../domain/ports/breedings.repository.port';
 import { CuyesDepsService } from './cuyes-deps.service';
+import { diasEntre, EDAD_EMPADRE_DEFAULT } from './edades';
 import {
   normalizeCodigo,
   isValidDateStr,
@@ -127,23 +128,20 @@ export class BreedingsService {
         const m = await this.assertAnimal(farmId, id_macho, 'M');
         if (m.error) return fail(m.error);
       }
+      // Edad mínima de empadre configurada en la granja (alerta_config.edad_empadre).
+      const edadEmpadre = Number(await this.repository.getConfigDays(farmId, 'edad_empadre')) || EDAD_EMPADRE_DEFAULT;
       for (const hid of hembras) {
         const h = await this.assertAnimal(farmId, hid, 'H');
         if (h.error) return fail(h.error);
         const fechaNac = h.animal?.fecha_nacimiento
           ? String(h.animal.fecha_nacimiento).slice(0, 10)
           : null;
-        if (fechaNac) {
-          const min = new Date(fechaNac);
-          min.setMonth(min.getMonth() + 3);
-          const minISO = min.toISOString().slice(0, 10);
-          if (String(fecha_empadre) < minISO) {
-            return fail('female must be at least 3 months old to breed', 400, {
-              campo: 'hembras',
-              id_hembra: hid,
-              edad_minima_meses: 3,
-            });
-          }
+        if (fechaNac && diasEntre(fechaNac, String(fecha_empadre)) < edadEmpadre) {
+          return fail(
+            `La hembra ${h.animal?.codigo || hid} necesita al menos ${edadEmpadre} días de edad para el empadre`,
+            400,
+            { campo: 'hembras', id_hembra: hid, edad_minima_dias: edadEmpadre },
+          );
         }
         const partos = await this.repository.getBirthsByFemale(hid);
         if (Array.isArray(partos) && partos.length >= 6) {

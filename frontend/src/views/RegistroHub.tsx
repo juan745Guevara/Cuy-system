@@ -59,6 +59,23 @@ const REGISTROS_ITEMS = [
     keywords: ['machos', 'reproductores', 'padres', 'empadres', 'fichas machos'],
   },
   {
+    id: 'cambios-categoria',
+    title: 'Cambios de Categoría',
+    category: 'Manejo',
+    color: '#6D4C41',
+    bgBadge: 'rgba(109, 76, 65, 0.1)',
+    desc: 'Propuestas por edad: gazapo a recría y recría a reproductor.',
+    icon: (
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+        <path d="M3 12h13" />
+        <polyline points="12 7 17 12 12 17" />
+        <line x1="21" y1="5" x2="21" y2="19" />
+      </svg>
+    ),
+    path: '/cambios-categoria',
+    keywords: ['categoria', 'edad', 'recria', 'reproductora', 'reproductor', 'transicion', 'empadre'],
+  },
+  {
     id: 'movimientos',
     title: 'Traslados y Reubicación',
     category: 'Manejo',

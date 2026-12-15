@@ -171,6 +171,7 @@ const empadres = (hembra: Record<string, any>, extra: Record<string, any> = {}) 
     findAnimal: (_f: number, id: number, sexo: string) => ({ id, sexo, ...(sexo === 'H' ? hembra : {}) }),
     getBirthsByFemale: () => [],
     getLastBirthDate: () => null,
+    getConfigDays: () => null,
     createBreeding: () => ({ id: 1 }),
     ...extra,
   });
@@ -179,10 +180,21 @@ const empadrar = (repo: any, body: any = {}) =>
     farmId: 1, userId: 1, body: { id_macho: 9, fecha_empadre: '2026-06-01', hembras: [1], ...body },
   }) as any;
 
-test('empadre: la hembra necesita 3 meses de edad', async () => {
-  const joven = await empadrar(empadres({ fecha_nacimiento: '2026-04-01' }).repo);
-  assert.deepEqual([joven.status, joven.edad_minima_meses], [400, 3]);
-  assert.equal((await empadrar(empadres({ fecha_nacimiento: '2026-03-01' }).repo)).status, 201);
+test('empadre: sin plazo configurado, la hembra necesita 90 días de edad', async () => {
+  // Empadre el 2026-06-01: nacida el 2026-03-04 tiene 89 días; el 2026-03-03, 90.
+  const joven = await empadrar(empadres({ fecha_nacimiento: '2026-03-04' }).repo);
+  assert.deepEqual([joven.status, joven.edad_minima_dias], [400, 90]);
+  assert.equal((await empadrar(empadres({ fecha_nacimiento: '2026-03-03' }).repo)).status, 201);
+});
+
+test('empadre: usa la edad_empadre configurada en la granja (120 días)', async () => {
+  const config = { getConfigDays: (_f: number, tipo: string) => (tipo === 'edad_empadre' ? 120 : null) };
+  // 2026-02-01 → 2026-06-01 son 120 días; 2026-02-02, 119.
+  const joven = await empadrar(empadres({ codigo: 'UH07', fecha_nacimiento: '2026-02-02' }, config).repo);
+  assert.deepEqual([joven.status, joven.edad_minima_dias], [400, 120]);
+  assert.match(joven.error, /UH07 necesita al menos 120 días/);
+  // Con el plazo fijo anterior (3 meses) esta hembra de 119 días habría pasado.
+  assert.equal((await empadrar(empadres({ fecha_nacimiento: '2026-02-01' }, config).repo)).status, 201);
 });
 
 test('empadre: con 6 partos la hembra pasa a descarte', async () => {

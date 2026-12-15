@@ -13,13 +13,13 @@ Fecha: 14/12/2026 · Documento fuente: [historias-de-usuario.md](historias-de-us
 
 ## Resultado general
 
-**58 de 65 historias cumplen sus criterios (`✅`)** · **7 son parciales (`⚠️`)** · **0 sin implementar (`❌`)**.
+**59 de 65 historias cumplen sus criterios (`✅`)** · **6 son parciales (`⚠️`)** · **0 sin implementar (`❌`)**.
 
 | Parte | Total | ✅ | ⚠️ | ❌ |
 |---|---|---|---|---|
 | Núcleo (NUC-01 a NUC-41) | 41 | 40 | 1 | 0 |
-| Módulo cuyes (CUY-01 a CUY-24) | 24 | 18 | 6 | 0 |
-| **Total** | **65** | **58** | **7** | **0** |
+| Módulo cuyes (CUY-01 a CUY-24) | 24 | 19 | 5 | 0 |
+| **Total** | **65** | **59** | **6** | **0** |
 
 El total coincide con la revisión anterior, pero no son las mismas historias. Ahora cumplen las alertas (NUC-33, CUY-18), la continuidad del resumen mensual (NUC-29 en el cálculo), la auditoría (NUC-41), los borradores (NUC-38), el ranking (CUY-19), los descartes agrupados (CUY-21) y los rangos de peso (CUY-16 en lo persistente). Esta revisión, en cambio, encontró fallas nuevas en las exportaciones, en los códigos duplicados y en algunas fechas.
 
@@ -127,7 +127,7 @@ El total coincide con la revisión anterior, pero no son las mismas historias. A
 | Hist | Estado | Sustento | Notas |
 |---|---|---|---|
 | CUY-01 | ✅ | `catalogs.controller.ts` (razas: alta y desactivación) | Las desactivadas siguen en los históricos. |
-| CUY-02 | ⚠️ | Categorías en el seed; el destete pasa a recría | **Falta:** «el sistema propone el cambio de categoría según la edad y el encargado lo confirma». `GET /cuyes/catalogs/transitions` calcula la propuesta, pero ninguna pantalla lo usa. → [#29](https://github.com/juan745Guevara/Cuy-system/issues/29). |
+| CUY-02 | ✅ | `GET /cuyes/catalogs/transitions` y `POST /cuyes/catalogs/transitions/apply`; pantalla «Cambios de categoría» (Animales y manejo) | El sistema propone gazapo → recría desde `edad_recria` y recría → reproductora o reproductor desde `edad_empadre`; el encargado confirma una por una o en grupo, y queda en la auditoría (probado en `transiciones.unit.test.ts`, [#29](https://github.com/juan745Guevara/Cuy-system/issues/29)). |
 | CUY-03 | ✅ | «Jaula» en todas las pantallas; nombres normalizados | |
 | CUY-04 | ✅ | `area-purpose.ts` (siete propósitos y «otro») | |
 | CUY-05 | ✅ | `animalMatchesArea`; el área de empadre admite al macho | Listado de animales fuera de área en Movimientos. |
@@ -157,7 +157,7 @@ El total coincide con la revisión anterior, pero no son las mismas historias. A
 | Hist | Estado | Sustento | Notas |
 |---|---|---|---|
 | CUY-16 | ⚠️ | Tabla `peso_rangos` por granja; confirmación `fuera_rango` | Los rangos se guardan y se confirman. Los pesos de parto y destete pasan al historial. **Falta:** los pesos antes y después del empadre (CUY-13) no llegan al historial de pesos del macho. → [#32](https://github.com/juan745Guevara/Cuy-system/issues/32). |
-| CUY-17 | ⚠️ | `alerta_config` con gestación 67, destete 14, `edad_recria` 21 y `edad_empadre` 90 | **Falta:** el valor del destete no está confirmado con la unidad → [#11](https://github.com/juan745Guevara/Cuy-system/issues/11). Además, el empadre usa 3 meses fijos y no lee `edad_empadre`, y `edad_recria` solo alimenta la propuesta de CUY-02. → [#29](https://github.com/juan745Guevara/Cuy-system/issues/29). |
+| CUY-17 | ⚠️ | `alerta_config` con gestación 67, destete 14, `edad_recria` 21 y `edad_empadre` 90 | El empadre y la propuesta de CUY-02 usan los plazos configurados de la granja ([#29](https://github.com/juan745Guevara/Cuy-system/issues/29)). **Falta:** el valor del destete no está confirmado con la unidad → [#11](https://github.com/juan745Guevara/Cuy-system/issues/11). |
 | CUY-18 | ✅ | `alerts.service.ts` | Los cuatro tipos llevan a su pantalla (#10). Desde #8 un parto sin crías vivas no genera alerta de destete. |
 
 ### Épica C5 — Reproductores élite (CUY-19 a CUY-21)
