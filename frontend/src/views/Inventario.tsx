@@ -2,6 +2,8 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import api from '@/lib/api';
+import { useNavigate } from '@/lib/navigation';
+import { useAuth } from '../context/AuthContext';
 import { page as s } from '@/lib/ui';
 import ConteoInventario from './ConteoInventario';
 
@@ -29,6 +31,16 @@ const Inventario = () => {
   const [anio, setAnio] = useState(now.getFullYear());
   const [mes, setMes] = useState(now.getMonth() + 1);
   const [error, setError] = useState('');
+  const [especieCons, setEspecieCons] = useState('');
+  const { granjaActiva, seleccionarGranja } = useAuth();
+  const navigate = useNavigate();
+  const filtroEspecie = especieCons ? { id_especie: Number(especieCons) } : {};
+
+  /** Abre la granja elegida: pasa a ser la granja de trabajo. */
+  const abrirGranja = (id: number) => {
+    seleccionarGranja(id);
+    navigate('/');
+  };
 
   const load = useCallback(async () => {
     setError('');
@@ -37,7 +49,9 @@ const Inventario = () => {
         api.get('/cuyes/inventory/population'),
         api.get('/cuyes/inventory/monthly-summary', { params: { anio, mes } }),
         api.get('/cuyes/inventory/by-area'),
-        api.get('/cuyes/inventory/consolidated', { params: { anio, mes } }),
+        api.get('/cuyes/inventory/consolidated', {
+          params: { anio, mes, ...(especieCons ? { id_especie: especieCons } : {}) },
+        }),
       ]);
       setPoblacion(p.data);
       setResumen(r.data);
@@ -46,7 +60,7 @@ const Inventario = () => {
     } catch (err) {
       setError(err.response?.data?.error || 'No se pudo cargar inventario');
     }
-  }, [anio, mes]);
+  }, [anio, mes, especieCons]);
 
   useEffect(() => {
     load();
@@ -281,6 +295,23 @@ const Inventario = () => {
           <h3 style={{ marginTop: 0 }}>
             Consolidado institucional {consolidado.mes}/{consolidado.anio}
           </h3>
+          {(consolidado.especies || []).length > 1 && (
+            <label style={{ display: 'inline-flex', gap: '0.5rem', alignItems: 'center', marginBottom: '0.75rem' }}>
+              Especie
+              <select
+                style={s.input}
+                value={especieCons}
+                onChange={(e) => setEspecieCons(e.target.value)}
+              >
+                <option value="">Todas</option>
+                {consolidado.especies.map((e) => (
+                  <option key={e.id} value={e.id}>
+                    {e.nombre.charAt(0).toUpperCase() + e.nombre.slice(1)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           <div style={s.tableScroll}><table style={s.table}>
             <thead>
               <tr>
@@ -290,6 +321,7 @@ const Inventario = () => {
                 <th style={s.th}>Nacimientos</th>
                 <th style={s.th}>Mortalidad</th>
                 <th style={s.th}>Ventas</th>
+                <th style={s.th} />
               </tr>
             </thead>
             <tbody>
@@ -301,6 +333,15 @@ const Inventario = () => {
                   <td style={s.td}>{g.nacimientos}</td>
                   <td style={s.td}>{g.mortalidad}</td>
                   <td style={s.td}>{g.ventas}</td>
+                  <td style={s.td}>
+                    {Number(g.id) === Number(granjaActiva) ? (
+                      <span style={{ color: '#7A6358' }}>Granja actual</span>
+                    ) : (
+                      <button type="button" style={s.btnGhost} onClick={() => abrirGranja(g.id)}>
+                        Abrir
+                      </button>
+                    )}
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -365,6 +406,7 @@ const Inventario = () => {
               descargar('/cuyes/reports/consolidated', `consolidado-${anio}-${mes}.xlsx`, {
                 anio,
                 mes,
+                ...filtroEspecie,
               })
             }
           >

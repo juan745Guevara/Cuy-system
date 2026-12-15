@@ -13,13 +13,13 @@ Fecha: 14/12/2026 · Documento fuente: [historias-de-usuario.md](historias-de-us
 
 ## Resultado general
 
-**57 de 65 historias cumplen sus criterios (`✅`)** · **8 son parciales (`⚠️`)** · **0 sin implementar (`❌`)**.
+**58 de 65 historias cumplen sus criterios (`✅`)** · **7 son parciales (`⚠️`)** · **0 sin implementar (`❌`)**.
 
 | Parte | Total | ✅ | ⚠️ | ❌ |
 |---|---|---|---|---|
-| Núcleo (NUC-01 a NUC-41) | 41 | 39 | 2 | 0 |
+| Núcleo (NUC-01 a NUC-41) | 41 | 40 | 1 | 0 |
 | Módulo cuyes (CUY-01 a CUY-24) | 24 | 18 | 6 | 0 |
-| **Total** | **65** | **57** | **8** | **0** |
+| **Total** | **65** | **58** | **7** | **0** |
 
 El total coincide con la revisión anterior, pero no son las mismas historias. Ahora cumplen las alertas (NUC-33, CUY-18), la continuidad del resumen mensual (NUC-29 en el cálculo), la auditoría (NUC-41), los borradores (NUC-38), el ranking (CUY-19), los descartes agrupados (CUY-21) y los rangos de peso (CUY-16 en lo persistente). Esta revisión, en cambio, encontró fallas nuevas en las exportaciones, en los códigos duplicados y en algunas fechas.
 
@@ -92,7 +92,7 @@ El total coincide con la revisión anterior, pero no son las mismas historias. A
 | NUC-29 | ✅ | `GET /cuyes/inventory/monthly-summary`, `GET /cuyes/reports/monthly-inventory` | La continuidad se calcula de verdad (población inicial + nacimientos − mortalidad − ventas ± transferencias = final). Los nacidos muertos cuentan en ambos lados (#8). El cuadro se exporta desde Inventario ([#24](https://github.com/juan745Guevara/Cuy-system/issues/24)). |
 | NUC-30 | ✅ | `GET /cuyes/inventory/consolidated` | Agrupa por especie; solo las granjas del usuario. |
 | NUC-31 | ✅ | `GET /cuyes/inventory/by-area`, `/by-category-area` | |
-| NUC-32 | ⚠️ | `inventory.service.ts` `getConsolidated`; tabla en `Inventario.tsx` | Muestra una fila por granja y los totales. **Falta:** filtrar por especie y abrir una granja desde el consolidado. → [#28](https://github.com/juan745Guevara/Cuy-system/issues/28). |
+| NUC-32 | ✅ | `inventory.service.ts` `getConsolidated` (`?id_especie=`); tabla en `Inventario.tsx` | Muestra una fila por granja y los totales, con filtro por especie (también en el Excel del consolidado). Cada fila tiene «Abrir», que cambia la granja de trabajo; la granja activa se marca como «Granja actual» (probado en `consolidado.integration.test.ts`, [#28](https://github.com/juan745Guevara/Cuy-system/issues/28)). |
 
 ### Épica N8 — Alertas (NUC-33 a NUC-35)
 

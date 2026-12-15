@@ -156,9 +156,9 @@ export class InventoryRepository extends InventoryRepositoryPort {
     return rows;
   }
 
-  async consolidatedFarms(farmIds: number[], year: number, month: number) {
+  async consolidatedFarms(farmIds: number[], year: number, month: number, especieId: number | null = null) {
     const { rows } = await this.db.query(
-      `SELECT g.id, g.nombre, e.nombre AS especie,
+      `SELECT g.id, g.nombre, g.id_especie, e.nombre AS especie,
               (SELECT COUNT(*)::int FROM animales a WHERE a.id_granja = g.id AND a.estado = 'activo') AS poblacion,
               (SELECT COALESCE(SUM(n.total),0)::int FROM ${nacimientosSql} n
                 WHERE n.id_granja = g.id
@@ -175,8 +175,9 @@ export class InventoryRepository extends InventoryRepositoryPort {
        FROM granjas g
        JOIN especies e ON e.id = g.id_especie
        WHERE g.id = ANY($1::int[]) AND g.activa = true
+         AND ($4::int IS NULL OR g.id_especie = $4::int)
        ORDER BY e.nombre, g.nombre`,
-      [farmIds, year, month],
+      [farmIds, year, month, especieId],
     );
     return rows;
   }

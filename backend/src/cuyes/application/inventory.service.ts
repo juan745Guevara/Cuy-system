@@ -3,7 +3,7 @@ import { ok, fail, fromError } from '../../shared/kernel/service-result.kernel';
 import { InventoryRepositoryPort } from '../domain/ports/inventory.repository.port';
 import { UserFarm } from '../../shared/auth/auth-user.types';
 import { CuyesDepsService } from './cuyes-deps.service';
-import { isValidDateStr, esFechaFutura } from '../../shared/utils/helpers';
+import { isValidDateStr, esFechaFutura, especieDelFiltro } from '../../shared/utils/helpers';
 
 /** Entero >= 0 o null si el valor no es válido. */
 function conteoValido(v: unknown): number | null {
@@ -283,15 +283,21 @@ export class InventoryService {
   }) {
     const year = Number(query?.anio) || new Date().getFullYear();
     const month = Number(query?.mes) || new Date().getMonth() + 1;
+    const especieId = especieDelFiltro(query?.id_especie);
+    if (Number.isNaN(especieId)) return fail('Especie inválida', 400, { campo: 'id_especie' });
+    // Especies de las granjas del usuario, para armar el filtro.
+    const especies = [...new Map((userFarms || []).map((g) => [g.id_especie, { id: g.id_especie, nombre: g.especie }])).values()]
+      .sort((a, b) => String(a.nombre).localeCompare(String(b.nombre)));
     const farmIds = (userFarms || []).map((g) => g.id);
     if (!farmIds.length) {
-      return ok({ granjas: [], por_especie: [], total: null });
+      return ok({ granjas: [], por_especie: [], especies, id_especie: especieId, total: null });
     }
 
     const rows = (await this.repository.consolidatedFarms(
       farmIds,
       year,
       month,
+      especieId,
     )) as any[];
     const porEspecie: Record<string, any> = {};
     for (const r of rows) {
@@ -313,6 +319,8 @@ export class InventoryService {
     return ok({
       anio: year,
       mes: month,
+      id_especie: especieId,
+      especies,
       granjas: rows,
       por_especie: Object.values(porEspecie),
       total: {
