@@ -2,7 +2,8 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import api from '@/lib/api';
-import { page as s } from '@/lib/ui';
+import { page as s, theme } from '@/lib/ui';
+import { listarAnimales } from '@/lib/animales';
 import CodigoAsignado from '@/components/CodigoAsignado';
 import { promedioPesos } from '@/lib/draftForm';
 import { hoyLocal, fechaCorta } from '@/lib/fechas';
@@ -32,12 +33,11 @@ const Reproductoras = () => {
       const [r, j, a] = await Promise.all([
         api.get('/cuyes/catalogs/breeds'),
         api.get('/recintos'),
-        api.get('/animals', { params: { sexo: 'H', estado: 'activo' } }),
+        listarAnimales({ sexo: 'H' }),
       ]);
       setRazas(r.data);
       setJaulas(j.data);
-      const animals = a.data.data || a.data;
-      setLista(animals);
+      setLista(a);
     } catch (err) {
       setError(mensajeDeError(err, 'Error al cargar'));
     }
@@ -141,7 +141,7 @@ const Reproductoras = () => {
       {error && <div style={s.error}>{error}</div>}
       {ok && <div style={s.ok}>{ok}</div>}
 
-      <form onSubmit={crear} style={{ ...s.card, ...s.row }}>
+      <form onSubmit={crear} style={s.cardRow}>
         <CodigoAsignado sexo="H" version={altas} />
         <select
           style={s.select}
@@ -155,7 +155,7 @@ const Reproductoras = () => {
             </option>
           ))}
         </select>
-        <span style={{ alignSelf: 'center', color: '#7A6358' }} title="La asigna el sistema al guardar">
+        <span style={{ alignSelf: 'center', color: theme.muted }} title="La asigna el sistema al guardar">
           Categoría: <strong>Reproductora</strong>
         </span>
         <select
@@ -246,7 +246,7 @@ const Reproductoras = () => {
           {(ficha.ciclos || []).map((c) => (
             <div
               key={`${c.id}-${c.resultado}`}
-              style={{ borderTop: '1px solid #D4C6B0', paddingTop: '0.75rem', marginTop: '0.75rem' }}
+              style={{ borderTop: `1px solid ${theme.border}`, paddingTop: '0.75rem', marginTop: '0.75rem' }}
             >
               <p>
                 Empadre #{c.id} — {String(c.fecha_empadre).slice(0, 10)} — resultado:{' '}

@@ -55,7 +55,7 @@ const Auditoria = () => {
       {error && <div style={s.error}>{error}</div>}
       {ok && <div style={s.ok}>{ok}</div>}
 
-      <form onSubmit={enviarAnular} style={{ ...s.card, ...s.row }}>
+      <form onSubmit={enviarAnular} style={s.cardRow}>
         <select
           style={s.select}
           value={anular.tipo}

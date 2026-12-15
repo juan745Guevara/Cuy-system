@@ -171,7 +171,7 @@ const SelectorAnimales = ({ animales, value, onChange }: Props) => {
           >
             <input type="checkbox" checked={marcados.has(a.id)} onChange={() => alternar(a.id)} />
             <strong>{a.codigo}</strong>
-            <span style={{ color: theme.muted }}>
+            <span style={s.muted}>
               {[a.sexo === 'H' ? 'Hembra' : 'Macho', a.categoria, a.raza, ubicacion(a)]
                 .filter(Boolean)
                 .join(' · ')}

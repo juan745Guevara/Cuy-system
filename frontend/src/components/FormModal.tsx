@@ -273,7 +273,7 @@ export function CheckOption({
           borderRadius: 6,
           display: 'grid',
           placeItems: 'center',
-          background: checked ? theme.maroon : '#fff',
+          background: checked ? theme.maroon : theme.white,
           border: `1.5px solid ${checked ? theme.maroon : theme.border}`,
           boxShadow: focused ? '0 0 0 3px rgba(122, 18, 22, 0.25)' : 'none',
           transition: 'background 140ms ease, border-color 140ms ease, box-shadow 140ms ease',

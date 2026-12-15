@@ -209,7 +209,7 @@ const Areas = () => {
                   <td style={s.td}>{propositoLabel(a.proposito)}</td>
                   <td style={s.td}>
                     {js.length === 0 ? (
-                      <span style={{ color: theme.muted }}>Sin jaulas</span>
+                      <span style={s.muted}>Sin jaulas</span>
                     ) : (
                       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
                         {js.map((j) => (

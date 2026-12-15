@@ -117,7 +117,7 @@ function BioStep({ n, name, time, count, route, navigate, active, last }) {
           gap: '0.4rem',
           border: `1px solid ${theme.border}`,
           borderTop: `3px solid ${active ? theme.maroon : theme.border}`,
-          background: '#FFFFFF',
+          background: theme.white,
           cursor: 'pointer',
           fontFamily: theme.fontBody,
           padding: '1rem 0.6rem',
@@ -144,7 +144,7 @@ function BioStep({ n, name, time, count, route, navigate, active, last }) {
             fontSize: '0.8rem',
             fontWeight: 800,
             flexShrink: 0,
-            color: active ? '#FFF' : theme.maroon,
+            color: active ? theme.white : theme.maroon,
             background: active ? theme.maroon : theme.creamDeep,
           }}
         >
@@ -171,8 +171,8 @@ function CageCell({ cage, onOpen }) {
     cage.capacidad_maxima > 0 ? Math.round((cage.ocupacion / cage.capacidad_maxima) * 100) : cage.ocupacion > 0 ? 100 : 0;
   const status = cage.ocupacion === 0 ? 'empty' : pct > 100 ? 'danger' : pct >= 80 ? 'warn' : 'ok';
   const borderColor =
-    status === 'danger' ? theme.danger : status === 'warn' ? '#B45309' : status === 'ok' ? '#15803D' : theme.border;
-  const bg = status === 'danger' ? '#FFF5F5' : status === 'warn' ? '#FFFDF5' : status === 'empty' ? '#FAFAF6' : '#FFFFFF';
+    status === 'danger' ? theme.danger : status === 'warn' ? theme.warning : status === 'ok' ? theme.success : theme.border;
+  const bg = status === 'danger' ? '#FFF5F5' : status === 'warn' ? '#FFFDF5' : status === 'empty' ? '#FAFAF6' : theme.white;
 
   return (
     <button
@@ -343,8 +343,8 @@ const Dashboard = () => {
 
   const statusJaula = {
     danger: { label: 'Sobrecupo (>100%)', color: theme.danger, bg: '#FBE9E9' },
-    warn: { label: 'Capacidad límite (80-100%)', color: '#B45309', bg: '#FEF3C7' },
-    ok: { label: 'Óptimo (<80%)', color: '#15803D', bg: '#DCFCE7' },
+    warn: { label: 'Capacidad límite (80-100%)', color: theme.warning, bg: '#FEF3C7' },
+    ok: { label: 'Óptimo (<80%)', color: theme.success, bg: '#DCFCE7' },
     empty: { label: 'Vacía', color: theme.muted, bg: '#EFEAE0' },
   };
 
@@ -650,7 +650,7 @@ const Dashboard = () => {
                     height: '100%',
                     width: `${pctOcupacionGlobal}%`,
                     borderRadius: 99,
-                    background: pctOcupacionGlobal >= 100 ? theme.danger : pctOcupacionGlobal >= 80 ? '#B45309' : '#15803D',
+                    background: pctOcupacionGlobal >= 100 ? theme.danger : pctOcupacionGlobal >= 80 ? theme.warning : theme.success,
                   }}
                 />
               </div>
@@ -768,15 +768,15 @@ const Dashboard = () => {
               </div>
               <div style={{ flex: 1, fontSize: '0.85rem' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', padding: '0.25rem 0' }}>
-                  <span style={{ color: theme.muted }}>Área</span>
+                  <span style={s.muted}>Área</span>
                   <strong>{jaulaAbierta.areaNombre}</strong>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', padding: '0.25rem 0' }}>
-                  <span style={{ color: theme.muted }}>Propósito</span>
+                  <span style={s.muted}>Propósito</span>
                   <strong>{jaulaAbierta.proposito}</strong>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', padding: '0.25rem 0' }}>
-                  <span style={{ color: theme.muted }}>Ocupación</span>
+                  <span style={s.muted}>Ocupación</span>
                   <strong>
                     {jaulaAbierta.ocupacion} / {jaulaAbierta.capacidad_maxima}
                   </strong>

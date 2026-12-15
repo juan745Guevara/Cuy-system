@@ -2,7 +2,9 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import api from '@/lib/api';
-import { page as s } from '@/lib/ui';
+import { page as s, theme } from '@/lib/ui';
+import { listarAnimales } from '@/lib/animales';
+import SelectorAnimal from '@/components/SelectorAnimal';
 import { clearDraft, loadDraft, saveDraft } from '@/lib/draftForm';
 import { hoyLocal, fechaCorta } from '@/lib/fechas';
 import { mensajeDeError } from '@/lib/errores';
@@ -37,12 +39,12 @@ const Empadres = () => {
     setLoading(true);
     try {
       const [h, m, j] = await Promise.all([
-        api.get('/animals', { params: { sexo: 'H', estado: 'activo' } }),
-        api.get('/animals', { params: { sexo: 'M', estado: 'activo' } }),
+        listarAnimales({ sexo: 'H' }),
+        listarAnimales({ sexo: 'M' }),
         api.get('/recintos'),
       ]);
-      setHembras(h.data.data || h.data);
-      setMachos(m.data.data || m.data);
+      setHembras(h);
+      setMachos(m);
       setJaulas(j.data);
     } catch (err: any) {
       setError(mensajeDeError(err, 'Error al cargar datos'));
@@ -137,16 +139,16 @@ const Empadres = () => {
 
       <div style={{ ...s.card, display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
         <div style={{ flex: 1, minWidth: 'min(200px, 100%)' }}>
-          <div style={{ fontWeight: 700, color: step >= 1 ? '#4F0C10' : '#7A6358' }}>Paso 1: Selección</div>
-          <div style={{ fontSize: '0.9rem', color: '#7A6358' }}>Reproductoras/reproductores + fechas</div>
+          <div style={{ fontWeight: 700, color: step >= 1 ? theme.maroonDeep : theme.muted }}>Paso 1: Selección</div>
+          <div style={{ fontSize: '0.9rem', color: theme.muted }}>Reproductoras/reproductores + fechas</div>
         </div>
         <div style={{ flex: 1, minWidth: 'min(200px, 100%)' }}>
-          <div style={{ fontWeight: 700, color: step >= 2 ? '#4F0C10' : '#7A6358' }}>Paso 2: Confirmación</div>
-          <div style={{ fontSize: '0.9rem', color: '#7A6358' }}>Revisar datos antes de registrar</div>
+          <div style={{ fontWeight: 700, color: step >= 2 ? theme.maroonDeep : theme.muted }}>Paso 2: Confirmación</div>
+          <div style={{ fontSize: '0.9rem', color: theme.muted }}>Revisar datos antes de registrar</div>
         </div>
         <div style={{ flex: 1, minWidth: 'min(200px, 100%)' }}>
-          <div style={{ fontWeight: 700, color: step >= 3 ? '#4F0C10' : '#7A6358' }}>Paso 3: Resultados</div>
-          <div style={{ fontSize: '0.9rem', color: '#7A6358' }}>Resumen del registro</div>
+          <div style={{ fontWeight: 700, color: step >= 3 ? theme.maroonDeep : theme.muted }}>Paso 3: Resultados</div>
+          <div style={{ fontSize: '0.9rem', color: theme.muted }}>Resumen del registro</div>
         </div>
       </div>
 
@@ -161,18 +163,12 @@ const Empadres = () => {
               value={form.fecha_empadre}
               onChange={(e) => setForm({ ...form, fecha_empadre: e.target.value })}
             />
-            <select
-              style={s.select}
+            <SelectorAnimal
+              animales={machos}
+              placeholder="Macho (opcional)"
               value={form.id_macho}
-              onChange={(e) => setForm({ ...form, id_macho: e.target.value })}
-            >
-              <option value="">Macho (opcional)</option>
-              {machos.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.codigo}
-                </option>
-              ))}
-            </select>
+              onChange={(v) => setForm({ ...form, id_macho: v })}
+            />
             <select
               style={s.select}
               value={form.id_jaula}
@@ -227,7 +223,7 @@ const Empadres = () => {
           </div>
           <p>Hembras ({form.hembras.length} seleccionadas):</p>
           <div style={s.row}>
-            {hembrasVisibles.length === 0 && <span style={{ color: '#7A6358' }}>Sin hembras para el filtro</span>}
+            {hembrasVisibles.length === 0 && <span style={s.muted}>Sin hembras para el filtro</span>}
             {hembrasVisibles.map((a) => (
               <label key={a.id} style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
                 <input

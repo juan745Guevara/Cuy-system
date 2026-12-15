@@ -2,7 +2,8 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import api from '@/lib/api';
-import { page as s } from '@/lib/ui';
+import { page as s, theme } from '@/lib/ui';
+import { listarAnimales } from '@/lib/animales';
 import CodigoAsignado from '@/components/CodigoAsignado';
 import { mensajeDeError } from '@/lib/errores';
 
@@ -27,11 +28,11 @@ const Reproductores = () => {
       const [r, j, a] = await Promise.all([
         api.get('/cuyes/catalogs/breeds'),
         api.get('/recintos'),
-        api.get('/animals', { params: { sexo: 'M', estado: 'activo' } }),
+        listarAnimales({ sexo: 'M' }),
       ]);
       setRazas(r.data);
       setJaulas(j.data);
-      setLista(a.data.data || a.data);
+      setLista(a);
     } catch (err) {
       setError(mensajeDeError(err, 'Error al cargar'));
     }
@@ -84,7 +85,7 @@ const Reproductores = () => {
       {error && <div style={s.error}>{error}</div>}
       {ok && <div style={s.ok}>{ok}</div>}
 
-      <form onSubmit={crear} style={{ ...s.card, ...s.row }}>
+      <form onSubmit={crear} style={s.cardRow}>
         <CodigoAsignado sexo="M" version={altas} />
         <select
           style={s.select}
@@ -98,7 +99,7 @@ const Reproductores = () => {
             </option>
           ))}
         </select>
-        <span style={{ alignSelf: 'center', color: '#7A6358' }} title="La asigna el sistema al guardar">
+        <span style={{ alignSelf: 'center', color: theme.muted }} title="La asigna el sistema al guardar">
           Categoría: <strong>Reproductor</strong>
         </span>
         <select

@@ -231,7 +231,7 @@ const Destetes = () => {
                 >
                   <span style={{ flex: '1 1 200px' }}>
                     <strong>{c.codigo}</strong>{' '}
-                    <span style={{ color: theme.muted }}>{c.sexo === 'H' ? 'Hembra' : 'Macho'}</span>
+                    <span style={s.muted}>{c.sexo === 'H' ? 'Hembra' : 'Macho'}</span>
                   </span>
                   <span role="radiogroup" aria-label={`Destino de ${c.codigo}`}>
                     {DESTINOS.map(([valor, etiqueta]) => (
@@ -300,7 +300,7 @@ const Destetes = () => {
             ))}
           </select>
           {previewPromedio != null && (
-            <span style={{ color: '#4F0C10', fontWeight: 650 }}>
+            <span style={{ color: theme.maroonDeep, fontWeight: 650 }}>
               Promedio al destete: {previewPromedio} g
             </span>
           )}

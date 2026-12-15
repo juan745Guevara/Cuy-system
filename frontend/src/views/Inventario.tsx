@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import api from '@/lib/api';
 import { useNavigate } from '@/lib/navigation';
 import { useAuth } from '../context/AuthContext';
-import { page as s } from '@/lib/ui';
+import { page as s, theme } from '@/lib/ui';
 import ConteoInventario from './ConteoInventario';
 import { mensajeDeError } from '@/lib/errores';
 import { descargarArchivo } from '@/lib/descargas';
@@ -175,7 +175,7 @@ const Inventario = () => {
           <h3 style={{ marginTop: 0 }}>Población actual: {poblacion.total}</h3>
           {matriz ? (
             <>
-              <p style={{ color: '#7A6358', marginTop: 0 }}>Matriz raza × categoría</p>
+              <p style={{ color: theme.muted, marginTop: 0 }}>Matriz raza × categoría</p>
               {renderMatriz()}
             </>
           ) : (
@@ -307,7 +307,7 @@ const Inventario = () => {
                   <td style={s.td}>{g.ventas}</td>
                   <td style={s.td}>
                     {Number(g.id) === Number(granjaActiva) ? (
-                      <span style={{ color: '#7A6358' }}>Granja actual</span>
+                      <span style={s.muted}>Granja actual</span>
                     ) : (
                       <button type="button" style={s.btnGhost} onClick={() => abrirGranja(g.id)}>
                         Abrir
@@ -329,7 +329,7 @@ const Inventario = () => {
 
       <div style={s.card}>
         <h3 style={{ marginTop: 0 }}>Exportar Excel</h3>
-        <p style={{ color: '#7A6358', marginTop: 0 }}>
+        <p style={{ color: theme.muted, marginTop: 0 }}>
           Registros de reproductores y animales activos de la granja activa. El inventario y el
           consolidado usan el periodo elegido arriba ({mes}/{anio}).
         </p>

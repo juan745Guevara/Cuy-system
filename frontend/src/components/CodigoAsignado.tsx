@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import { theme } from '@/lib/ui';
 import api from '@/lib/api';
 
 /**
@@ -33,13 +34,13 @@ export default function CodigoAsignado({ sexo, version = 0 }: { sexo: 'M' | 'H';
         borderRadius: 10,
         border: '1px dashed #C9B8A8',
         background: '#FBF7F2',
-        color: '#4F0C10',
+        color: theme.maroonDeep,
         minHeight: 44,
       }}
     >
-      <span style={{ color: '#7A6358' }}>Código</span>
+      <span style={{ color: theme.muted }}>Código</span>
       <strong style={{ letterSpacing: 0.5 }}>{codigo || '…'}</strong>
-      <span style={{ color: '#7A6358', fontSize: '0.85em' }}>se asigna al guardar</span>
+      <span style={{ color: theme.muted, fontSize: '0.85em' }}>se asigna al guardar</span>
     </div>
   );
 }

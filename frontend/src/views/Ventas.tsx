@@ -2,7 +2,8 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import api, { clearApiCache } from '@/lib/api';
-import { page as s } from '@/lib/ui';
+import { page as s, theme } from '@/lib/ui';
+import { listarAnimales } from '@/lib/animales';
 import SelectorAnimales from '@/components/SelectorAnimales';
 import { clearDraft, loadDraft, saveDraft } from '@/lib/draftForm';
 import { hoyLocal } from '@/lib/fechas';
@@ -65,10 +66,10 @@ const Ventas = () => {
     try {
       const [v, a] = await Promise.all([
         api.get('/cuyes/sales'),
-        api.get('/animals', { params: { estado: 'activo' } }),
+        listarAnimales(),
       ]);
       setLista(v.data);
-      const activos = a.data.data || a.data;
+      const activos = a;
       setAnimales(activos);
       // Un borrador puede traer animales que ya salieron de la granja.
       const vigentes = new Set(activos.map((x) => x.id));
@@ -169,7 +170,7 @@ const Ventas = () => {
       {error && <div style={s.error}>{error}</div>}
       {ok && <div style={s.ok}>{ok}</div>}
 
-      <form onSubmit={crear} style={{ ...s.card, ...s.row }}>
+      <form onSubmit={crear} style={s.cardRow}>
         <SelectorAnimales
           animales={animales}
           value={form.id_animales}
@@ -231,7 +232,7 @@ const Ventas = () => {
       <div style={{ ...s.card, marginTop: '1.2rem' }}>
         <h2 style={{ ...s.title, fontSize: '1.25rem' }}>Descartes para venta</h2>
         {descartes.length === 0 ? (
-          <p style={{ margin: 0, color: '#7A6358' }}>No hay descartes pendientes.</p>
+          <p style={{ margin: 0, color: theme.muted }}>No hay descartes pendientes.</p>
         ) : (
           <>
             <div style={s.row}>

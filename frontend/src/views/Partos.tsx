@@ -2,7 +2,9 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import api from '@/lib/api';
-import { page as s } from '@/lib/ui';
+import { page as s, theme } from '@/lib/ui';
+import { listarAnimales } from '@/lib/animales';
+import SelectorAnimal from '@/components/SelectorAnimal';
 import { clearDraft, loadDraft, promedioPesos, saveDraft } from '@/lib/draftForm';
 import { hoyLocal } from '@/lib/fechas';
 import { mensajeDeError } from '@/lib/errores';
@@ -38,10 +40,10 @@ const Partos = () => {
     try {
       const [p, h] = await Promise.all([
         api.get('/cuyes/births'),
-        api.get('/animals', { params: { sexo: 'H', estado: 'activo' } }),
+        listarAnimales({ sexo: 'H' }),
       ]);
       setLista(p.data);
-      setHembras(h.data.data || h.data);
+      setHembras(h);
     } catch (err) {
       setError(mensajeDeError(err, 'Error al cargar partos'));
     }
@@ -113,19 +115,13 @@ const Partos = () => {
 
       <form onSubmit={crear} style={s.card}>
         <div style={s.row}>
-          <select
-            style={s.select}
+          <SelectorAnimal
+            animales={hembras}
             required
+            placeholder="Hembra"
             value={form.id_hembra}
-            onChange={(e) => setField('id_hembra', e.target.value)}
-          >
-            <option value="">Hembra</option>
-            {hembras.map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.codigo}
-              </option>
-            ))}
-          </select>
+            onChange={(v) => setField('id_hembra', v)}
+          />
           <input
             style={s.input}
             type="date"
@@ -164,7 +160,7 @@ const Partos = () => {
             onChange={(e) => setField('muertos', e.target.value)}
           />
         </div>
-        <p style={{ margin: '0.5rem 0 0.35rem', color: '#7A6358' }}>Pesos nacimiento (g) — machos</p>
+        <p style={{ margin: '0.5rem 0 0.35rem', color: theme.muted }}>Pesos nacimiento (g) — machos</p>
         <div style={s.row}>
           {['peso_m1', 'peso_m2', 'peso_m3'].map((k, i) => (
             <input
@@ -179,7 +175,7 @@ const Partos = () => {
             />
           ))}
         </div>
-        <p style={{ margin: '0.5rem 0 0.35rem', color: '#7A6358' }}>Pesos nacimiento (g) — hembras</p>
+        <p style={{ margin: '0.5rem 0 0.35rem', color: theme.muted }}>Pesos nacimiento (g) — hembras</p>
         <div style={s.row}>
           {['peso_h1', 'peso_h2', 'peso_h3'].map((k, i) => (
             <input
@@ -194,7 +190,7 @@ const Partos = () => {
             />
           ))}
           {previewPromedio != null && (
-            <span style={{ color: '#4F0C10', fontWeight: 650 }}>
+            <span style={{ color: theme.maroonDeep, fontWeight: 650 }}>
               Promedio preview: {previewPromedio} g
             </span>
           )}

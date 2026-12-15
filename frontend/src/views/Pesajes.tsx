@@ -2,7 +2,9 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import api from '@/lib/api';
-import { page as s } from '@/lib/ui';
+import { page as s, theme } from '@/lib/ui';
+import { listarAnimales } from '@/lib/animales';
+import SelectorAnimal from '@/components/SelectorAnimal';
 import { clearDraft, loadDraft, saveDraft } from '@/lib/draftForm';
 import { hoyLocal } from '@/lib/fechas';
 import { mensajeDeError } from '@/lib/errores';
@@ -34,11 +36,11 @@ const Pesajes = () => {
   const load = useCallback(async () => {
     try {
       const [a, j, r] = await Promise.all([
-        api.get('/animals', { params: { estado: 'activo' } }),
+        listarAnimales(),
         api.get('/recintos'),
         api.get('/weighings/ranges').catch(() => ({ data: null })),
       ]);
-      setAnimales(a.data.data || a.data);
+      setAnimales(a);
       setJaulas(j.data);
       setRangos(r.data);
     } catch (err) {
@@ -169,7 +171,7 @@ const Pesajes = () => {
       </div>
 
       {tab === 'individual' && (
-        <form onSubmit={registrar} style={{ ...s.card, ...s.row }}>
+        <form onSubmit={registrar} style={s.cardRow}>
           {rangos?.especie && (
             <p style={{ ...s.sub, width: '100%', marginBottom: 0 }}>
               Unidad: gramos · especie {rangos.especie.min}-{rangos.especie.max} g
@@ -182,19 +184,13 @@ const Pesajes = () => {
             value={form.fecha}
             onChange={(e) => setForm({ ...form, fecha: e.target.value })}
           />
-          <select
-            style={s.select}
+          <SelectorAnimal
+            animales={animales}
             required
+            placeholder="Animal"
             value={form.id_animal}
-            onChange={(e) => setForm({ ...form, id_animal: e.target.value })}
-          >
-            <option value="">Animal</option>
-            {animales.map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.codigo}
-              </option>
-            ))}
-          </select>
+            onChange={(v) => setForm({ ...form, id_animal: v })}
+          />
           <input
             style={s.input}
             type="number"
@@ -273,18 +269,12 @@ const Pesajes = () => {
       {tab === 'evolucion' && (
         <div style={s.card}>
           <div style={s.row}>
-            <select
-              style={s.select}
+            <SelectorAnimal
+              animales={animales}
+              placeholder="Animal"
               value={form.id_animal}
-              onChange={(e) => setForm({ ...form, id_animal: e.target.value })}
-            >
-              <option value="">Animal</option>
-              {animales.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.codigo}
-                </option>
-              ))}
-            </select>
+              onChange={(v) => setForm({ ...form, id_animal: v })}
+            />
             <button type="button" style={s.btn} onClick={verEvolucion}>
               Ver evolución
             </button>
@@ -321,7 +311,7 @@ const Pesajes = () => {
                   style={{
                     width: 18,
                     height: `${(Number(h.peso_gramos ?? h.promedio) / maxPeso) * 100}%`,
-                    background: '#7A1216',
+                    background: theme.maroon,
                     minHeight: 4,
                   }}
                 />

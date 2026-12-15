@@ -27,8 +27,11 @@ export function Link({ to, href, children, ...props }: LinkProps) {
 export function useNavigate() {
   const router = useRouter();
   return (to: string, options?: NavigateOptions) => {
+    // El origen vale solo para la página a la que se va; si no, todas dirían «Volver a…» lo mismo.
     if (options?.state?.from) {
-      sessionStorage.setItem('navFrom', options.state.from);
+      sessionStorage.setItem('navFrom', JSON.stringify({ to: to.split('?')[0], from: options.state.from }));
+    } else {
+      sessionStorage.removeItem('navFrom');
     }
     if (options?.replace) router.replace(to);
     else router.push(to);
@@ -39,8 +42,12 @@ export function useLocation() {
   const pathname = usePathname() || '/';
   let state: { from?: string } | null = null;
   if (typeof window !== 'undefined') {
-    const from = sessionStorage.getItem('navFrom');
-    if (from) state = { from };
+    try {
+      const guardado = JSON.parse(sessionStorage.getItem('navFrom') || 'null');
+      if (guardado?.to === pathname && guardado.from) state = { from: guardado.from };
+    } catch {
+      sessionStorage.removeItem('navFrom');
+    }
   }
   return { pathname, state };
 }

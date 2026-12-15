@@ -112,7 +112,7 @@ const Alertas = () => {
   };
 
   const cardStyle: React.CSSProperties = {
-    background: '#fff',
+    background: theme.white,
     border: `1px solid ${theme.border}`,
     borderRadius: theme.radiusSm,
     padding: '0.75rem',
