@@ -132,13 +132,13 @@ Deben resolverse antes de pasar a diseño e implementación:
 
 1. ¿Cuántas granjas hay hoy y cuáles se sumarán? ¿Qué áreas tiene cada una y qué jaulas van en cada área?
 2. ¿Cuántos Superadmin habrá y quién crea los primeros Admin?
-3. ¿Los nombres finales de los roles operativos serán Encargado y Supervisor, u otros? (ver [02-actores.md](02-actores.md))
+3. ¿Los nombres finales de los roles operativos serán Encargado y Supervisor, u otros? (ver [actores.md](actores.md))
 4. ¿Un Admin puede tener varias granjas, o uno por granja?
 5. ¿Existe el rol de auxiliar/practicante o solo encargado y supervisor?
 6. ¿El reporte a la facultad se entrega por granja, consolidado, o ambos?
 7. Plazos reales del manejo: gestación, días al destete, edad de empadre, edad de paso a recría (CUY-17).
 8. Rangos de peso aceptables por categoría (CUY-16) y capacidad máxima por jaula (NUC-18).
-9. ¿Se migra el historial de los Excel actuales y desde qué fecha? (ver [05-modulos-futuros.md](05-modulos-futuros.md))
+9. ¿Se migra el historial de los Excel actuales y desde qué fecha? (ver [modulos-futuros.md](modulos-futuros.md))
 10. ¿Los conejos se registran individualmente o solo en el conteo mensual del inventario?
 11. Confirmar que las plantillas Excel entregadas son las vigentes para el año en curso.
 
@@ -146,8 +146,8 @@ Deben resolverse antes de pasar a diseño e implementación:
 
 | Documento | Contenido |
 |---|---|
-| [01-vision.md](01-vision.md) | Problema, estructura especie/granja/área/jaula, alcance, comparación con Quwi, restricciones técnicas |
-| [02-actores.md](02-actores.md) | Actores y matriz de permisos |
+| [vision.md](vision.md) | Problema, estructura especie/granja/área/jaula, alcance, comparación con Quwi, restricciones técnicas |
+| [actores.md](actores.md) | Actores y matriz de permisos |
 | [historias-de-usuario.md](historias-de-usuario.md) | NUC-01 a NUC-41 y CUY-01 a CUY-24 |
-| [05-modulos-futuros.md](05-modulos-futuros.md) | Cómo agregar conejos, chanchos u otra especie |
-| [06-backlog.md](06-backlog.md) | Este documento |
+| [modulos-futuros.md](modulos-futuros.md) | Cómo agregar conejos, chanchos u otra especie |
+| [backlog.md](backlog.md) | Este documento |

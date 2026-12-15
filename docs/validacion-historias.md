@@ -1,20 +1,27 @@
 # Validación de historias de usuario contra la implementación
 
-**Facultad de Zootecnia — UNAS** · Revisión estática del código (backend Express en `backend/src/`, frontend React en `frontend/src/`).
+**Facultad de Zootecnia — UNAS** · Revisión del código actual: backend NestJS (`backend/src/`) y frontend Next.js (`frontend/src/`).
 
-Fecha: 15/09/2026 · Documento fuente: [historias-de-usuario.md](historias-de-usuario.md)
+Fecha: 14/12/2026 · Documento fuente: [historias-de-usuario.md](historias-de-usuario.md) · Reemplaza la revisión del 15/09/2026, que se hizo sobre la versión anterior en Express.
+
+## Cómo se revisó
+
+- Cada criterio de aceptación se buscó en el controlador, el servicio y la pantalla que lo implementan.
+- Lo que se corrigió en los issues #5 a #10 y #13 se comprobó con pruebas automáticas (`npm test`, 59 pruebas contra PostgreSQL) y en el navegador.
+- Una historia es **parcial (`⚠️`)** si incumple al menos un criterio. En ese caso la nota dice qué criterio falta y en qué issue se resuelve.
+- Las brechas que aún no tienen issue se agrupan al final como **pendientes A a I**, para crearlas en GitHub.
 
 ## Resultado general
 
-**49 de 65 historias cumplen sus criterios de aceptación (`✅`)** · **16 son parciales (`⚠️`)** · **0 sin implementar (`❌`)**.
-
-Todas las historias tienen al menos una implementación básica (ruta API + pantalla). Las parciales incumplen uno o más criterios de aceptación.
+**49 de 65 historias cumplen sus criterios (`✅`)** · **16 son parciales (`⚠️`)** · **0 sin implementar (`❌`)**.
 
 | Parte | Total | ✅ | ⚠️ | ❌ |
 |---|---|---|---|---|
 | Núcleo (NUC-01 a NUC-41) | 41 | 34 | 7 | 0 |
 | Módulo cuyes (CUY-01 a CUY-24) | 24 | 15 | 9 | 0 |
 | **Total** | **65** | **49** | **16** | **0** |
+
+El total coincide con la revisión anterior, pero no son las mismas historias. Ahora cumplen las alertas (NUC-33, CUY-18), la continuidad del resumen mensual (NUC-29 en el cálculo), la auditoría (NUC-41), los borradores (NUC-38), el ranking (CUY-19), los descartes agrupados (CUY-21) y los rangos de peso (CUY-16 en lo persistente). Esta revisión, en cambio, encontró fallas nuevas en las exportaciones, en los códigos duplicados y en algunas fechas.
 
 ---
 
@@ -24,92 +31,92 @@ Todas las historias tienen al menos una implementación básica (ruta API + pant
 
 | Hist | Estado | Sustento en el código | Notas |
 |---|---|---|---|
-| NUC-01 | ✅ | `auth.routes.js` login/logout, JWT 8 h, idle 30 min en `AuthContext.js` | Credenciales incorrectas con mensaje genérico; alcance de granjas por usuario. |
-| NUC-02 | ✅ | `SeleccionGranja.js` (especie → granja), `Layout.js` "Cambiar granja", auto-selección con 1 granja | Todo registro asocia la granja activa vía header `x-granja-id`. |
-| NUC-03 | ✅ | `Dashboard.js` (población, categorías, ocupación por área, movimientos del mes, alertas, accesos) | Números salen de los mismos endpoints del inventario. |
-| NUC-04 | ✅ | `granjas.routes.js` POST + desactivar (solo superadmin); `requireFarmAccess` bloquea escritura en granja desactivada | Especie inmutable por diseño (no hay endpoint que la cambie). |
-| NUC-05 | ✅ | `PUT /granjas/:id/usuarios` y `PATCH /usuarios/:id` | Quitar acceso no borra registros (join `usuario_granjas`). |
-| NUC-06 | ✅ | `usuarios.routes.js` POST (rol admin solo superadmin), PATCH | Edita alcance y desactiva. |
-| NUC-07 | ✅ | `usuarios.routes.js` (admin crea encargado/supervisor/auxiliar) | No puede crear admin ni superadmin. |
-| NUC-08 | ✅ | Validación de subconjunto de granjas + `audit_log 'escalada_bloqueada'`; front limita roles | Un admin no puede ampliarse su propio alcance (403). |
+| NUC-01 | ✅ | `auth.controller.ts` (login, logout, me); `AuthContext.tsx` cierra la sesión tras 30 min sin actividad | Mensaje genérico ante credenciales incorrectas. |
+| NUC-02 | ✅ | `/seleccionar-granja` (especie → granja); `FarmScope` y `FarmAccessGuard` en el backend | Con una sola granja se elige sola. |
+| NUC-03 | ✅ | `Dashboard.tsx` con `inventory/monthly-summary`, ocupación y alertas | Usa los mismos endpoints que el inventario. |
+| NUC-04 | ✅ | `farms.controller.ts` (crear, editar, desactivar) | La especie no se puede cambiar. |
+| NUC-05 | ✅ | `PUT /farms/:id/users` | Quitar acceso no borra registros. |
+| NUC-06 | ✅ | `users.controller.ts` | Solo el superadmin crea o desactiva admins. |
+| NUC-07 | ✅ | `users.service.ts` | El admin no crea admins ni superadmins. |
+| NUC-08 | ✅ | `users.repository.ts` registra `escalada_bloqueada` | Rechazo con mensaje claro. |
 
 ### Épica N2 — Ficha de animal (NUC-09 a NUC-12)
 
 | Hist | Estado | Sustento | Notas |
 |---|---|---|---|
-| NUC-09 | ✅ | `animales.routes.js` POST | Código/sexo obligatorios; raza de catálogo; jaula obligatoria; especie de la granja. |
-| NUC-10 | ✅ | `PATCH /animales/:id` + ficha con historial | Baja con fecha/motivo; particularidades se agregan sin sobrescribir. |
-| NUC-11 | ✅ | `GET /animales/buscar/:codigo` | Normaliza código; historial completo (eventos unificados); sugiere registrar. |
-| NUC-12 | ✅ | `GET /animales` con filtros combinados + orden + export | `Animales.js`: cascada área → jaula, cuenta resultados. |
+| NUC-09 | ✅ | `POST /animals` | Código y sexo obligatorios; raza de catálogo; jaula obligatoria. |
+| NUC-10 | ✅ | `PATCH /animals/:id` (`PastDate` para la fecha de baja) | Las particularidades se agregan sin sobrescribir. |
+| NUC-11 | ✅ | `GET /animals/search/:codigo` | Normaliza el código; línea de tiempo con todos los eventos. |
+| NUC-12 | ✅ | `GET /animals` con filtros combinados y orden; `Animales.tsx` | La exportación de la lista es NUC-37. |
 
 ### Épica N3 — Áreas, jaulas y movimientos (NUC-13 a NUC-20)
 
 | Hist | Estado | Sustento | Notas |
 |---|---|---|---|
-| NUC-13 | ✅ | `jaulas.routes.js` | Nombre único normalizado (`UPPER(REPLACE)`), área obligatoria, desactivación soft. |
-| NUC-14 | ✅ | `POST /movimientos/traslado` | Multi-animal, jaula completa, validación fecha ≥ nacimiento, motivo opcional. |
-| NUC-15 | ✅ | `GET /movimientos/animal/:id`, `/jaula/:id?fecha` | Recorrido con transferencias; ocupación por fecha. |
-| NUC-16 | ✅ | `areas.routes.js` | Propósito de lista; desactivar exige reubicar jaulas; jaula sin área no existe. |
-| NUC-17 | ✅ | `GET /areas/resumen` + `Areas.js` | Distingue jaulas vacías/ocupadas. |
-| NUC-18 | ✅ | `GET /jaulas/ocupacion`, `/movimientos/sobrecupo` + confirmación 409 no bloqueante |   |
-| NUC-19 | ✅ | `movimientos.routes.js` (aviso `area` con motivo obligatorio), `/movimientos/fuera-de-area` | Reglas en `utils/propositoArea.js`. |
-| NUC-20 | ✅ | `POST /movimientos/transferencia` (misma especie, colisión de código, `canTransfer`) | Autorización supervisor/admin en backend; motivo obligatorio. |
+| NUC-13 | ✅ | `recintos.controller.ts` | Nombre normalizado y único por granja; desactivación sin borrar. |
+| NUC-14 | ✅ | `POST /cuyes/movements/relocate` | Varios animales o jaula completa; fecha entre el nacimiento y hoy. |
+| NUC-15 | ✅ | `GET /cuyes/movements/animal/:id` y `/cage/:id`; historial de la ficha | Desde #9 el destete deja su traslado con motivo «Destete». |
+| NUC-16 | ✅ | `areas.controller.ts` | Desactivar exige reubicar las jaulas. |
+| NUC-17 | ✅ | `GET /areas/summary`; `Areas.tsx` | Distingue jaulas vacías y ocupadas. |
+| NUC-18 | ✅ | `cage-checks.ts` (409 que se confirma), `GET /cuyes/movements/overcapacity` | La misma regla vale para Movimientos y destete (#9). |
+| NUC-19 | ✅ | `area-purpose.ts`, `GET /cuyes/movements/out-of-area` | Confirmar en Movimientos pide motivo. |
+| NUC-20 | ✅ | `POST /cuyes/movements/transfer` (roles superadmin, admin, supervisor) | Misma especie, choque de código y alcance en ambas granjas. |
 
 ### Épica N4 — Pesaje (NUC-21 a NUC-23)
 
 | Hist | Estado | Sustento | Notas |
 |---|---|---|---|
-| NUC-21 | ✅ | `pesajes.routes.js` POST | Rechazo duro fuera de rango de especie (20–3000 g); no fecha futura. |
-| NUC-22 | ✅ | `POST /pesajes/lote` | Omite animales sin peso, informa cuántos registró. |
-| NUC-23 | ✅ | `GET /pesajes/animal/:id` (ganancia), `/pesajes/promedio` + gráfico en `Pesajes.js` |   |
+| NUC-21 | ✅ | `POST /weighings` | Rechaza fuera de 20–3000 g; pide confirmar fuera del rango de la categoría. Fecha imposible: ver NUC-39. |
+| NUC-22 | ✅ | `POST /weighings/batch` | Omite los que no tienen peso e informa cuántos registró. |
+| NUC-23 | ✅ | `GET /weighings/animal/:id` (ganancia), `/average`; gráfico de barras en `Pesajes.tsx` | |
 
 ### Épica N5 — Sanidad (NUC-24 a NUC-25)
 
 | Hist | Estado | Sustento | Notas |
 |---|---|---|---|
-| NUC-24 | ✅ | `tratamientos.routes.js` POST | Fecha de término calculada; alcance animal/jaula/área/grupo. |
-| NUC-25 | ✅ | `GET /tratamientos`, `/en-curso`, `PATCH /:id/terminar` + tratamientos en ficha |   |
+| NUC-24 | ✅ | `POST /treatments` | Calcula la fecha de término; animal, jaula, área o grupo. |
+| NUC-25 | ✅ | `GET /treatments/in-progress?id_area`, `PATCH /treatments/:id/complete` | |
 
 ### Épica N6 — Mortalidad y ventas (NUC-26 a NUC-27)
 
 | Hist | Estado | Sustento | Notas |
 |---|---|---|---|
-| NUC-26 | ✅ | `mortalidad.routes.js` POST | Identificado (da de baja) o por cantidad (tope de población por categoría); jaula opcional. |
-| NUC-27 | ✅ | `ventas.routes.js` POST | Comprador/precio opcionales; tope de población; transferencias por separado. |
+| NUC-26 | ✅ | `POST /mortality`; `SelectorAnimales.tsx` | Desde #5, al escribir una cantidad el sistema propone los animales y da de baja a esos. Así la población nunca queda descuadrada. Los nacidos muertos pasan solos desde el parto (#8). |
+| NUC-27 | ✅ | `POST /cuyes/sales` | Igual que NUC-26: la cantidad se cubre con animales concretos (#5). Exige el comprobante de caja. |
 
 ### Épica N7 — Inventario y población (NUC-28 a NUC-32)
 
 | Hist | Estado | Sustento | Notas |
 |---|---|---|---|
-| NUC-28 | ✅ | `GET /inventario/poblacion` | Por raza/categoría/sexo, población a una fecha, detalle. |
-| NUC-29 | ⚠️ | `GET /inventario/resumen-mensual` | `continuidad_ok: true` está **hardcodeado** (`inventario.routes.js:173`); no valida que población final = inicial del mes siguiente. |
-| NUC-30 | ✅ | `GET /inventario/consolidado` | Solo especies con granjas asignadas; evita duplicados de transferencias. |
-| NUC-31 | ✅ | `GET /inventario/por-area`, `/por-categoria-area` | Suma por área = población total. |
-| NUC-32 | ✅ | `GET /inventario/consolidado` (por granja + totales por especie + total institucional) | Alcance respetado. |
+| NUC-28 | ⚠️ | `GET /cuyes/inventory/population` | **Falta:** «ver la población a una fecha». El cálculo usa la fecha en que se cargó el animal (`created_at`), no la de su nacimiento o ingreso, así que un animal cargado tarde no aparece en fechas anteriores. → Pendiente D. |
+| NUC-29 | ⚠️ | `GET /cuyes/inventory/monthly-summary` | La continuidad se calcula de verdad (población inicial + nacimientos − mortalidad − ventas ± transferencias = final). Los nacidos muertos cuentan en ambos lados (#8). **Falta:** «Puedo exportar este cuadro»: el botón de Inventario llama a una ruta que no existe. → Pendiente A. |
+| NUC-30 | ✅ | `GET /cuyes/inventory/consolidated` | Agrupa por especie; solo las granjas del usuario. |
+| NUC-31 | ✅ | `GET /cuyes/inventory/by-area`, `/by-category-area` | |
+| NUC-32 | ⚠️ | `inventory.service.ts` `getConsolidated`; tabla en `Inventario.tsx` | Muestra una fila por granja y los totales. **Falta:** filtrar por especie y abrir una granja desde el consolidado. → Pendiente E. |
 
 ### Épica N8 — Alertas (NUC-33 a NUC-35)
 
 | Hist | Estado | Sustento | Notas |
 |---|---|---|---|
-| NUC-33 | ⚠️ | `alertas.routes.js` GET | Solo se calculan `parto_proximo` y `destete_pendiente`. `empadre_disponible` y `sin_prenez` están en la config pero **no se generan**. |
-| NUC-34 | ✅ | `POST /alertas/descartar` + cierre automático al registrar |   |
-| NUC-35 | ✅ | `GET/PUT /alertas/config` | Por granja; desactivable; afecta solo alertas futuras. |
+| NUC-33 | ✅ | `alerts.service.ts` (cuatro tipos) | Desde #10 cada «Ir» abre una página que existe; «sin preñez» abre la ficha de la hembra. Una prueba lo comprueba. |
+| NUC-34 | ✅ | `POST /cuyes/alerts/discard`; cierre automático al registrar el evento | Las descartadas quedan en su columna. |
+| NUC-35 | ✅ | `GET/PUT /cuyes/alerts/config` | Por granja; se puede desactivar cada tipo. |
 
 ### Épica N9 — Reportes y exportación (NUC-36 a NUC-37)
 
 | Hist | Estado | Sustento | Notas |
 |---|---|---|---|
-| NUC-36 | ⚠️ | `reportes.routes.js` (ExcelJS, encabezado oficial, aviso sin datos) | El **consolidado multi-granja solo existe como JSON** (`/inventario/consolidado`), no como Excel. |
-| NUC-37 | ⚠️ | `GET /reportes/animales` | Solo permite filtrar por `id_area`; no exporta el resultado de una lista filtrada combinada de NUC-12 (sexo/raza/categoría/jaula/q). |
+| NUC-36 | ⚠️ | `reports.controller.ts` (`females`, `males`, `monthly-inventory`, `animals`, `consolidated`) | Los archivos se generan con el encabezado oficial. **Falta:** los cuatro botones de `Inventario.tsx` llaman a `/reports/...` sin el prefijo `/cuyes`, así que dan 404. El de inventario además usa `inventory-mensual` en lugar de `monthly-inventory`. El consolidado en Excel no tiene botón. → Pendiente A. |
+| NUC-37 | ⚠️ | `GET /cuyes/reports/animals` | **Falta:** «exportar el resultado de una lista filtrada». La pantalla envía sexo, jaula y búsqueda, pero el reporte solo aplica estado, área, raza y categoría. Tampoco hay rango de fechas. → Pendiente A. |
 
 ### Épica N10 — Confiabilidad de los datos (NUC-38 a NUC-41)
 
 | Hist | Estado | Sustento | Notas |
 |---|---|---|---|
-| NUC-38 | ⚠️ | `utils/draftForm.js` (sessionStorage) | Borrador **solo en Animales, Partos y Destetes**; faltan Movimientos, Empadres, Sanidad, Pesaje por lote. |
-| NUC-39 | ⚠️ | Validaciones puntuales en varios endpoints | Fecha futura validada solo en empadres, movimientos y pesajes; `isValidDateStr` no se aplica a partos, mortalidad, ventas ni tratamientos. |
-| NUC-40 | ✅ | `normalizeCodigo` + `UNIQUE(id_granja, codigo_norm)` + reuso con confirmación | Mensaje de duplicado muestra el animal. |
-| NUC-41 | ⚠️ | `utils/audit.js` (`writeAudit`), `auditoria.routes.js` (anular) | `audit_log` solo recibe login, logout, `escalada_bloqueada` y anulaciones de mortalidad/venta. El resto del CRUD guarda `created_by` pero **sin historial antes/después** por registro. |
+| NUC-38 | ✅ | `draftForm.ts` en Animales, Partos, Destetes, Empadres, Mortalidad, Movimientos, Pesajes, Sanidad y Ventas | |
+| NUC-39 | ⚠️ | `isValidDateStr` y `esFechaFutura` en venta, mortalidad, parto, destete, empadre y sanidad (probado en `reglas.unit.test.ts`) | **Falta:** «rechaza fechas imposibles» en traslados, transferencias y pesajes. Ahí solo se compara el texto con hoy, así que `2025-02-29` llega a la base y responde error 500. → Pendiente C. |
+| NUC-40 | ⚠️ | `normalizeCodigo` + `UNIQUE(id_granja, codigo_norm)`; `animals.service.ts` muestra el animal y pide confirmar la reutilización | **Falta:** «al repetir un código, lo impide y muestra el animal», en reproductoras, reproductores, razas, categorías, áreas y jaulas. Esos servicios esperan el error `23505`, pero el puente SQL de Prisma lo entrega como `P2010` (con `23505` dentro de `meta`): el duplicado responde 500. Comprobado contra PostgreSQL. → Pendiente B. |
+| NUC-41 | ✅ | `audit.write` con `antes`/`despues` en 18 servicios; `GET /audit?entidad&id_entidad`; anulación de ventas y mortalidades (#5) | Lo anulado queda marcado y deja de contar en todos los resúmenes. |
 
 ---
 
@@ -119,90 +126,82 @@ Todas las historias tienen al menos una implementación básica (ruta API + pant
 
 | Hist | Estado | Sustento | Notas |
 |---|---|---|---|
-| CUY-01 | ✅ | Seed con las 8 razas + `catalogos.routes.js` (agregar/desactivar) | Desactivada no aparece en nuevos, sí en históricos. |
-| CUY-02 | ⚠️ | `categorias` con `proposito_area`; destete pasa gazapo→recría | La **propuesta de cambio por edad** y el ajuste por plazos configurables (CUY-17) no están implementados. |
-| CUY-03 | ✅ | Terminología "Jaula"; `jaulas.routes.js` con normalización |   |
-| CUY-04 | ✅ | `utils/propositoArea.js` (8 propósitos + "otro") | Alias legacy normalizados. |
-| CUY-05 | ✅ | `utils/propositoArea.js` + aviso de NUC-19 + `/movimientos/fuera-de-area` | Empadre admite macho sin aviso. |
+| CUY-01 | ✅ | `catalogs.controller.ts` (razas: alta y desactivación) | Las desactivadas siguen en los históricos. |
+| CUY-02 | ⚠️ | Categorías en el seed; el destete pasa a recría | **Falta:** «el sistema propone el cambio de categoría según la edad y el encargado lo confirma». `GET /cuyes/catalogs/transitions` calcula la propuesta, pero ninguna pantalla lo usa. → Pendiente F. |
+| CUY-03 | ✅ | «Jaula» en todas las pantallas; nombres normalizados | |
+| CUY-04 | ✅ | `area-purpose.ts` (siete propósitos y «otro») | |
+| CUY-05 | ✅ | `animalMatchesArea`; el área de empadre admite al macho | Listado de animales fuera de área en Movimientos. |
 
 ### Épica C2 — Reproductoras (CUY-06 a CUY-11)
 
 | Hist | Estado | Sustento | Notas |
 |---|---|---|---|
-| CUY-06 | ⚠️ | `POST /empadres/reproductoras` | No fuerza categoría reproductora en el backend; el front la preselecciona ("reproductora" en el nombre). |
-| CUY-07 | ✅ | `POST /empadres` | Macho de reproductores activos; fecha no futura ni anterior al último parto; abre ciclo y alerta. |
-| CUY-08 | ✅ | `POST /partos` | Muertos ≤ camada; promedio calculado; crías entran como gazapos con código generado; pesos al nacer en historial. |
-| CUY-09 | ✅ | `POST /destetes` | Destetados ≤ vivos; fecha > parto; gazapo→recría; traslado a jaulas de recría por sexo en el mismo paso; pesos al destete en historial. |
-| CUY-10 | ✅ | `PATCH /empadres/:id/hembras/:id` (resultado cerrado) | `murio` → baja + mortalidad automática. |
-| CUY-11 | ✅ | `GET /empadres/reproductoras/:id` | Partos con promedios, indicadores acumulados, export CUY-22. |
+| CUY-06 | ⚠️ | `POST /cuyes/breedings/breeding-females` | **Falta:** «al guardar, la hembra queda en categoría reproductora». El backend guarda la categoría que envía la pantalla, sin forzarla (la reproductora se asigna recién con el primer parto). Un código repetido responde 500 (NUC-40). → Pendientes B y G. |
+| CUY-07 | ✅ | `POST /cuyes/breedings` | Macho activo; fecha no futura ni anterior al último parto; abre la alerta de parto. |
+| CUY-08 | ✅ | `POST /cuyes/births` | Desde #8 se puede registrar una camada toda muerta, y sus muertos pasan a mortalidad neonatal en la misma transacción. |
+| CUY-09 | ✅ | `POST /cuyes/weanings`, `GET /cuyes/weanings/births/:id/pups` | Desde #6 hay un solo destete por parto. Desde #7 cada cría se marca destetada (con su peso) o muerta. Desde #9 el traslado queda registrado y se revisa la capacidad. El plazo del aviso es #11. |
+| CUY-10 | ⚠️ | `PATCH /cuyes/breedings/:id/females/:fid` | «Murió» da de baja y registra la mortalidad. **Falta:** «el resultado se guarda con su fecha». `empadre_hembras` no tiene fecha de resultado; solo queda en la auditoría. → Pendiente H. |
+| CUY-11 | ✅ | `GET /cuyes/breedings/breeding-females/:id`; `Reproductoras.tsx` exporta su registro | |
 
 ### Épica C3 — Reproductores (CUY-12 a CUY-15)
 
 | Hist | Estado | Sustento | Notas |
 |---|---|---|---|
-| CUY-12 | ⚠️ | `POST /empadres/reproductores` | Igual que CUY-06: categoría reproductor no forzada en backend. |
-| CUY-13 | ✅ | `POST /empadres` | Cantidad de hembras calculada; preñadas ≤ hembras; reflejado en ficha de macho y hembras. |
-| CUY-14 | ✅ | `GET /empadres/reproductores/:id` | % preñez y promedio de camada desde partos registrados. |
-| CUY-15 | ✅ | `GET /empadres/jaula/:id/hembras` + `POST /empadres/:id/cerrar` | Propuesta de hembras, quitar/agregar, retorno del macho en un paso. |
+| CUY-12 | ⚠️ | `POST /cuyes/breedings/breeding-males` | **Falta:** «al guardar, queda en categoría reproductor». Se fuerza recién al asignarlo a un empadre. Un código repetido responde 500 (NUC-40). → Pendientes B y G. |
+| CUY-13 | ✅ | `POST /cuyes/breedings` | Preñadas ≤ hembras; se refleja en el macho y en cada hembra. |
+| CUY-14 | ✅ | `GET /cuyes/breedings/breeding-males/:id` | % de preñez y camada promedio desde los partos. |
+| CUY-15 | ✅ | `GET /cuyes/breedings/cage/:id/females`, `POST /cuyes/breedings/:id/close` | Devuelve el macho en un paso y deja el traslado. |
 
 ### Épica C4 — Pesos y alertas del cuy (CUY-16 a CUY-18)
 
 | Hist | Estado | Sustento | Notas |
 |---|---|---|---|
-| CUY-16 | ⚠️ | `pesajes.routes.js` | Rangos por categoría configurables pero **solo en memoria** (`let RANGOS`, se pierden al reiniciar). |
-| CUY-17 | ⚠️ | `alertas.routes.js` (gestación 67 d, destete 14 d) | Faltan configurables: **edad de paso a recría** y **edad mínima de empadre** (necesarios para CUY-02). |
-| CUY-18 | ⚠️ | `alertas.routes.js` | Faltan alertas de "empadre disponible tras el destete" y "revisión de hembra sin preñez confirmada". |
+| CUY-16 | ⚠️ | Tabla `peso_rangos` por granja; confirmación `fuera_rango` | Los rangos se guardan y se confirman. Los pesos de parto y destete pasan al historial. **Falta:** los pesos antes y después del empadre (CUY-13) no llegan al historial de pesos del macho. → Pendiente I. |
+| CUY-17 | ⚠️ | `alerta_config` con gestación 67, destete 14, `edad_recria` 21 y `edad_empadre` 90 | **Falta:** el valor del destete no está confirmado con la unidad → **#11**. Además, el empadre usa 3 meses fijos y no lee `edad_empadre`, y `edad_recria` solo alimenta la propuesta de CUY-02. → Pendiente F. |
+| CUY-18 | ✅ | `alerts.service.ts` | Los cuatro tipos llevan a su pantalla (#10). Desde #8 un parto sin crías vivas no genera alerta de destete. |
 
 ### Épica C5 — Reproductores élite (CUY-19 a CUY-21)
 
 | Hist | Estado | Sustento | Notas |
 |---|---|---|---|
-| CUY-19 | ⚠️ | `ranking.routes.js` | **Sin filtros por raza ni categoría** (solo sexo); `peso_peso_dest` se guarda en config pero **no se aplica** en el puntaje. |
-| CUY-20 | ✅ | `GET/PUT /ranking/config` | Persistido en `ranking_config`; muestra la ponderación aplicada. |
-| CUY-21 | ⚠️ | `POST /ranking/:id/marcar` | Marca descarte/reemplazo con fecha y responsable, pero los descartes **no se agrupan** para la próxima venta. |
+| CUY-19 | ✅ | `ranking.service.ts` | Filtros por raza y categoría; marca «datos insuficientes» con menos de 2 partos. El peso al destete cuenta a todas las crías (#7). |
+| CUY-20 | ✅ | `GET/PUT /cuyes/ranking/config` | |
+| CUY-21 | ✅ | `POST /cuyes/ranking/:id/mark`; `GET/POST /cuyes/sales/discards` | Los descartes se agrupan para la venta. |
 
 ### Épica C6 — Exportación a Excel de la unidad (CUY-22 a CUY-24)
 
 | Hist | Estado | Sustento | Notas |
 |---|---|---|---|
-| CUY-22 | ✅ | `GET /reportes/hembras` | Encabezado oficial, columnas completas, promedios calculados, una o todas. |
-| CUY-23 | ✅ | `GET /reportes/machos` | Datos del reproductor + empadres + nacimientos; uno o todos. |
-| CUY-24 | ⚠️ | `GET /reportes/inventario-mensual` | Exporta **un mes** (`anio`+`mes`); la historia pide el **año completo** (`elijo el año`) con filas de población inicial/mortalidad/población final por mes. |
+| CUY-22 | ⚠️ | `GET /cuyes/reports/females` | La ficha exporta una hembra. **Falta:** «o todas», que solo está en el botón roto de Inventario. → Pendiente A. |
+| CUY-23 | ⚠️ | `GET /cuyes/reports/males` | El archivo está completo, pero el único botón (Inventario) da 404. → Pendiente A. |
+| CUY-24 | ⚠️ | `GET /cuyes/reports/monthly-inventory` (sin `mes` exporta las 12 hojas del año) | **Falta:** el botón de Inventario da 404 y no deja elegir el año completo. → Pendiente A. |
 
 ---
 
-## Brechas transversales (orden de prioridad)
+## Pendientes sin issue
 
-1. **NUC-41 — Auditoría incompleta.** El criterio "saber quién registró o modificó cada dato y cuándo (con valor anterior)" no se cumple para la mayoría de ediciones. Solo login/logout, `escalada_bloqueada` y anulaciones de mortalidad/venta escriben en `audit_log`.
-2. **Alertas del cuy (CUY-18 / CUY-17 / NUC-33).** La mitad del ciclo no genera avisos ni plazos configurables.
-3. **CUY-16 — Rangos de peso no persistentes.** Configuración volátil; riesgo de pérdida al reiniciar.
-4. **NUC-39 — Validación de fechas no sistemática.** Partos, mortalidad, ventas y tratamientos no rechazan fechas futuras ni imposibles; riesgo de reintroducir los datos corruptos de los Excel actuales (el problema original de NUC-39).
-5. **CUY-24 — Inventario anual.** El export solo cubre un mes.
-6. **NUC-36/NUC-37 — Alcance de exportación.** Falta consolidado multi-granja a Excel y export de listas filtradas combinadas.
-7. **CUY-19 — Ranking.** Faltan filtros por raza/categoría y el peso de peso al destete.
-8. **CUY-02 — Transiciones de categoría.** Solo existe la de gazapo→recría al destete.
-9. **SUPERFICIE de acceso por rol en frontend.** Las rutas `/usuarios`, `/granjas`, `/auditoria` no tienen guard por rol; cualquier autenticado puede abrirlas por URL.
+Agrupan las brechas anteriores. Al crear cada issue, reemplazar «Pendiente X» por su número en las tablas.
 
----
-
-## Registro de correcciones
-
-Brechas corregidas después de esta revisión (validación estática; pendiente re-validación con datos reales).
-
-| # | Fecha | Historia | Corrección aplicada |
+| Pendiente | Prioridad sugerida | Historias | Qué falta |
 |---|---|---|---|
-| 1 | 15/09/2026 | NUC-39 | Helpers `esFechaFutura`/`errorFecha` en `utils/helpers.js` y rechazo de fecha futura en partos, mortalidad, ventas, destetes, tratamientos (fecha_inicio + duración), animales (fecha_nacimiento y fecha_baja). Empadre y pesaje ya lo tenían. |
-| 2 | 15/09/2026 | NUC-41 | `writeAudit` con `antes`/`despues` en 16 rutas de mutación: animales, jaulas, áreas, granjas, usuarios, empadres, partos, destetes, mortalidad, ventas, movimientos, tratamientos, pesajes (incl. lote y rangos), ranking, catálogos y alertas. |
-| 3 | 15/09/2026 | CUY-16 | Rangos de peso persistentes por granja: tabla `peso_rangos` en `schema.sql`, `getRangos`/`saveRangos` en `pesajes.routes.js`, PUT `/rangos` persiste en BD y GET `/rangos` los lee. Corregida precedencia de `rangoPara` (recría salía como gazapo por `includes('cria')`). |
-| 4 | 15/09/2026 | CUY-18 / NUC-33 | En `alertas.routes.js` ahora se generan los 4 tipos: `parto_proximo`, `destete_pendiente`, `empadre_disponible` (reproductora sin ciclo abierto) y `sin_prenez` (empadre abierto sin parto). |
-| 5 | 15/09/2026 | CUY-17 / CUY-02 | Plazos `edad_recria` y `edad_empadre` configurables en `alerta_config` + endpoint `GET /catalogos/transiciones` que propone cambios de categoría por edad (gazapo→recría y recría→reproductora/reproductor). |
-| 6 | 15/09/2026 | CUY-06 / CUY-12 | Forzar categoría: parto asigna `reproductora` a la madre; alta de empadre asigna `reproductor` al macho (si las categorías existen). |
-| 7 | 15/09/2026 | CUY-19 | Ranking filtra por `id_raza`/`id_categoria` y usa `peso_peso_dest` (promedio de peso al destete desde `destetes.peso_*`). |
-| 8 | 15/09/2026 | NUC-29 | `continuidad_ok` ya no es fijo: se concilia `población inicial + nacimientos − mortalidad − ventas + transferencias(in−out) === población final`; se exponen `continuidad_esperada` y `continuidad_detalle`. |
-| 9 | 15/09/2026 | NUC-36 | Nuevo `GET /reportes/consolidado` (Excel) con inventario (H/M/gazapos/total) y movimiento (nacimientos/mortalidad/ventas) por granja + fila TOTAL; filtra por mes opcional. |
-| 10 | 15/09/2026 | NUC-37 | `GET /reportes/animales` acepta `estado`, `id_area`, `id_raza`, `id_categoria` (listado filtrado combinado). |
-| 11 | 15/09/2026 | CUY-24 | `GET /reportes/inventario-mensual` sin `mes` exporta el año completo (12 hojas). El endpoint mensual se refactorizó en `hojaMensual`. |
-| 12 | 15/09/2026 | CUY-21 | `GET /ventas/descartes` agrupa animales `descarte` por categoría (con `id_animales`) y `POST /ventas/descartes` registra la venta agrupada marcándolos `baja_venta`; UI de selección/venta en `Ventas.js`. |
-| 13 | 15/09/2026 | NUC-38 | Borradores (sessionStorage, patrón `draftForm.js`) en Empadres, Mortalidad, Movimientos, Pesajes, Sanidad y Ventas (se suman a Animales, Partos y Destetes). |
-| 14 | 15/09/2026 | NUC-05 (front) | Guard por rol: `RoleRoute.js` protege `/usuarios`, `/granjas` y `/auditoria` (solo superadmin/admin) y el menú en `Layout.js` oculta esas secciones para el resto. |
-| 15 | 15/09/2026 | Entrega | `node --check` OK en todo `backend/src`; `npm run build` OK en frontend. Pendiente: migrar BD (tabla `peso_rangos`) y re-validación funcional con datos. |
+| **A. Exportaciones de Inventario** | Alta | NUC-29, NUC-36, NUC-37, CUY-22, CUY-23, CUY-24 | Corregir las rutas de los cuatro botones (`/cuyes/reports/...`, `monthly-inventory`) y enviar el año y el mes. Agregar el botón del consolidado y la opción de año completo. Aplicar al reporte de animales los filtros de sexo, jaula y búsqueda. |
+| **B. Códigos duplicados responden 500** | Alta | NUC-40, CUY-06, CUY-12 | Reconocer el `23505` dentro del error de Prisma (`P2010`) en un solo lugar y devolver 409 con el registro existente. Afecta a reproductoras, reproductores, razas, categorías, áreas, jaulas y usuarios. |
+| **C. Fechas imposibles en traslados y pesajes** | Media | NUC-39 | Usar `isValidDateStr` en `movements.service.ts` (traslado y transferencia) y en `weighings.service.ts`, con su prueba. |
+| **D. Población a una fecha** | Media | NUC-28 | Calcular con la fecha de nacimiento o de ingreso, no con la de carga. Ya estaba anotado en el issue #5 como mejora sin issue. |
+| **E. Consolidado por especie** | Baja | NUC-32 | Filtro por especie y enlace a cada granja. |
+| **F. Plazos del ciclo en uso** | Media | CUY-02, CUY-17 | Pantalla que muestre la propuesta de cambio de categoría (`transitions`) para confirmarla, y empadre que lea `edad_empadre`. Esperar #11 para el valor del destete. |
+| **G. Categoría al registrar reproductores** | Baja | CUY-06, CUY-12 | Asignar reproductora o reproductor en el backend al dar de alta. |
+| **H. Fecha del resultado del ciclo** | Baja | CUY-10 | Guardar la fecha de vacía, aborto o murió en `empadre_hembras`. |
+| **I. Pesos del empadre en el historial** | Baja | CUY-16 | Pasar `peso_antes` y `peso_despues` a `pesajes` del macho. |
+
+## Registro de correcciones desde la revisión anterior
+
+| Issue | Historias | Corrección |
+|---|---|---|
+| #5 | NUC-26, NUC-27, NUC-41 | Ventas y mortalidades dan de baja a los animales elegidos; la anulación los devuelve; lo anulado deja de contar. |
+| #6 | CUY-09 | Un solo destete por parto, también con dos envíos simultáneos. |
+| #7 | CUY-09, CUY-19 | Destino y peso por cría al destetar; la mortalidad queda ligada al animal. |
+| #8 | CUY-08, NUC-29, CUY-18 | Nacidos muertos a mortalidad neonatal; balance mensual con el mismo criterio. |
+| #9 | CUY-09, NUC-15, NUC-18, NUC-19 | Traslado del destete en el historial; capacidad y área con las reglas de Movimientos. |
+| #10 | NUC-33, CUY-18 | Enlace de la alerta «sin preñez». |
+| #13 | RNF-21 | Pruebas de las reglas de negocio y ejecución en cada pull request. |
