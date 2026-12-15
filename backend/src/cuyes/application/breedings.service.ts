@@ -9,6 +9,14 @@ import {
   promedioPesos,
 } from '../../shared/utils/helpers';
 
+/** La fecha de nacimiento es opcional; si viene, debe existir y no ser futura. */
+function fechaNacimientoInvalida(fecha) {
+  if (fecha == null || fecha === '') return null;
+  if (!isValidDateStr(fecha)) return fail('Invalid birth date', 400, { campo: 'fecha_nacimiento' });
+  if (fecha > todayISO()) return fail('birth date cannot be in the future', 400, { campo: 'fecha_nacimiento' });
+  return null;
+}
+
 @Injectable()
 export class BreedingsService {
   constructor(
@@ -31,6 +39,8 @@ export class BreedingsService {
       const { codigo, id_raza, id_categoria, id_jaula, fecha_nacimiento, particularidad } = body || {};
       if (!codigo) return fail('code is required');
       if (!id_jaula) return fail('cage is required', 400, { campo: 'id_jaula' });
+      const errFecha = fechaNacimientoInvalida(fecha_nacimiento);
+      if (errFecha) return errFecha;
       const codigoNorm = normalizeCodigo(codigo);
       try {
         const animal = await this.repository.insertBreedingMale({
@@ -56,6 +66,8 @@ export class BreedingsService {
     async createBreedingMale({ farmId, userId, body }) {
       const { codigo, id_raza, id_categoria, id_jaula, fecha_nacimiento, particularidad } = body || {};
       if (!codigo) return fail('code is required');
+      const errFecha = fechaNacimientoInvalida(fecha_nacimiento);
+      if (errFecha) return errFecha;
       const codigoNorm = normalizeCodigo(codigo);
       try {
         const animal = await this.repository.insertBreedingMale({

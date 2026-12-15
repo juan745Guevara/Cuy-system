@@ -43,7 +43,7 @@ export class BreedingsRepository extends BreedingsRepositoryPort {
       const { rows } = await this.db.query(
         `INSERT INTO animales
           (id_granja, codigo, codigo_norm, sexo, id_raza, id_categoria, id_jaula, fecha_nacimiento, created_by)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING *`,
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8::date,$9) RETURNING *`,
         [
           data.farmId,
           data.codigo,
