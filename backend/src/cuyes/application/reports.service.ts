@@ -2,7 +2,7 @@
 import { Injectable } from '@nestjs/common';
 import { ok, fail } from '../../shared/kernel/service-result.kernel';
 import { ReportsRepositoryPort } from '../domain/ports/reports.repository.port';
-import { promedioPesos } from '../../shared/utils/helpers';
+import { normalizeCodigo, promedioPesos } from '../../shared/utils/helpers';
 import ExcelJS from 'exceljs';
 
 const MONTH_NAMES = [
@@ -20,6 +20,26 @@ const MONTH_NAMES = [
   'NOVEMBER',
   'DECEMBER',
 ];
+
+/**
+ * Los mismos filtros que GET /animals, para que el Excel coincida con la lista
+ * que se ve en pantalla. Sin estado se exportan los activos; «todos» no filtra.
+ */
+export function filtrosListaAnimales(query) {
+  const num = (v) => (v != null && v !== '' && Number.isFinite(Number(v)) ? Number(v) : null);
+  const estado = query?.estado || 'activo';
+  const q = query?.q ? normalizeCodigo(query.q) : '';
+  return {
+    estado: estado === 'todos' ? null : estado,
+    sexo: query?.sexo === 'M' || query?.sexo === 'H' ? query.sexo : null,
+    idArea: num(query?.id_area),
+    idJaula: num(query?.id_jaula),
+    idRaza: num(query?.id_raza),
+    idCategoria: num(query?.id_categoria),
+    q: q || null,
+    sort: query?.sort || 'codigo',
+  };
+}
 
 function headerUnidad(ws, titulo) {
   ws.mergeCells('A1:V1');
@@ -135,7 +155,7 @@ private async hojaMensual(wb, farmId, year, month) {
       const idAnimal = query?.id_animal ? Number(query.id_animal) : null;
       const hembras = await this.repository.getFemales(farmId, idAnimal);
       if (!hembras.length) {
-        return fail('No female data to export for the period/scope');
+        return fail('No hay hembras reproductoras para exportar');
       }
 
       const ids = hembras.map((h) => h.id);
@@ -265,7 +285,7 @@ private async hojaMensual(wb, farmId, year, month) {
     }
     async exportMales(farmId) {
       const machos = await this.repository.getMales(farmId);
-      if (!machos.length) return fail('No male data to export');
+      if (!machos.length) return fail('No hay machos reproductores para exportar');
 
       const ids = machos.map((m) => m.id);
       const ev = await this.repository.getMaleBreedings(ids);
@@ -356,7 +376,7 @@ private async hojaMensual(wb, farmId, year, month) {
         filename = `inventario-${year}-${mes}.xlsx`;
       }
 
-      if (!buffer) return fail('No inventory data to export');
+      if (!buffer) return fail('No hay datos de inventario para exportar');
 
       return ok({
         buffer,
@@ -367,15 +387,9 @@ private async hojaMensual(wb, farmId, year, month) {
     async exportAnimals({ farmId, query }) {
       const year = Number(query?.anio) || new Date().getFullYear();
       const month = Number(query?.mes) || new Date().getMonth() + 1;
-      const estado = query?.estado && query.estado !== 'todos' ? query.estado : null;
-      const rows = await this.repository.listAnimalsForExport(farmId, {
-        estado,
-        idArea: query?.id_area ? Number(query.id_area) : null,
-        idRaza: query?.id_raza ? Number(query.id_raza) : null,
-        idCategoria: query?.id_categoria ? Number(query.id_categoria) : null,
-      });
+      const rows = await this.repository.listAnimalsForExport(farmId, filtrosListaAnimales(query));
       if (!rows.length) {
-        return fail('No animals to export in the selected scope');
+        return fail('No hay animales que cumplan los filtros elegidos');
       }
 
       const buffer = await buildWorkbookBuffer(async (wb) => {
@@ -409,7 +423,7 @@ private async hojaMensual(wb, farmId, year, month) {
         query?.mes != null && query?.mes !== '' ? Number(query.mes) : null;
       const isSuper = user?.rol === 'superadmin';
       const granjas = await this.repository.getUserFarms(isSuper, user.id);
-      if (!granjas.length) return fail('No farms to consolidate');
+      if (!granjas.length) return fail('No tiene granjas para consolidar');
 
       const filas = [];
       let totH = 0,

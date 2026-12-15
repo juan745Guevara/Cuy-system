@@ -52,13 +52,10 @@ const Inventario = () => {
     load();
   }, [load]);
 
-  const descargar = async (path, filename) => {
+  const descargar = async (path: string, filename: string, params?: Record<string, number>) => {
     setError('');
     try {
-      const res = await api.get(path, {
-        responseType: 'blob',
-        params: path.includes('inventario-mensual') ? { anio, mes } : undefined,
-      });
+      const res = await api.get(path, { responseType: 'blob', params });
       if (res.status === 204 || (res.data && res.data.size === 0)) {
         setError('No hay datos para exportar');
         return;
@@ -320,43 +317,67 @@ const Inventario = () => {
       <div style={s.card}>
         <h3 style={{ marginTop: 0 }}>Exportar Excel</h3>
         <p style={{ color: '#7A6358', marginTop: 0 }}>
-          Alcance: granja activa · periodo {mes}/{anio}
+          Registros de reproductores y animales activos de la granja activa. El inventario y el
+          consolidado usan el periodo elegido arriba ({mes}/{anio}).
         </p>
         <div style={s.row}>
           <button
             type="button"
             style={s.btn}
-            onClick={() => descargar('/reports/females', 'registro-hembras.xlsx')}
+            onClick={() => descargar('/cuyes/reports/females', 'registro-hembras.xlsx')}
           >
-            Hembras
+            Hembras (todas)
           </button>
           <button
             type="button"
             style={s.btn}
-            onClick={() => descargar('/reports/males', 'registro-machos.xlsx')}
+            onClick={() => descargar('/cuyes/reports/males', 'registro-machos.xlsx')}
           >
-            Machos
+            Machos (todos)
           </button>
           <button
             type="button"
             style={s.btn}
             onClick={() =>
-              descargar('/reports/inventory-mensual', `inventario-${anio}-${mes}.xlsx`)
+              descargar('/cuyes/reports/monthly-inventory', `inventario-${anio}-${mes}.xlsx`, {
+                anio,
+                mes,
+              })
             }
           >
-            Inventario mensual
+            Inventario de {mes}/{anio}
+          </button>
+          <button
+            type="button"
+            style={s.btn}
+            onClick={() =>
+              descargar('/cuyes/reports/monthly-inventory', `inventario-anual-${anio}.xlsx`, {
+                anio,
+              })
+            }
+          >
+            Inventario del año {anio} (12 hojas)
           </button>
           <button
             type="button"
             style={s.btnGhost}
             onClick={() =>
-              descargar(
-                `/reports/animals?anio=${anio}&mes=${mes}`,
-                `animales-${anio}-${mes}.xlsx`
-              )
+              descargar('/cuyes/reports/consolidated', `consolidado-${anio}-${mes}.xlsx`, {
+                anio,
+                mes,
+              })
             }
           >
-            Listado animales
+            Consolidado de granjas
+          </button>
+          <button
+            type="button"
+            style={s.btnGhost}
+            onClick={() =>
+              descargar('/cuyes/reports/animals', `animales-${anio}-${mes}.xlsx`, { anio, mes })
+            }
+          >
+            Listado de animales activos
           </button>
         </div>
       </div>
