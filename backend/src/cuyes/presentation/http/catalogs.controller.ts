@@ -18,6 +18,7 @@ import { AuthUser } from '../../../shared/auth/auth-user.types';
 import { unwrapServiceResult } from '../../../shared/http/service-result';
 import { FarmScope } from '../../../shared/decorators/farm-scope.decorator';
 import { CATALOGS_SERVICE } from '../../cuyes.tokens';
+import { IdPipe } from '../../../shared/http/id.pipe';
 
 @ApiTags('Cuyes · Catálogos')
 @Controller('cuyes/catalogs')
@@ -74,10 +75,10 @@ export class CatalogsController {
   async deactivateBreed(
     @FarmId() farmId: number,
     @CurrentUser() user: AuthUser,
-    @Param('id') id: string,
+    @Param('id', IdPipe) id: number,
   ) {
     return unwrapServiceResult(
-      await this.service.deactivateRaza({ farmId, userId: user.id, id }),
+      await this.service.deactivateBreed({ farmId, userId: user.id, id }),
     );
   }
 
@@ -88,10 +89,10 @@ export class CatalogsController {
   async deactivateCategory(
     @FarmId() farmId: number,
     @CurrentUser() user: AuthUser,
-    @Param('id') id: string,
+    @Param('id', IdPipe) id: number,
   ) {
     return unwrapServiceResult(
-      await this.service.deactivateCategoria({ farmId, userId: user.id, id }),
+      await this.service.deactivateCategory({ farmId, userId: user.id, id }),
     );
   }
 

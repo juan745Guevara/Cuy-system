@@ -19,6 +19,7 @@ import { AuthUser } from '../../../shared/auth/auth-user.types';
 import { unwrapServiceResult } from '../../../shared/http/service-result';
 import { FarmScope } from '../../../shared/decorators/farm-scope.decorator';
 import { WEIGHINGS_SERVICE } from '../../platform.tokens';
+import { IdPipe } from '../../../shared/http/id.pipe';
 
 @ApiTags('Pesajes')
 @Controller('weighings')
@@ -47,7 +48,7 @@ export class WeighingsController {
   @ApiOperation({ summary: 'Evolución de peso de un animal' })
   async animalTrend(
     @FarmId() farmId: number,
-    @Param('id_animal') animalId: string,
+    @Param('id_animal', IdPipe) animalId: number,
   ) {
     return unwrapServiceResult(
       await this.service.animalTrend({ farmId, animalId }),

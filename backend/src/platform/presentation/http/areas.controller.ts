@@ -19,6 +19,7 @@ import { FarmScope } from '../../../shared/decorators/farm-scope.decorator';
 import { AuthUser } from '../../../shared/auth/auth-user.types';
 import { unwrapServiceResult } from '../../../shared/http/service-result';
 import { AREAS_SERVICE } from '../../platform.tokens';
+import { IdPipe } from '../../../shared/http/id.pipe';
 
 @ApiTags('Áreas')
 @Controller('areas')
@@ -77,11 +78,11 @@ export class AreasController {
     @FarmId() farmId: number,
     @SpeciesName() speciesNombre: string | undefined,
     @CurrentUser() user: AuthUser,
-    @Param('id') id: string,
+    @Param('id', IdPipe) id: number,
     @Body() body: Record<string, unknown>,
   ) {
     return unwrapServiceResult(
-      await this.service.update({ farmId, userId: user.id, speciesNombre, id: Number(id), body }),
+      await this.service.update({ farmId, userId: user.id, speciesNombre, id: id, body }),
     );
   }
 
@@ -92,13 +93,13 @@ export class AreasController {
   async deactivate(
     @FarmId() farmId: number,
     @CurrentUser() user: AuthUser,
-    @Param('id') id: string,
+    @Param('id', IdPipe) id: number,
   ) {
     return unwrapServiceResult(
       await this.service.deactivate({
         farmId,
         userId: user.id,
-        id: Number(id),
+        id: id,
       }),
     );
   }

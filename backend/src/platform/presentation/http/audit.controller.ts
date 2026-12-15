@@ -20,6 +20,7 @@ import { FarmId } from '../../../shared/decorators/farm-id.decorator';
 import { AuthUser } from '../../../shared/auth/auth-user.types';
 import { unwrapServiceResult } from '../../../shared/http/service-result';
 import { AUDIT_SERVICE } from '../../platform.tokens';
+import { IdPipe } from '../../../shared/http/id.pipe';
 
 @ApiTags('Auditoría')
 @ApiBearerAuth('jwt')
@@ -42,7 +43,7 @@ export class AuditController {
   async voidMortality(
     @FarmId() farmId: number,
     @CurrentUser() user: AuthUser,
-    @Param('id') id: string,
+    @Param('id', IdPipe) id: number,
     @Body() body: Record<string, unknown>,
   ) {
     return unwrapServiceResult(
@@ -61,7 +62,7 @@ export class AuditController {
   async voidSale(
     @FarmId() farmId: number,
     @CurrentUser() user: AuthUser,
-    @Param('id') id: string,
+    @Param('id', IdPipe) id: number,
     @Body() body: Record<string, unknown>,
   ) {
     return unwrapServiceResult(

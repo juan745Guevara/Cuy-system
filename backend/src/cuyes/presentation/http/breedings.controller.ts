@@ -18,6 +18,7 @@ import { AuthUser } from '../../../shared/auth/auth-user.types';
 import { unwrapServiceResult } from '../../../shared/http/service-result';
 import { FarmScope } from '../../../shared/decorators/farm-scope.decorator';
 import { BREEDINGS_SERVICE } from '../../cuyes.tokens';
+import { IdPipe } from '../../../shared/http/id.pipe';
 
 const BREEDER_BODY = ApiJsonBody(
   {
@@ -39,18 +40,18 @@ export class BreedingsController {
 
   @Get('breeding-females/:id')
   @ApiOperation({ summary: 'Perfil reproductivo de una hembra' })
-  async femaleProfile(@FarmId() farmId: number, @Param('id') id: string) {
+  async femaleProfile(@FarmId() farmId: number, @Param('id', IdPipe) id: number) {
     return unwrapServiceResult(
       await this.service.getFemaleBreedingProfile({
         farmId,
-        hembraId: Number(id),
+        hembraId: id,
       }),
     );
   }
 
   @Get('breeding-males/:id')
   @ApiOperation({ summary: 'Perfil reproductivo de un macho' })
-  async maleProfile(@FarmId() farmId: number, @Param('id') id: string) {
+  async maleProfile(@FarmId() farmId: number, @Param('id', IdPipe) id: number) {
     return unwrapServiceResult(
       await this.service.getMaleBreedingProfile({ farmId, machoId: id }),
     );
@@ -58,7 +59,7 @@ export class BreedingsController {
 
   @Get('cage/:id/females')
   @ApiOperation({ summary: 'Hembras disponibles en una jaula' })
-  async femalesInCage(@FarmId() farmId: number, @Param('id') id: string) {
+  async femalesInCage(@FarmId() farmId: number, @Param('id', IdPipe) id: number) {
     return unwrapServiceResult(
       await this.service.getFemalesInCage({ farmId, jaulaId: id }),
     );
@@ -144,7 +145,7 @@ export class BreedingsController {
   async closeBreeding(
     @FarmId() farmId: number,
     @CurrentUser() user: AuthUser,
-    @Param('id') empadreId: string,
+    @Param('id', IdPipe) empadreId: number,
     @Body() body: Record<string, unknown>,
   ) {
     return unwrapServiceResult(
@@ -165,8 +166,8 @@ export class BreedingsController {
   async updateFemaleResult(
     @FarmId() farmId: number,
     @CurrentUser() user: AuthUser,
-    @Param('id') empadreId: string,
-    @Param('femaleId') hembraId: string,
+    @Param('id', IdPipe) empadreId: number,
+    @Param('femaleId', IdPipe) hembraId: number,
     @Body() body: Record<string, unknown>,
   ) {
     return unwrapServiceResult(

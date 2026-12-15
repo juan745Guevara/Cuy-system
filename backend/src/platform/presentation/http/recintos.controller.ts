@@ -19,6 +19,7 @@ import { FarmScope } from '../../../shared/decorators/farm-scope.decorator';
 import { AuthUser } from '../../../shared/auth/auth-user.types';
 import { unwrapServiceResult } from '../../../shared/http/service-result';
 import { RECINTOS_SERVICE } from '../../platform.tokens';
+import { IdPipe } from '../../../shared/http/id.pipe';
 
 @ApiTags('Recintos (jaulas)')
 @Controller('recintos')
@@ -40,7 +41,7 @@ export class RecintosController {
 
   @Get(':id/animals')
   @ApiOperation({ summary: 'Animales en una jaula' })
-  async animals(@FarmId() farmId: number, @Param('id') id: string) {
+  async animals(@FarmId() farmId: number, @Param('id', IdPipe) id: number) {
     return unwrapServiceResult(
       await this.service.getAnimals({ farmId, jaulaId: id }),
     );
@@ -71,13 +72,13 @@ export class RecintosController {
   async deactivate(
     @FarmId() farmId: number,
     @CurrentUser() user: AuthUser,
-    @Param('id') id: string,
+    @Param('id', IdPipe) id: number,
   ) {
     return unwrapServiceResult(
       await this.service.deactivate({
         farmId,
         userId: user.id,
-        id: Number(id),
+        id: id,
       }),
     );
   }
@@ -90,14 +91,14 @@ export class RecintosController {
   async update(
     @FarmId() farmId: number,
     @CurrentUser() user: AuthUser,
-    @Param('id') id: string,
+    @Param('id', IdPipe) id: number,
     @Body() body: Record<string, unknown>,
   ) {
     return unwrapServiceResult(
       await this.service.update({
         farmId,
         userId: user.id,
-        id: Number(id),
+        id: id,
         body,
       }),
     );

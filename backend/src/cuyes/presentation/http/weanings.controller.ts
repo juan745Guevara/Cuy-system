@@ -4,7 +4,6 @@ import {
   Get,
   Inject,
   Param,
-  ParseIntPipe,
   Post,
   UseGuards,
 } from '@nestjs/common';
@@ -18,6 +17,7 @@ import { AuthUser } from '../../../shared/auth/auth-user.types';
 import { unwrapServiceResult } from '../../../shared/http/service-result';
 import { FarmScope } from '../../../shared/decorators/farm-scope.decorator';
 import { WEANINGS_SERVICE } from '../../cuyes.tokens';
+import { IdPipe } from '../../../shared/http/id.pipe';
 
 @ApiTags('Cuyes · Destetes')
 @Controller('cuyes/weanings')
@@ -33,7 +33,7 @@ export class WeaningsController {
 
   @Get('births/:id/pups')
   @ApiOperation({ summary: 'Crías activas de un parto, para elegir su destino al destete' })
-  async pups(@FarmId() farmId: number, @Param('id', ParseIntPipe) id: number) {
+  async pups(@FarmId() farmId: number, @Param('id', IdPipe) id: number) {
     return unwrapServiceResult(await this.service.listPups(farmId, id));
   }
 

@@ -21,6 +21,7 @@ import { UserFarms } from '../../../shared/decorators/user-farms.decorator';
 import { AuthUser, UserFarm } from '../../../shared/auth/auth-user.types';
 import { unwrapServiceResult } from '../../../shared/http/service-result';
 import { FARMS_SERVICE } from '../../platform.tokens';
+import { IdPipe } from '../../../shared/http/id.pipe';
 
 @ApiTags('Granjas')
 @ApiBearerAuth('jwt')
@@ -71,11 +72,11 @@ export class FarmsController {
   @ApiJsonBody({ nombre: 'string', ubicacion: 'string' }, ['nombre'])
   async update(
     @CurrentUser() user: AuthUser,
-    @Param('id') id: string,
+    @Param('id', IdPipe) id: number,
     @Body() body: Record<string, unknown>,
   ) {
     return unwrapServiceResult(
-      await this.farmsService.update({ userId: user.id, id: Number(id), body }),
+      await this.farmsService.update({ userId: user.id, id: id, body }),
     );
   }
 
@@ -83,12 +84,12 @@ export class FarmsController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('superadmin')
   @ApiOperation({ summary: 'Eliminar granja (borrado lógico: queda inactiva)' })
-  async deactivate(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+  async deactivate(@CurrentUser() user: AuthUser, @Param('id', IdPipe) id: number) {
     return unwrapServiceResult(
       await this.farmsService.deactivate({
         userId: user.id,
         farmId: undefined,
-        id: Number(id),
+        id: id,
       }),
     );
   }
@@ -101,7 +102,7 @@ export class FarmsController {
   async assignUsers(
     @CurrentUser() user: AuthUser,
     @UserFarms() userFarms: UserFarm[],
-    @Param('id') id: string,
+    @Param('id', IdPipe) id: number,
     @Body() body: { usuario_ids?: number[] },
   ) {
     return unwrapServiceResult(
@@ -109,7 +110,7 @@ export class FarmsController {
         userId: user.id,
         userRol: user.rol,
         userFarms,
-        farmId: Number(id),
+        farmId: id,
         usuario_ids: body?.usuario_ids,
       }),
     );
