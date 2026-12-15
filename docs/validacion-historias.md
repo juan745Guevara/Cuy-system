@@ -9,7 +9,7 @@ Fecha: 14/12/2026 · Documento fuente: [historias-de-usuario.md](historias-de-us
 - Cada criterio de aceptación se buscó en el controlador, el servicio y la pantalla que lo implementan.
 - Lo que se corrigió en los issues #5 a #10 y #13 se comprobó con pruebas automáticas (`npm test`, 59 pruebas contra PostgreSQL) y en el navegador.
 - Una historia es **parcial (`⚠️`)** si incumple al menos un criterio. En ese caso la nota dice qué criterio falta y en qué issue se resuelve.
-- Las brechas que aún no tienen issue se agrupan al final como **pendientes A a I**, para crearlas en GitHub.
+- Las brechas se agrupan al final en los issues #24 a #32, creados con esta revisión.
 
 ## Resultado general
 
@@ -88,11 +88,11 @@ El total coincide con la revisión anterior, pero no son las mismas historias. A
 
 | Hist | Estado | Sustento | Notas |
 |---|---|---|---|
-| NUC-28 | ⚠️ | `GET /cuyes/inventory/population` | **Falta:** «ver la población a una fecha». El cálculo usa la fecha en que se cargó el animal (`created_at`), no la de su nacimiento o ingreso, así que un animal cargado tarde no aparece en fechas anteriores. → Pendiente D. |
-| NUC-29 | ⚠️ | `GET /cuyes/inventory/monthly-summary` | La continuidad se calcula de verdad (población inicial + nacimientos − mortalidad − ventas ± transferencias = final). Los nacidos muertos cuentan en ambos lados (#8). **Falta:** «Puedo exportar este cuadro»: el botón de Inventario llama a una ruta que no existe. → Pendiente A. |
+| NUC-28 | ⚠️ | `GET /cuyes/inventory/population` | **Falta:** «ver la población a una fecha». El cálculo usa la fecha en que se cargó el animal (`created_at`), no la de su nacimiento o ingreso, así que un animal cargado tarde no aparece en fechas anteriores. → [#27](https://github.com/juan745Guevara/Cuy-system/issues/27). |
+| NUC-29 | ⚠️ | `GET /cuyes/inventory/monthly-summary` | La continuidad se calcula de verdad (población inicial + nacimientos − mortalidad − ventas ± transferencias = final). Los nacidos muertos cuentan en ambos lados (#8). **Falta:** «Puedo exportar este cuadro»: el botón de Inventario llama a una ruta que no existe. → [#24](https://github.com/juan745Guevara/Cuy-system/issues/24). |
 | NUC-30 | ✅ | `GET /cuyes/inventory/consolidated` | Agrupa por especie; solo las granjas del usuario. |
 | NUC-31 | ✅ | `GET /cuyes/inventory/by-area`, `/by-category-area` | |
-| NUC-32 | ⚠️ | `inventory.service.ts` `getConsolidated`; tabla en `Inventario.tsx` | Muestra una fila por granja y los totales. **Falta:** filtrar por especie y abrir una granja desde el consolidado. → Pendiente E. |
+| NUC-32 | ⚠️ | `inventory.service.ts` `getConsolidated`; tabla en `Inventario.tsx` | Muestra una fila por granja y los totales. **Falta:** filtrar por especie y abrir una granja desde el consolidado. → [#28](https://github.com/juan745Guevara/Cuy-system/issues/28). |
 
 ### Épica N8 — Alertas (NUC-33 a NUC-35)
 
@@ -106,16 +106,16 @@ El total coincide con la revisión anterior, pero no son las mismas historias. A
 
 | Hist | Estado | Sustento | Notas |
 |---|---|---|---|
-| NUC-36 | ⚠️ | `reports.controller.ts` (`females`, `males`, `monthly-inventory`, `animals`, `consolidated`) | Los archivos se generan con el encabezado oficial. **Falta:** los cuatro botones de `Inventario.tsx` llaman a `/reports/...` sin el prefijo `/cuyes`, así que dan 404. El de inventario además usa `inventory-mensual` en lugar de `monthly-inventory`. El consolidado en Excel no tiene botón. → Pendiente A. |
-| NUC-37 | ⚠️ | `GET /cuyes/reports/animals` | **Falta:** «exportar el resultado de una lista filtrada». La pantalla envía sexo, jaula y búsqueda, pero el reporte solo aplica estado, área, raza y categoría. Tampoco hay rango de fechas. → Pendiente A. |
+| NUC-36 | ⚠️ | `reports.controller.ts` (`females`, `males`, `monthly-inventory`, `animals`, `consolidated`) | Los archivos se generan con el encabezado oficial. **Falta:** los cuatro botones de `Inventario.tsx` llaman a `/reports/...` sin el prefijo `/cuyes`, así que dan 404. El de inventario además usa `inventory-mensual` en lugar de `monthly-inventory`. El consolidado en Excel no tiene botón. → [#24](https://github.com/juan745Guevara/Cuy-system/issues/24). |
+| NUC-37 | ⚠️ | `GET /cuyes/reports/animals` | **Falta:** «exportar el resultado de una lista filtrada». La pantalla envía sexo, jaula y búsqueda, pero el reporte solo aplica estado, área, raza y categoría. Tampoco hay rango de fechas. → [#24](https://github.com/juan745Guevara/Cuy-system/issues/24). |
 
 ### Épica N10 — Confiabilidad de los datos (NUC-38 a NUC-41)
 
 | Hist | Estado | Sustento | Notas |
 |---|---|---|---|
 | NUC-38 | ✅ | `draftForm.ts` en Animales, Partos, Destetes, Empadres, Mortalidad, Movimientos, Pesajes, Sanidad y Ventas | |
-| NUC-39 | ⚠️ | `isValidDateStr` y `esFechaFutura` en venta, mortalidad, parto, destete, empadre y sanidad (probado en `reglas.unit.test.ts`) | **Falta:** «rechaza fechas imposibles» en traslados, transferencias y pesajes. Ahí solo se compara el texto con hoy, así que `2025-02-29` llega a la base y responde error 500. → Pendiente C. |
-| NUC-40 | ⚠️ | `normalizeCodigo` + `UNIQUE(id_granja, codigo_norm)`; `animals.service.ts` muestra el animal y pide confirmar la reutilización | **Falta:** «al repetir un código, lo impide y muestra el animal», en reproductoras, reproductores, razas, categorías, áreas y jaulas. Esos servicios esperan el error `23505`, pero el puente SQL de Prisma lo entrega como `P2010` (con `23505` dentro de `meta`): el duplicado responde 500. Comprobado contra PostgreSQL. → Pendiente B. |
+| NUC-39 | ⚠️ | `isValidDateStr` y `esFechaFutura` en venta, mortalidad, parto, destete, empadre y sanidad (probado en `reglas.unit.test.ts`) | **Falta:** «rechaza fechas imposibles» en traslados, transferencias y pesajes. Ahí solo se compara el texto con hoy, así que `2025-02-29` llega a la base y responde error 500. → [#26](https://github.com/juan745Guevara/Cuy-system/issues/26). |
+| NUC-40 | ⚠️ | `normalizeCodigo` + `UNIQUE(id_granja, codigo_norm)`; `animals.service.ts` muestra el animal y pide confirmar la reutilización | **Falta:** «al repetir un código, lo impide y muestra el animal», en reproductoras, reproductores, razas, categorías, áreas y jaulas. Esos servicios esperan el error `23505`, pero el puente SQL de Prisma lo entrega como `P2010` (con `23505` dentro de `meta`): el duplicado responde 500. Comprobado contra PostgreSQL. → [#25](https://github.com/juan745Guevara/Cuy-system/issues/25). |
 | NUC-41 | ✅ | `audit.write` con `antes`/`despues` en 18 servicios; `GET /audit?entidad&id_entidad`; anulación de ventas y mortalidades (#5) | Lo anulado queda marcado y deja de contar en todos los resúmenes. |
 
 ---
@@ -127,7 +127,7 @@ El total coincide con la revisión anterior, pero no son las mismas historias. A
 | Hist | Estado | Sustento | Notas |
 |---|---|---|---|
 | CUY-01 | ✅ | `catalogs.controller.ts` (razas: alta y desactivación) | Las desactivadas siguen en los históricos. |
-| CUY-02 | ⚠️ | Categorías en el seed; el destete pasa a recría | **Falta:** «el sistema propone el cambio de categoría según la edad y el encargado lo confirma». `GET /cuyes/catalogs/transitions` calcula la propuesta, pero ninguna pantalla lo usa. → Pendiente F. |
+| CUY-02 | ⚠️ | Categorías en el seed; el destete pasa a recría | **Falta:** «el sistema propone el cambio de categoría según la edad y el encargado lo confirma». `GET /cuyes/catalogs/transitions` calcula la propuesta, pero ninguna pantalla lo usa. → [#29](https://github.com/juan745Guevara/Cuy-system/issues/29). |
 | CUY-03 | ✅ | «Jaula» en todas las pantallas; nombres normalizados | |
 | CUY-04 | ✅ | `area-purpose.ts` (siete propósitos y «otro») | |
 | CUY-05 | ✅ | `animalMatchesArea`; el área de empadre admite al macho | Listado de animales fuera de área en Movimientos. |
@@ -136,18 +136,18 @@ El total coincide con la revisión anterior, pero no son las mismas historias. A
 
 | Hist | Estado | Sustento | Notas |
 |---|---|---|---|
-| CUY-06 | ⚠️ | `POST /cuyes/breedings/breeding-females` | **Falta:** «al guardar, la hembra queda en categoría reproductora». El backend guarda la categoría que envía la pantalla, sin forzarla (la reproductora se asigna recién con el primer parto). Un código repetido responde 500 (NUC-40). → Pendientes B y G. |
+| CUY-06 | ⚠️ | `POST /cuyes/breedings/breeding-females` | **Falta:** «al guardar, la hembra queda en categoría reproductora». El backend guarda la categoría que envía la pantalla, sin forzarla (la reproductora se asigna recién con el primer parto). Un código repetido responde 500 (NUC-40). → [#25](https://github.com/juan745Guevara/Cuy-system/issues/25) y [#30](https://github.com/juan745Guevara/Cuy-system/issues/30). |
 | CUY-07 | ✅ | `POST /cuyes/breedings` | Macho activo; fecha no futura ni anterior al último parto; abre la alerta de parto. |
 | CUY-08 | ✅ | `POST /cuyes/births` | Desde #8 se puede registrar una camada toda muerta, y sus muertos pasan a mortalidad neonatal en la misma transacción. |
 | CUY-09 | ✅ | `POST /cuyes/weanings`, `GET /cuyes/weanings/births/:id/pups` | Desde #6 hay un solo destete por parto. Desde #7 cada cría se marca destetada (con su peso) o muerta. Desde #9 el traslado queda registrado y se revisa la capacidad. El plazo del aviso es #11. |
-| CUY-10 | ⚠️ | `PATCH /cuyes/breedings/:id/females/:fid` | «Murió» da de baja y registra la mortalidad. **Falta:** «el resultado se guarda con su fecha». `empadre_hembras` no tiene fecha de resultado; solo queda en la auditoría. → Pendiente H. |
+| CUY-10 | ⚠️ | `PATCH /cuyes/breedings/:id/females/:fid` | «Murió» da de baja y registra la mortalidad. **Falta:** «el resultado se guarda con su fecha». `empadre_hembras` no tiene fecha de resultado; solo queda en la auditoría. → [#31](https://github.com/juan745Guevara/Cuy-system/issues/31). |
 | CUY-11 | ✅ | `GET /cuyes/breedings/breeding-females/:id`; `Reproductoras.tsx` exporta su registro | |
 
 ### Épica C3 — Reproductores (CUY-12 a CUY-15)
 
 | Hist | Estado | Sustento | Notas |
 |---|---|---|---|
-| CUY-12 | ⚠️ | `POST /cuyes/breedings/breeding-males` | **Falta:** «al guardar, queda en categoría reproductor». Se fuerza recién al asignarlo a un empadre. Un código repetido responde 500 (NUC-40). → Pendientes B y G. |
+| CUY-12 | ⚠️ | `POST /cuyes/breedings/breeding-males` | **Falta:** «al guardar, queda en categoría reproductor». Se fuerza recién al asignarlo a un empadre. Un código repetido responde 500 (NUC-40). → [#25](https://github.com/juan745Guevara/Cuy-system/issues/25) y [#30](https://github.com/juan745Guevara/Cuy-system/issues/30). |
 | CUY-13 | ✅ | `POST /cuyes/breedings` | Preñadas ≤ hembras; se refleja en el macho y en cada hembra. |
 | CUY-14 | ✅ | `GET /cuyes/breedings/breeding-males/:id` | % de preñez y camada promedio desde los partos. |
 | CUY-15 | ✅ | `GET /cuyes/breedings/cage/:id/females`, `POST /cuyes/breedings/:id/close` | Devuelve el macho en un paso y deja el traslado. |
@@ -156,8 +156,8 @@ El total coincide con la revisión anterior, pero no son las mismas historias. A
 
 | Hist | Estado | Sustento | Notas |
 |---|---|---|---|
-| CUY-16 | ⚠️ | Tabla `peso_rangos` por granja; confirmación `fuera_rango` | Los rangos se guardan y se confirman. Los pesos de parto y destete pasan al historial. **Falta:** los pesos antes y después del empadre (CUY-13) no llegan al historial de pesos del macho. → Pendiente I. |
-| CUY-17 | ⚠️ | `alerta_config` con gestación 67, destete 14, `edad_recria` 21 y `edad_empadre` 90 | **Falta:** el valor del destete no está confirmado con la unidad → **#11**. Además, el empadre usa 3 meses fijos y no lee `edad_empadre`, y `edad_recria` solo alimenta la propuesta de CUY-02. → Pendiente F. |
+| CUY-16 | ⚠️ | Tabla `peso_rangos` por granja; confirmación `fuera_rango` | Los rangos se guardan y se confirman. Los pesos de parto y destete pasan al historial. **Falta:** los pesos antes y después del empadre (CUY-13) no llegan al historial de pesos del macho. → [#32](https://github.com/juan745Guevara/Cuy-system/issues/32). |
+| CUY-17 | ⚠️ | `alerta_config` con gestación 67, destete 14, `edad_recria` 21 y `edad_empadre` 90 | **Falta:** el valor del destete no está confirmado con la unidad → [#11](https://github.com/juan745Guevara/Cuy-system/issues/11). Además, el empadre usa 3 meses fijos y no lee `edad_empadre`, y `edad_recria` solo alimenta la propuesta de CUY-02. → [#29](https://github.com/juan745Guevara/Cuy-system/issues/29). |
 | CUY-18 | ✅ | `alerts.service.ts` | Los cuatro tipos llevan a su pantalla (#10). Desde #8 un parto sin crías vivas no genera alerta de destete. |
 
 ### Épica C5 — Reproductores élite (CUY-19 a CUY-21)
@@ -172,27 +172,27 @@ El total coincide con la revisión anterior, pero no son las mismas historias. A
 
 | Hist | Estado | Sustento | Notas |
 |---|---|---|---|
-| CUY-22 | ⚠️ | `GET /cuyes/reports/females` | La ficha exporta una hembra. **Falta:** «o todas», que solo está en el botón roto de Inventario. → Pendiente A. |
-| CUY-23 | ⚠️ | `GET /cuyes/reports/males` | El archivo está completo, pero el único botón (Inventario) da 404. → Pendiente A. |
-| CUY-24 | ⚠️ | `GET /cuyes/reports/monthly-inventory` (sin `mes` exporta las 12 hojas del año) | **Falta:** el botón de Inventario da 404 y no deja elegir el año completo. → Pendiente A. |
+| CUY-22 | ⚠️ | `GET /cuyes/reports/females` | La ficha exporta una hembra. **Falta:** «o todas», que solo está en el botón roto de Inventario. → [#24](https://github.com/juan745Guevara/Cuy-system/issues/24). |
+| CUY-23 | ⚠️ | `GET /cuyes/reports/males` | El archivo está completo, pero el único botón (Inventario) da 404. → [#24](https://github.com/juan745Guevara/Cuy-system/issues/24). |
+| CUY-24 | ⚠️ | `GET /cuyes/reports/monthly-inventory` (sin `mes` exporta las 12 hojas del año) | **Falta:** el botón de Inventario da 404 y no deja elegir el año completo. → [#24](https://github.com/juan745Guevara/Cuy-system/issues/24). |
 
 ---
 
-## Pendientes sin issue
+## Issues abiertos por esta revisión
 
-Agrupan las brechas anteriores. Al crear cada issue, reemplazar «Pendiente X» por su número en las tablas.
+Agrupan las brechas anteriores. La duración del destete (CUY-17) sigue en [#11](https://github.com/juan745Guevara/Cuy-system/issues/11), a la espera de la unidad.
 
-| Pendiente | Prioridad sugerida | Historias | Qué falta |
-|---|---|---|---|
-| **A. Exportaciones de Inventario** | Alta | NUC-29, NUC-36, NUC-37, CUY-22, CUY-23, CUY-24 | Corregir las rutas de los cuatro botones (`/cuyes/reports/...`, `monthly-inventory`) y enviar el año y el mes. Agregar el botón del consolidado y la opción de año completo. Aplicar al reporte de animales los filtros de sexo, jaula y búsqueda. |
-| **B. Códigos duplicados responden 500** | Alta | NUC-40, CUY-06, CUY-12 | Reconocer el `23505` dentro del error de Prisma (`P2010`) en un solo lugar y devolver 409 con el registro existente. Afecta a reproductoras, reproductores, razas, categorías, áreas, jaulas y usuarios. |
-| **C. Fechas imposibles en traslados y pesajes** | Media | NUC-39 | Usar `isValidDateStr` en `movements.service.ts` (traslado y transferencia) y en `weighings.service.ts`, con su prueba. |
-| **D. Población a una fecha** | Media | NUC-28 | Calcular con la fecha de nacimiento o de ingreso, no con la de carga. Ya estaba anotado en el issue #5 como mejora sin issue. |
-| **E. Consolidado por especie** | Baja | NUC-32 | Filtro por especie y enlace a cada granja. |
-| **F. Plazos del ciclo en uso** | Media | CUY-02, CUY-17 | Pantalla que muestre la propuesta de cambio de categoría (`transitions`) para confirmarla, y empadre que lea `edad_empadre`. Esperar #11 para el valor del destete. |
-| **G. Categoría al registrar reproductores** | Baja | CUY-06, CUY-12 | Asignar reproductora o reproductor en el backend al dar de alta. |
-| **H. Fecha del resultado del ciclo** | Baja | CUY-10 | Guardar la fecha de vacía, aborto o murió en `empadre_hembras`. |
-| **I. Pesos del empadre en el historial** | Baja | CUY-16 | Pasar `peso_antes` y `peso_despues` a `pesajes` del macho. |
+| Issue | Brecha | Prioridad | Historias | Qué falta |
+|---|---|---|---|---|
+| [#24](https://github.com/juan745Guevara/Cuy-system/issues/24) | **Exportaciones de Inventario** | Alta | NUC-29, NUC-36, NUC-37, CUY-22, CUY-23, CUY-24 | Corregir las rutas de los cuatro botones (`/cuyes/reports/...`, `monthly-inventory`) y enviar el año y el mes. Agregar el botón del consolidado y la opción de año completo. Aplicar al reporte de animales los filtros de sexo, jaula y búsqueda. |
+| [#25](https://github.com/juan745Guevara/Cuy-system/issues/25) | **Códigos duplicados responden 500** | Alta | NUC-40, CUY-06, CUY-12 | Reconocer el `23505` dentro del error de Prisma (`P2010`) en un solo lugar y devolver 409 con el registro existente. Afecta a reproductoras, reproductores, razas, categorías, áreas, jaulas y usuarios. |
+| [#26](https://github.com/juan745Guevara/Cuy-system/issues/26) | **Fechas imposibles en traslados y pesajes** | Media | NUC-39 | Usar `isValidDateStr` en `movements.service.ts` (traslado y transferencia) y en `weighings.service.ts`, con su prueba. |
+| [#27](https://github.com/juan745Guevara/Cuy-system/issues/27) | **Población a una fecha** | Media | NUC-28 | Calcular con la fecha de nacimiento o de ingreso, no con la de carga. Ya estaba anotado en el issue #5 como mejora sin issue. |
+| [#28](https://github.com/juan745Guevara/Cuy-system/issues/28) | **Consolidado por especie** | Baja | NUC-32 | Filtro por especie y enlace a cada granja. |
+| [#29](https://github.com/juan745Guevara/Cuy-system/issues/29) | **Plazos del ciclo en uso** | Media | CUY-02, CUY-17 | Pantalla que muestre la propuesta de cambio de categoría (`transitions`) para confirmarla, y empadre que lea `edad_empadre`. Esperar #11 para el valor del destete. |
+| [#30](https://github.com/juan745Guevara/Cuy-system/issues/30) | **Categoría al registrar reproductores** | Baja | CUY-06, CUY-12 | Asignar reproductora o reproductor en el backend al dar de alta. |
+| [#31](https://github.com/juan745Guevara/Cuy-system/issues/31) | **Fecha del resultado del ciclo** | Baja | CUY-10 | Guardar la fecha de vacía, aborto o murió en `empadre_hembras`. |
+| [#32](https://github.com/juan745Guevara/Cuy-system/issues/32) | **Pesos del empadre en el historial** | Baja | CUY-16 | Pasar `peso_antes` y `peso_despues` a `pesajes` del macho. |
 
 ## Registro de correcciones desde la revisión anterior
 
