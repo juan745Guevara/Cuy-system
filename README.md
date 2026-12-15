@@ -62,13 +62,57 @@ Documentación interactiva (Swagger), solo en desarrollo (`npm run dev`): [http:
 | Backend | NestJS 12 (TypeScript) |
 | ORM | Prisma 6 + PostgreSQL |
 | Auth | JWT, bcrypt |
-| Despliegue | Docker (objetivo) |
+| Despliegue | Docker Compose (PostgreSQL 17, API, web y respaldo diario) |
 
-## Inicio rápido
+## Instalación con Docker (recomendada)
+
+Solo se necesita [Docker](https://docs.docker.com/get-docker/) con Docker Compose. No hace falta instalar Node ni PostgreSQL.
+
+1. Copie `.env.example` como `.env` en la raíz del repositorio y complete `DB_PASSWORD` y `JWT_SECRET` (por ejemplo, con `openssl rand -hex 32`).
+2. Levante todo:
+
+   ```bash
+   docker compose up -d
+   ```
+
+3. Abra [http://localhost:3000](http://localhost:3000) e ingrese con las [credenciales iniciales](#credenciales-de-prueba).
+
+La primera vez se construyen las imágenes (unos minutos). Después `docker compose up -d` tarda segundos, porque reutiliza las imágenes y la base.
+
+| Servicio | Qué hace | Puerto |
+|---|---|---|
+| `db` | PostgreSQL 17. Los datos viven en el volumen `cuy-system_datos` | interno |
+| `backend` | API. Al arrancar aplica la migración y, **solo si la base está vacía**, carga los datos iniciales | 3001 |
+| `frontend` | Web | 3000 |
+| `backup` | Copia diaria verificada en la carpeta `./backups` del equipo (7 diarias, 4 semanales, 12 mensuales) | — |
+
+**Los datos se conservan** al detener los contenedores (`docker compose down`), al reiniciarlos y al reiniciar el equipo. Los servicios se reinician solos si fallan. Solo `docker compose down -v` borra la base: no lo use sin un respaldo.
+
+### Operación
+
+| Tarea | Comando |
+|---|---|
+| Ver el estado | `docker compose ps` |
+| Ver los logs | `docker compose logs -f backend` |
+| Detener | `docker compose down` |
+| Actualizar tras `git pull` | `docker compose up -d --build` (reconstruye solo lo que cambió; los datos se conservan) |
+| Respaldo manual | `docker compose exec backup node dist-scripts/scripts/db/backup.js` |
+
+**Restaurar un respaldo.** Reemplaza todos los datos actuales por los del archivo:
+
+```bash
+docker compose stop backup frontend backend
+docker compose run --rm --no-deps backup node dist-scripts/scripts/db/backup.js restore /backups/<archivo>.dump --yes
+docker compose up -d
+```
+
+**Entrar desde otras computadoras de la red.** En `.env`, cambie `localhost` por la IP del servidor en `NEXT_PUBLIC_API_URL` y `CORS_ORIGIN`, y ejecute `docker compose up -d --build`. La dirección de la API queda fija en la web al construirla.
+
+## Desarrollo sin Docker
 
 ### Requisitos
 
-- Node.js 18+
+- Node.js 24
 - PostgreSQL
 - Copiar variables de entorno: `backend/.env.example` → `backend/.env` (obligatorio `JWT_SECRET`)
 
@@ -149,7 +193,7 @@ TEST_DATABASE_URL=postgresql://usuario:clave@localhost:5432/cuy_test npm test   
 
 - **Unitarias** (`test/*.unit.test.ts`): reglas de venta, mortalidad, parto, destete, empadre y resumen mensual con repositorios falsos (RNF-21). No necesitan base de datos.
 - **Integración** (`test/*.integration.test.ts`): se ejecutan contra PostgreSQL y comprueban, entre otras cosas, que una operación fallida no deja nada guardado (RNF-15). Borran la base indicada, por eso su nombre debe contener `test`.
-- GitHub Actions las ejecuta en cada pull request ([pruebas.yml](.github/workflows/pruebas.yml)), junto con la verificación de tipos del backend y del frontend.
+- GitHub Actions las ejecuta en cada pull request ([pruebas.yml](.github/workflows/pruebas.yml)), junto con la verificación de tipos del backend y del frontend, y construye y levanta el sistema completo con Docker Compose.
 - Cada error que se corrige agrega la prueba que lo reproduce.
 
 ## Documentación

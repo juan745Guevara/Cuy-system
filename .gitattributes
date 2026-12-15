@@ -1,0 +1,4 @@
+# Los scripts que se ejecutan dentro de los contenedores necesitan finales de linea LF.
+*.sh text eol=lf
+Dockerfile text eol=lf
+docker-compose.yml text eol=lf
