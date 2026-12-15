@@ -3,8 +3,16 @@ import { ok, fail, fromError } from '../../shared/kernel/service-result.kernel';
 import { MovementsRepositoryPort } from '../domain/ports/movements.repository.port';
 import { CuyesDepsService } from './cuyes-deps.service';
 import { areaConflict, capacityConflict, excedeCapacidad, fueraDeArea } from './cage-checks';
+import { isValidDateStr } from '../../shared/utils/helpers';
 function hoyISO() {
   return new Date().toISOString().slice(0, 10);
+}
+
+/** Rechaza fechas imposibles (2025-02-29, 2026-13-01) y futuras antes de llegar a la base. */
+function validarFecha(fecha: unknown) {
+  if (!isValidDateStr(fecha)) return fail('Fecha inválida', 400, { campo: 'fecha' });
+  if (String(fecha) > hoyISO()) return fail('La fecha no puede ser futura', 400, { campo: 'fecha' });
+  return null;
 }
 
 @Injectable()
@@ -37,9 +45,8 @@ export class MovementsService {
       if (!fecha || !id_jaula_destino) {
         return fail('date and id_jaula_destino are required');
       }
-      if (fecha > hoyISO()) {
-        return fail('Date cannot be in the future');
-      }
+      const errorFecha = validarFecha(fecha);
+      if (errorFecha) return errorFecha;
 
       try {
         const destino = await this.repository.getCage(null, id_jaula_destino, farmId);
@@ -146,7 +153,8 @@ export class MovementsService {
       if (!(motivo || '').trim()) {
         return fail('Transfer reason is required');
       }
-      if (fecha > hoyISO()) return fail('Date cannot be in the future');
+      const errorFecha = validarFecha(fecha);
+      if (errorFecha) return errorFecha;
 
       const enAlcance =
         user.rol === 'superadmin' ||

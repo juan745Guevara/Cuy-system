@@ -11,6 +11,8 @@ import { BirthsService } from '../src/cuyes/application/births.service';
 import { WeaningsService } from '../src/cuyes/application/weanings.service';
 import { BreedingsService } from '../src/cuyes/application/breedings.service';
 import { InventoryService } from '../src/cuyes/application/inventory.service';
+import { MovementsService } from '../src/cuyes/application/movements.service';
+import { WeighingsService } from '../src/platform/application/weighings.service';
 import { cuyesAreaRules } from '../src/shared/species/cuyes/cuyes-area-rules';
 
 const hoy = new Date().toISOString().slice(0, 10);
@@ -44,12 +46,18 @@ test('rechaza las fechas imposibles encontradas en los Excel', () => {
 
 test('ningún registro acepta una fecha imposible ni futura, y no llega a guardarse', async () => {
   const { repo, llamadas } = falso({});
+  // Los pesajes leen los rangos de peso antes de validar; leer no guarda nada.
+  const { repo: repoPesajes, llamadas: llamadasPesajes } = falso({ getRangeRows: () => [{ categoria: 'default', min: 100, max: 3000 }] });
   const casos: [string, (fecha: string) => Promise<any>][] = [
     ['venta', (fecha) => new SalesService(repo, deps).create({ farmId: 1, userId: 1, body: { fecha, id_animales: [1], ...comprobante } })],
     ['mortalidad', (fecha) => new MortalityService(repo, deps.toDeps()).create({ farmId: 1, userId: 1, body: { fecha, id_animales: [1] } })],
     ['parto', (fecha) => new BirthsService(repo, deps).register({ farmId: 1, userId: 1, body: { id_hembra: 1, fecha_parto: fecha, vivos_m: 1 } })],
     ['destete', (fecha) => new WeaningsService(repo, deps).register({ farmId: 1, userId: 1, body: { id_parto: 1, fecha_destete: fecha, crias: [] } })],
     ['empadre', (fecha) => new BreedingsService(repo, deps).createBreeding({ farmId: 1, userId: 1, body: { fecha_empadre: fecha, hembras: [1] } })],
+    ['traslado', (fecha) => new MovementsService(repo, deps).relocate({ farmId: 1, userId: 1, body: { fecha, id_jaula_destino: 1, ids_animales: [1] } })],
+    ['transferencia', (fecha) => new MovementsService(repo, deps).transfer({ farmId: 1, userId: 1, user: { rol: 'superadmin' }, userFarms: [], body: { fecha, id_granja_destino: 2, id_jaula_destino: 1, ids_animales: [1], motivo: 'venta a otra granja' } })],
+    ['pesaje', (fecha) => new WeighingsService(repoPesajes, deps.toDeps()).create({ farmId: 1, userId: 1, body: { id_animal: 1, fecha, peso_gramos: 900 } })],
+    ['pesaje por lote', (fecha) => new WeighingsService(repoPesajes, deps.toDeps()).createBatch({ farmId: 1, userId: 1, body: { fecha, pesajes: [{ id_animal: 1, peso_gramos: 900 }] } })],
   ];
   for (const [nombre, registrar] of casos) {
     for (const fecha of ['2025-02-29', manana]) {
@@ -59,6 +67,7 @@ test('ningún registro acepta una fecha imposible ni futura, y no llega a guarda
     }
   }
   assert.deepEqual(llamadas, {});
+  assert.deepEqual(Object.keys(llamadasPesajes).filter((n) => n !== 'getRangeRows'), []);
 });
 
 /* ----------------------------- Venta ----------------------------- */
