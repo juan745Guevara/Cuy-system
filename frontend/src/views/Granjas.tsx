@@ -6,6 +6,7 @@ import { page as s } from '@/lib/ui';
 import { useAuth } from '../context/AuthContext';
 import { ChoiceChips, FormModal, ModalSection, fieldFull, fieldLabel } from '@/components/FormModal';
 import { mensajeDeError } from '@/lib/errores';
+import { confirmar } from '@/components/Confirmaciones';
 
 const emptyForm = () => ({
   nombre: '',
@@ -100,7 +101,13 @@ const Granjas = () => {
   };
 
   const eliminar = async (g) => {
-    if (!window.confirm(`¿Eliminar ${g.nombre}?`)) return;
+    const confirmado = await confirmar({
+      titulo: `¿Eliminar ${g.nombre}?`,
+      mensaje: 'Deja de aparecer para todos los usuarios; sus registros se conservan.',
+      aceptar: 'Eliminar',
+      peligro: true,
+    });
+    if (!confirmado) return;
     setError('');
     setOk('');
     try {

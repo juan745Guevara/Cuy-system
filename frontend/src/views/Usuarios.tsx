@@ -13,6 +13,7 @@ import {
   fieldLabel,
 } from '@/components/FormModal';
 import { mensajeDeError } from '@/lib/errores';
+import { confirmar } from '@/components/Confirmaciones';
 
 const formatModulo = (name?: string) => {
   if (!name) return '—';
@@ -284,9 +285,12 @@ const Usuarios = () => {
       setError('La cuenta superadmin no se puede eliminar.');
       return;
     }
-    const okConfirm = window.confirm(
-      `¿Eliminar a ${u.nombre}?`,
-    );
+    const okConfirm = await confirmar({
+      titulo: `¿Eliminar a ${u.nombre}?`,
+      mensaje: 'La cuenta queda desactivada y ya no podrá iniciar sesión.',
+      aceptar: 'Eliminar',
+      peligro: true,
+    });
     if (!okConfirm) return;
     setError('');
     setOk('');

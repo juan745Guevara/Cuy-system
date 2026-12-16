@@ -8,6 +8,7 @@ import CodigoAsignado from '@/components/CodigoAsignado';
 import { hoyLocal } from '@/lib/fechas';
 import { mensajeDeError } from '@/lib/errores';
 import { descargarArchivo } from '@/lib/descargas';
+import { FormModal, fieldFull, fieldLabel } from '@/components/FormModal';
 
 const DRAFT_KEY = 'draft:animales';
 
@@ -409,32 +410,41 @@ const Animales = () => {
       )}
 
       {bajaModal && (
-        <div style={s.card}>
-          <h3 style={{ marginTop: 0 }}>
-            Confirmar {bajaModal.estado} — {bajaModal.codigo}
-          </h3>
-          <div style={s.row}>
+        <FormModal
+          title={`${bajaModal.estado === 'descarte' ? 'Descartar' : 'Registrar muerte de'} ${bajaModal.codigo}`}
+          subtitle="El animal sale del inventario activo; su historial se conserva."
+          onClose={() => setBajaModal(null)}
+          onSubmit={(e) => {
+            e.preventDefault();
+            confirmarBaja();
+          }}
+          error={error}
+          submitLabel={bajaModal.estado === 'descarte' ? 'Descartar' : 'Registrar muerte'}
+          danger
+        >
+          <label style={{ display: 'block', marginBottom: '0.85rem' }}>
+            <span style={fieldLabel}>Fecha</span>
             <input
-              style={s.input}
+              style={fieldFull}
               type="date"
               required
+              max={hoyLocal()}
               value={bajaFecha}
               onChange={(e) => setBajaFecha(e.target.value)}
             />
+          </label>
+          <label style={{ display: 'block' }}>
+            <span style={fieldLabel}>
+              Motivo <span style={{ fontWeight: 500 }}>(opcional)</span>
+            </span>
             <input
-              style={{ ...s.input, minWidth: 'min(240px, 100%)' }}
-              placeholder="Motivo de baja"
+              style={fieldFull}
+              placeholder={bajaModal.estado === 'descarte' ? 'Descarte' : 'Baja operativa'}
               value={bajaMotivo}
               onChange={(e) => setBajaMotivo(e.target.value)}
             />
-            <button type="button" style={s.btnDanger} onClick={confirmarBaja}>
-              Confirmar
-            </button>
-            <button type="button" style={s.btnGhost} onClick={() => setBajaModal(null)}>
-              Cancelar
-            </button>
-          </div>
-        </div>
+          </label>
+        </FormModal>
       )}
 
       <div style={s.tableScroll}><table style={s.table}>
@@ -474,6 +484,7 @@ const Animales = () => {
                         type="button"
                         style={{ ...s.btnDanger, marginRight: 6 }}
                         onClick={() => {
+                          setError('');
                           setBajaModal({ id: a.id, codigo: a.codigo, estado: 'descarte' });
                           setBajaFecha(hoyLocal());
                           setBajaMotivo('Descarte');
@@ -485,6 +496,7 @@ const Animales = () => {
                         type="button"
                         style={{ ...s.btnGhost, marginRight: 6 }}
                         onClick={() => {
+                          setError('');
                           setBajaModal({ id: a.id, codigo: a.codigo, estado: 'baja_muerte' });
                           setBajaFecha(hoyLocal());
                           setBajaMotivo('');

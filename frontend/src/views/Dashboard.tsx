@@ -5,6 +5,8 @@ import { Link, useNavigate } from '@/lib/navigation';
 import api from '@/lib/api';
 import { page as s, theme } from '@/lib/ui';
 import { useAuth } from '../context/AuthContext';
+import { Dialogo } from '@/components/Dialogo';
+import { propositoLabel } from '@/lib/areas';
 
 /** Estilos locales del Dashboard Operativo 2.0 (mockup UNAS v2.0) */
 const gridKpi = {
@@ -318,7 +320,7 @@ const Dashboard = () => {
           capacidad_maxima: j.capacidad_maxima || 0,
           ocupacion: j.ocupacion || 0,
           areaNombre: area.nombre,
-          proposito: area.proposito || '—',
+          proposito: propositoLabel(area.proposito),
         })
       )
     );
@@ -698,131 +700,87 @@ const Dashboard = () => {
         </>
       )}
 
-      {/* ==================== MODAL: DETALLE DE JAULA (HEATMAP) ==================== */}
+      {/* Detalle de una jaula del mapa de ocupación */}
       {jaulaAbierta && (
+        <Dialogo
+          titulo={`Jaula ${jaulaAbierta.codigo}`}
+          ancho={460}
+          onClose={() => setJaulaAbierta(null)}
+          pie={
+            <div style={{ display: 'flex', gap: '0.65rem', flexWrap: 'wrap', marginLeft: 'auto' }}>
+              <button type="button" onClick={() => navigate('/pesajes', { state: { from: '/dashboard' } })} style={s.btnGhost}>
+                Pesaje de control
+              </button>
+              <button type="button" onClick={() => navigate('/movimientos', { state: { from: '/dashboard' } })} style={s.btn}>
+                Trasladar animales
+              </button>
+            </div>
+          }
+        >
         <div
-          onClick={() => setJaulaAbierta(null)}
           style={{
-            position: 'fixed',
-            inset: 0,
-            background: 'rgba(30, 20, 18, 0.5)',
             display: 'flex',
+            gap: '1rem',
             alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 1000,
-            padding: '1rem',
-            fontFamily: theme.fontBody,
+            marginBottom: '1.1rem',
           }}
         >
           <div
-            onClick={(e) => e.stopPropagation()}
             style={{
-              background: theme.creamSoft,
-              borderRadius: theme.radiusLg,
-              boxShadow: theme.shadow,
-              width: '100%',
-              maxWidth: 460,
-              padding: '1.4rem 1.5rem',
-              color: theme.ink,
+              flex: 1,
+              borderRadius: theme.radiusSm,
+              padding: '1rem',
+              background: statusJaula[jaulaAbierta._status].bg,
+              textAlign: 'center',
             }}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="jaulaModalTitle"
           >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-              <h3 id="jaulaModalTitle" style={{ fontFamily: theme.fontDisplay, fontSize: '1.2rem', fontWeight: 700, color: theme.maroonDeep, margin: 0 }}>
-                Jaula {jaulaAbierta.codigo}
-              </h3>
-              <button
-                onClick={() => setJaulaAbierta(null)}
-                aria-label="Cerrar"
-                style={{ border: '1px solid ' + theme.border, background: theme.creamSoft, borderRadius: '50%', width: 30, height: 30, cursor: 'pointer', color: theme.muted, fontSize: '1rem' }}
-              >
-                ✕
-              </button>
+            <div style={{ fontSize: '0.68rem', textTransform: 'uppercase', letterSpacing: '0.05em', fontWeight: 750, color: statusJaula[jaulaAbierta._status].color }}>
+              {statusJaula[jaulaAbierta._status].label}
             </div>
-
-            <div
-              style={{
-                display: 'flex',
-                gap: '1rem',
-                alignItems: 'center',
-                marginBottom: '1.1rem',
-              }}
-            >
-              <div
-                style={{
-                  flex: 1,
-                  borderRadius: theme.radiusSm,
-                  padding: '1rem',
-                  background: statusJaula[jaulaAbierta._status].bg,
-                  textAlign: 'center',
-                }}
-              >
-                <div style={{ fontSize: '0.68rem', textTransform: 'uppercase', letterSpacing: '0.05em', fontWeight: 750, color: statusJaula[jaulaAbierta._status].color }}>
-                  {statusJaula[jaulaAbierta._status].label}
-                </div>
-                <div style={{ fontFamily: theme.fontDisplay, fontSize: '1.8rem', fontWeight: 700, color: statusJaula[jaulaAbierta._status].color, lineHeight: 1.1 }}>
-                  {jaulaAbierta._pct}%
-                </div>
-              </div>
-              <div style={{ flex: 1, fontSize: '0.85rem' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', padding: '0.25rem 0' }}>
-                  <span style={s.muted}>Área</span>
-                  <strong>{jaulaAbierta.areaNombre}</strong>
-                </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', padding: '0.25rem 0' }}>
-                  <span style={s.muted}>Propósito</span>
-                  <strong>{jaulaAbierta.proposito}</strong>
-                </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', padding: '0.25rem 0' }}>
-                  <span style={s.muted}>Ocupación</span>
-                  <strong>
-                    {jaulaAbierta.ocupacion} / {jaulaAbierta.capacidad_maxima}
-                  </strong>
-                </div>
-              </div>
+            <div style={{ fontFamily: theme.fontDisplay, fontSize: '1.8rem', fontWeight: 700, color: statusJaula[jaulaAbierta._status].color, lineHeight: 1.1 }}>
+              {jaulaAbierta._pct}%
             </div>
-
-            <p
-              style={{
-                fontSize: '0.85rem',
-                color: theme.ink,
-                background: theme.cream,
-                border: `1px solid ${theme.border}`,
-                borderRadius: theme.radiusSm,
-                padding: '0.85rem 1rem',
-                marginBottom: '1.15rem',
-              }}
-            >
-              <strong>Nota operativa:</strong>{' '}
-              {jaulaAbierta._status === 'danger'
-                ? `SOBRECUPO detectado. Reubicar ${jaulaAbierta.ocupacion - jaulaAbierta.capacidad_maxima} animales antes del próximo pesaje.`
-                : jaulaAbierta._status === 'warn'
-                ? 'Tope de capacidad cercano. Evaluar reubicación al llegar a 100%.'
-                : jaulaAbierta.ocupacion === 0
-                ? 'Jaula vacía y disponible para asignación.'
-                : 'Ocupación dentro de parámetros zootécnicos UNAS.'}
-            </p>
-
-            <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
-              <button
-                type="button"
-                onClick={() => navigate('/movimientos')}
-                style={{ ...s.btn, flex: 1, textAlign: 'center', fontSize: '0.85rem', padding: '0.6rem' }}
-              >
-                Registrar relocate
-              </button>
-              <button
-                type="button"
-                onClick={() => navigate('/pesajes')}
-                style={{ ...s.btnGhost, flex: 1, textAlign: 'center', fontSize: '0.85rem', padding: '0.6rem' }}
-              >
-                Pesaje de control
-              </button>
+          </div>
+          <div style={{ flex: 1, fontSize: '0.85rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', padding: '0.25rem 0' }}>
+              <span style={s.muted}>Área</span>
+              <strong>{jaulaAbierta.areaNombre}</strong>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', padding: '0.25rem 0' }}>
+              <span style={s.muted}>Propósito</span>
+              <strong>{jaulaAbierta.proposito}</strong>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', padding: '0.25rem 0' }}>
+              <span style={s.muted}>Ocupación</span>
+              <strong>
+                {jaulaAbierta.ocupacion} / {jaulaAbierta.capacidad_maxima}
+              </strong>
             </div>
           </div>
         </div>
+
+        <p
+          style={{
+            fontSize: '0.85rem',
+            color: theme.ink,
+            background: theme.cream,
+            border: `1px solid ${theme.border}`,
+            borderRadius: theme.radiusSm,
+            padding: '0.85rem 1rem',
+            margin: 0,
+          }}
+        >
+          <strong>Nota operativa:</strong>{' '}
+          {jaulaAbierta._status === 'danger'
+            ? `SOBRECUPO detectado. Reubicar ${jaulaAbierta.ocupacion - jaulaAbierta.capacidad_maxima} animales antes del próximo pesaje.`
+            : jaulaAbierta._status === 'warn'
+            ? 'Tope de capacidad cercano. Evaluar reubicación al llegar a 100%.'
+            : jaulaAbierta.ocupacion === 0
+            ? 'Jaula vacía y disponible para asignación.'
+            : 'Ocupación dentro de parámetros zootécnicos UNAS.'}
+        </p>
+
+        </Dialogo>
       )}
     </div>
   );

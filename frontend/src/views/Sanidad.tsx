@@ -8,6 +8,7 @@ import SelectorAnimal from '@/components/SelectorAnimal';
 import { clearDraft, loadDraft, saveDraft } from '@/lib/draftForm';
 import { hoyLocal } from '@/lib/fechas';
 import { mensajeDeError } from '@/lib/errores';
+import { pedirMotivo } from '@/components/Confirmaciones';
 
 const DRAFT_KEY = 'draft:sanidad';
 
@@ -87,7 +88,9 @@ const Sanidad = () => {
   };
 
   const complete = async (id) => {
-    const motivo = window.prompt('Motivo de cierre (opcional)') || '';
+    const motivo = await pedirMotivo({ titulo: 'Cerrar tratamiento', etiqueta: 'Motivo de cierre', aceptar: 'Cerrar tratamiento' });
+    // Cancelar no cierra el tratamiento.
+    if (motivo === null) return;
     try {
       await api.patch(`/treatments/${id}/complete`, { motivo_cierre: motivo });
       setOk('Tratamiento cerrado');
