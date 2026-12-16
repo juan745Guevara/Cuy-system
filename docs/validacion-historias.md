@@ -10,7 +10,7 @@ Fecha: 14/12/2026, actualizada el 16/12/2026 tras cerrar los issues #24 a #48 ·
 - Lo que se corrigió en los issues #5 a #10 y #13 se comprobó con pruebas automáticas (`npm test`, 59 pruebas contra PostgreSQL) y en el navegador.
 - Una historia es **parcial (`⚠️`)** si incumple al menos un criterio. En ese caso la nota dice qué criterio falta y en qué issue se resuelve.
 - Las brechas se agruparon al final en los issues #24 a #32, creados con esta revisión. Todos están cerrados.
-- La suite automática tiene hoy 115 pruebas en el backend (contra PostgreSQL) y 6 en el frontend, y corre en cada pull request.
+- La suite automática tiene hoy 118 pruebas en el backend (contra PostgreSQL) y 9 en el frontend, y corre en cada pull request.
 
 ## Resultado general
 
@@ -217,3 +217,4 @@ Agrupan las brechas anteriores. Todos están cerrados. La duración del destete 
 | Sin issue | CUY-07, CUY-17 | El empadre no aplicaba la edad mínima ni la regla del último parto: la fecha llegaba de la base como `Date` y se comparaba como texto. Una hembra con partos no podía volver a empadrarse. Ahora se prueba contra la base (`pesos-empadre.integration.test.ts`). |
 | Sin issue | Toda la API | Sin sesión, las rutas de granja responden 401 «Inicie sesión» en vez de pedir la especie. Los errores llevan todos los detalles que manda el servicio (por ejemplo, la edad mínima del empadre). |
 | Sin issue | NUC-21, CUY-06, CUY-12, CUY-16 | El pesaje individual y la configuración de rangos respondían 500 (columnas `min_gramos`/`max_gramos` inexistentes). Registrar una reproductora o un reproductor con fecha de nacimiento también respondía 500; ahora la fecha se valida. Esta revisión los había dado por cumplidos sin probarlos contra la base. |
+| [#12](https://github.com/juan745Guevara/Cuy-system/issues/12) | NUC-03, RNF-14 | Nueva vista `/flujo` con las fases Crianza, Reproducción y Ventas, sus contadores del mes y un acceso a cada pantalla. El resumen contaba partos como nacimientos, sumaba los machos a las reproductoras y seguía contando como preñadas a las hembras que ya habían parido; ahora usa el mes de la zona de la granja. |

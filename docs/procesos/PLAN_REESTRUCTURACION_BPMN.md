@@ -7,7 +7,7 @@
 > Este documento es el mapa maestro: qué existe hoy, qué falta y cómo se cierra la brecha.
 > No sustituye al documento de procesos; lo operacionaliza.
 >
-> **Estado al 14/12/2026:** los incrementos 1, 2 y 4 están implementados. Falta la vista `/flujo` (issue #12), el uso de `destino_descarte` y la solicitud de compra del cliente.
+> **Estado al 16/12/2026:** los incrementos 1 a 4 están implementados; la vista `/flujo` llegó con el issue #12. Falta el uso de `destino_descarte` y la solicitud de compra del cliente.
 
 ---
 
@@ -128,7 +128,7 @@ Se añaden columnas idempotentes (migración en caliente al arranque, patrón ya
 |---|---|---|
 | 1 | Documento maestro + modelo de datos BPMN | Plan + columnas · hecho |
 | 2 | Endpoint `GET /cuyes/procesos/resumen` + reglas de empadre | Backend · hecho |
-| 3 | Vista `/flujo` + entrada de menú | Frontend · pendiente (issue #12) |
+| 3 | Vista `/flujo` + entrada de menú | Frontend · hecho (issue #12) |
 | 4 | Ventas con comprobante + destetes con jaula destino | Backend + Frontend · hecho |
 | 5 | Pantallas guiadas por sub-rutina (wizards) siguiendo el BPMN | Futuro |
 

@@ -144,7 +144,7 @@ test('anular una venta reactiva los animales y deja de sumar en todos los resúm
   const m = await resumen();
   assert.deepEqual([m.ventas, m.poblacion_final, m.continuidad_ok], [0, 10, true]);
   assert.deepEqual(await reports.getMonthlySales(FARM, anio, mes), []);
-  const f: any = await procesos.resumenFases(FARM);
+  const f: any = await procesos.resumenFases(FARM, hoy);
   assert.equal(f.fase_ventas.cuyes_vendidos_mes, 0);
   assert.equal(Number(f.fase_ventas.ingresos_mes), 0);
   const otra: any = await audit.voidSale({ farmId: FARM, userId: USER, id: r.data.id, body: { motivo: 'x' } });

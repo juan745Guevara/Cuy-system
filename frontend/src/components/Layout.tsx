@@ -17,6 +17,15 @@ const icons = {
       <rect x="3" y="14" width="7" height="7" />
     </svg>
   ),
+  flujo: (
+    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <circle cx="5" cy="6" r="2.5" />
+      <circle cx="19" cy="6" r="2.5" />
+      <circle cx="12" cy="18" r="2.5" />
+      <path d="M7.5 6h9" />
+      <path d="M17.7 8.2l-4.4 7.6" />
+    </svg>
+  ),
   eventos: (
     <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
       <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
@@ -69,6 +78,11 @@ const navSections = [
         to: '/dashboard',
         label: seccion('/dashboard').titulo,
         icon: icons.panel,
+      },
+      {
+        to: '/flujo',
+        label: seccion('/flujo').titulo,
+        icon: icons.flujo,
       },
     ],
   },

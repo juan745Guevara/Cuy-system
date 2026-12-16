@@ -29,6 +29,7 @@ export type Seccion = {
 
 export const SECCIONES: Seccion[] = [
   { path: '/dashboard', titulo: 'Panel', tarjetas: [] },
+  { path: '/flujo', titulo: 'Flujo de procesos', tarjetas: [] },
   {
     path: '/eventos',
     titulo: 'Eventos',
