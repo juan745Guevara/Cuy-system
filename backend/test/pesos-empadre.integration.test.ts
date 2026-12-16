@@ -111,3 +111,23 @@ test('el gráfico de pesos del macho incluye los del empadre (id de la URL como 
   assert.equal(r.ok, true, r.error);
   assert.deepEqual(r.data.map((p: any) => [Number(p.peso_gramos), p.ganancia_gramos]), [[1250, null], [1180, -70]]);
 });
+
+// La fecha de nacimiento y la del último parto llegan de la base como Date: las reglas
+// de edad y de parto previo deben leerlas bien (antes String(date) las anulaba).
+test('una hembra menor que la edad de empadre configurada no se empadra', opts, async () => {
+  const joven: any = await svc.createBreedingFemale({ farmId: 1, userId: 1, body: { id_jaula: 1, fecha_nacimiento: '2026-02-01' } });
+  const r = await empadrar({ hembras: [joven.data.id] });
+  assert.equal(r.ok, false);
+  assert.equal(r.status, 400);
+  assert.match(r.error, /necesita al menos 90 días/);
+  assert.equal(r.edad_minima_dias, 90);
+});
+
+test('después de un parto se puede volver a empadrar, pero no con fecha anterior al parto', opts, async () => {
+  await pool.query(`INSERT INTO partos (id_granja, id_hembra, fecha_parto) VALUES (1, $1, '2026-02-20')`, [hembra]);
+  const antes = await empadrar({ fecha_empadre: '2026-02-10' });
+  assert.equal(antes.ok, false);
+  assert.match(antes.error, /anterior al último parto/);
+  const despues = await empadrar({ fecha_empadre: '2026-03-01' });
+  assert.equal(despues.ok, true, despues.error);
+});

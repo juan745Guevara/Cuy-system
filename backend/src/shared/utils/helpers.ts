@@ -25,6 +25,16 @@ export function especieDelFiltro(v: unknown): number | null {
   return Number.isInteger(n) && n > 0 ? n : NaN;
 }
 
+/**
+ * Fecha YYYY-MM-DD de un valor de la base. Las columnas DATE llegan como Date
+ * (medianoche UTC): String(date) daría «Fri Nov 27 2026…» y compararía mal.
+ */
+export function fechaISO(v: unknown): string | null {
+  if (v == null || v === '') return null;
+  if (v instanceof Date) return Number.isNaN(v.getTime()) ? null : v.toISOString().slice(0, 10);
+  return String(v).slice(0, 10);
+}
+
 export function todayISO(): string {
   return hoyEnZona();
 }

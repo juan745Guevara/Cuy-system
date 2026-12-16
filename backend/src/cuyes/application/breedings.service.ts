@@ -9,6 +9,7 @@ import {
   isValidDateStr,
   todayISO,
   promedioPesos,
+  fechaISO,
 } from '../../shared/utils/helpers';
 
 /** Peso opcional en gramos: null si no viene; error si no es un peso posible para la especie. */
@@ -156,9 +157,7 @@ export class BreedingsService {
       for (const hid of hembras) {
         const h = await this.assertAnimal(farmId, hid, 'H');
         if (h.error) return fail(h.error);
-        const fechaNac = h.animal?.fecha_nacimiento
-          ? String(h.animal.fecha_nacimiento).slice(0, 10)
-          : null;
+        const fechaNac = fechaISO(h.animal?.fecha_nacimiento);
         if (fechaNac && diasEntre(fechaNac, String(fecha_empadre)) < edadEmpadre) {
           return fail(
             `La hembra ${h.animal?.codigo || hid} necesita al menos ${edadEmpadre} días de edad para el empadre`,
@@ -175,7 +174,8 @@ export class BreedingsService {
           );
         }
         const lastParto = await this.repository.getLastBirthDate(hid);
-        if (lastParto && fecha_empadre < String(lastParto).slice(0, 10)) {
+        const ultimoParto = fechaISO(lastParto);
+        if (ultimoParto && String(fecha_empadre) < ultimoParto) {
           return fail('La fecha de empadre no puede ser anterior al último parto de la hembra', 400, {
             campo: 'fecha_empadre',
             id_hembra: hid,
@@ -230,9 +230,7 @@ export class BreedingsService {
       const fechaRes = String(fecha);
       const antes = await this.repository.findBreedingFemale(farmId, empadreId, hembraId);
       if (!antes) return fail('Registro no encontrado', 404);
-      const fechaEmpadre = antes.fecha_empadre instanceof Date
-        ? antes.fecha_empadre.toISOString().slice(0, 10)
-        : String(antes.fecha_empadre || '').slice(0, 10);
+      const fechaEmpadre = fechaISO(antes.fecha_empadre);
       if (fechaEmpadre && fechaRes < fechaEmpadre) {
         return fail(`La fecha del resultado no puede ser anterior al empadre (${fechaEmpadre})`, 400, { campo: 'fecha' });
       }
@@ -352,9 +350,7 @@ export class BreedingsService {
       const despuesPeso = pesoEmpadre(peso_despues, 'peso_despues');
       if (despuesPeso.error) return despuesPeso.error;
       const fechaCierre = String(fecha || todayISO());
-      const fechaEmpadre = emp.fecha_empadre instanceof Date
-        ? emp.fecha_empadre.toISOString().slice(0, 10)
-        : String(emp.fecha_empadre).slice(0, 10);
+      const fechaEmpadre = fechaISO(emp.fecha_empadre) || '';
       const errFecha = fechaPesoDespues(fechaCierre, fechaEmpadre, 'fecha');
       if (errFecha) return errFecha;
 
