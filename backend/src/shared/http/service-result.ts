@@ -15,32 +15,12 @@ export function unwrapServiceResult(result: ServiceResult) {
     return result.data;
   }
 
-  const body: Record<string, unknown> = { error: result.error };
-  const extraKeys = [
-    'campo',
-    'requiere_confirmacion',
-    'sugerencia',
-    'codigo',
-    'animal',
-    'disponible',
-    'ocupacion_actual',
-    'capacidad_maxima',
-    'granjas_invalidas',
-    'propositos',
-    'jaulas',
-    'id_hembra',
-    'animales',
-    'proposito_area',
-    'proposito_normalizado',
-    'a_mover',
-    'rango',
-    'venta_previa',
-    'no_disponibles',
-    'destete_previo',
-    'sin_destino',
-  ];
-  for (const key of extraKeys) {
-    if (result[key] != null) body[key] = result[key];
+  // Todo lo que el servicio agrega en fail(error, status, extra) llega al cliente:
+  // el campo con error, la confirmación pedida, el registro existente, etc.
+  const { ok: _ok, status: _status, data: _data, error, ...extra } = result;
+  const body: Record<string, unknown> = { error };
+  for (const [key, value] of Object.entries(extra)) {
+    if (value != null) body[key] = value;
   }
 
   throw new HttpException(body, (result.status as number) || 400);

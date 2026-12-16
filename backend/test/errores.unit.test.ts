@@ -26,3 +26,13 @@ test('una clave duplicada informada por Prisma llega como 23505 y responde 409',
   // Los demás errores no cambian.
   assert.equal(comoErrorPg({ code: 'P2025' }).code, 'P2025');
 });
+
+test('el error HTTP lleva todos los detalles que manda el servicio, no los internos', () => {
+  try {
+    unwrapServiceResult({ ok: false, status: 400, error: 'Edad insuficiente', data: { x: 1 }, campo: 'hembras', id_hembra: 3, edad_minima_dias: 90, omitidos: [1], vacio: null });
+    assert.fail('debía lanzar');
+  } catch (err: any) {
+    assert.equal(err.getStatus?.(), 400);
+    assert.deepEqual(err.getResponse(), { error: 'Edad insuficiente', campo: 'hembras', id_hembra: 3, edad_minima_dias: 90, omitidos: [1] });
+  }
+});

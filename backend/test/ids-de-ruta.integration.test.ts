@@ -16,6 +16,8 @@ let base = '';
 let cerrar: () => Promise<void>;
 const tokens: string[] = [];
 let rutas: Array<{ metodo: string; ruta: string; params: string[] }> = [];
+/** Rutas de una granja (piden x-species-id), con o sin parámetro. */
+const deGranja: Array<{ metodo: string; ruta: string }> = [];
 
 before(async () => {
   if (!url) return;
@@ -50,8 +52,12 @@ before(async () => {
   const doc = SwaggerModule.createDocument(app, new DocumentBuilder().build());
   for (const [ruta, metodos] of Object.entries(doc.paths)) {
     const params = [...ruta.matchAll(/\{(\w+)\}/g)].map((m) => m[1]);
-    if (!params.length) continue;
-    for (const metodo of Object.keys(metodos)) rutas.push({ metodo: metodo.toUpperCase(), ruta, params });
+    for (const [metodo, op] of Object.entries(metodos as Record<string, any>)) {
+      if ((op.parameters || []).some((p: any) => p.in === 'header' && p.name === 'x-species-id')) {
+        deGranja.push({ metodo: metodo.toUpperCase(), ruta });
+      }
+      if (params.length) rutas.push({ metodo: metodo.toUpperCase(), ruta, params });
+    }
   }
 });
 
@@ -100,6 +106,18 @@ test('un id que no existe nunca responde 500', opts, async () => {
   for (const r of rutas) {
     const { path, status, body } = await llamar(r, ID_INEXISTENTE);
     if (status >= 500) fallos.push(`${r.metodo} ${path} → ${status} ${body.slice(0, 80)}`);
+  }
+  assert.deepEqual(fallos, []);
+});
+
+test('sin sesión, toda ruta de granja responde 401 aunque falte la especie', opts, async () => {
+  assert.ok(deGranja.length >= 50, `solo ${deGranja.length} rutas de granja`);
+  const fallos: string[] = [];
+  for (const r of deGranja) {
+    const path = r.ruta.replace('/api/v1', '').replace(/\{(\w+)\}/g, '1');
+    const res = await fetch(base + path, { method: r.metodo, headers: { 'content-type': 'application/json' }, body: r.metodo === 'GET' ? undefined : '{}' });
+    const body = await res.text();
+    if (res.status !== 401 || !body.includes('Inicie sesión')) fallos.push(`${r.metodo} ${path} → ${res.status} ${body.slice(0, 80)}`);
   }
   assert.deepEqual(fallos, []);
 });
