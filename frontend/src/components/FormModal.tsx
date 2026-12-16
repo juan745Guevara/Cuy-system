@@ -367,17 +367,18 @@ export function SelectField<T extends string | number>({
   const selected = selectedIdx >= 0 ? options[selectedIdx] : null;
 
   useLayoutEffect(() => {
-    if (!open || !buttonRef.current) return;
+    const boton = buttonRef.current;
+    if (!open || !boton) return;
     const desired = Math.min(280, options.length * 48 + 12);
     const place = () => {
-      const r = buttonRef.current!.getBoundingClientRect();
+      const r = boton.getBoundingClientRect();
       const below = window.innerHeight - r.bottom - 18;
       setPos({ left: r.left, width: r.width, top: r.bottom + 6, maxHeight: Math.max(140, Math.min(desired, below)) });
     };
     place();
-    const r0 = buttonRef.current.getBoundingClientRect();
+    const r0 = boton.getBoundingClientRect();
     if (window.innerHeight - r0.bottom - 18 < desired) {
-      buttonRef.current.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      boton.scrollIntoView({ block: 'center', behavior: 'smooth' });
     }
     window.addEventListener('resize', place);
     window.addEventListener('scroll', place, true);

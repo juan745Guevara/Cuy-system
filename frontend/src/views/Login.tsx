@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, type CSSProperties } from 'react';
+import Image from 'next/image';
 import { useNavigate } from '@/lib/navigation';
 import { useAuth } from '../context/AuthContext';
 import { theme } from '@/lib/ui';
@@ -77,8 +78,11 @@ const Login = () => {
         }}
       >
         <div style={{ textAlign: 'center', marginBottom: '1.6rem' }}>
-          <img
-            src="/logo-fz.png?v=3"
+          <Image
+            src="/logo-fz.png"
+            width={118}
+            height={118}
+            priority
             alt="Facultad de Zootecnia — UNAS"
             style={{
               width: 118,

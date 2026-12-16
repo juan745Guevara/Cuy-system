@@ -7,6 +7,9 @@ import { propositoLabel } from '@/lib/areas';
 import { FormModal, ModalSection, SelectField, fieldFull, fieldLabel } from '@/components/FormModal';
 import { mensajeDeError } from '@/lib/errores';
 
+type Jaula = { id: number; codigo: string; [campo: string]: unknown };
+type Ocupante = { id: number; codigo: string; sexo?: string };
+
 const emptyForm = () => ({ codigo: '', capacidad: '', id_area: null as number | null });
 
 /** Jaulas de la granja · control de capacidad. El área es opcional. */
@@ -15,9 +18,9 @@ const Jaulas = () => {
   const [areas, setAreas] = useState([]);
   const [error, setError] = useState('');
   const [ok, setOk] = useState('');
-  const [modal, setModal] = useState<null | { mode: 'crear' } | { mode: 'editar'; jaula: any }>(null);
+  const [modal, setModal] = useState<null | { mode: 'crear' } | { mode: 'editar'; jaula: Jaula }>(null);
   const [form, setForm] = useState(emptyForm);
-  const [ocupantes, setOcupantes] = useState<null | { jaula: any; data: any[] }>(null);
+  const [ocupantes, setOcupantes] = useState<null | { jaula: Jaula; data: Ocupante[] }>(null);
 
   const load = useCallback(async () => {
     try {

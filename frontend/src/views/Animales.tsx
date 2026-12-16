@@ -43,7 +43,6 @@ const Animales = () => {
   const [ok, setOk] = useState('');
   const [showForm, setShowForm] = useState(false);
   const [altas, setAltas] = useState(0);
-  const [notFoundCodigo, setNotFoundCodigo] = useState('');
   const [detalle, setDetalle] = useState(null);
   const [partTexto, setPartTexto] = useState('');
   const [bajaModal, setBajaModal] = useState(null);
@@ -66,7 +65,6 @@ const Animales = () => {
 
   const load = useCallback(async () => {
     setError('');
-    setNotFoundCodigo('');
     try {
       const params = buildParams();
       const { data } = await api.get('/animals', { params });
@@ -119,19 +117,13 @@ const Animales = () => {
     if (!q.trim()) return load();
     setError('');
     setDetalle(null);
-    setNotFoundCodigo('');
     try {
       const { data } = await api.get(`/animals/search/${encodeURIComponent(q.trim())}`);
       setItems([data]);
       setTotal(1);
       setDetalle(data);
     } catch (err) {
-      if (err.response?.status === 404) {
-        setNotFoundCodigo(err.response?.data?.codigo || q.trim());
-        setError(mensajeDeError(err, 'No encontrado'));
-      } else {
-        setError(mensajeDeError(err, 'No encontrado'));
-      }
+      setError(mensajeDeError(err, 'No encontrado'));
       setItems([]);
       setTotal(0);
     }
