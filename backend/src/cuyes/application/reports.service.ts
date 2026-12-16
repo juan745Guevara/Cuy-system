@@ -41,13 +41,24 @@ export function filtrosListaAnimales(query) {
   };
 }
 
-function headerUnidad(ws, titulo) {
+const conMayuscula = (t) => (t ? String(t).charAt(0).toUpperCase() + String(t).slice(1) : '');
+
+/** Texto de la fila 3 del encabezado: de qué granja y especie es el archivo (NUC-37). */
+function contextoGranja(info) {
+  return `Granja: ${info?.granja || '—'} · Especie: ${conMayuscula(info?.especie) || '—'}`;
+}
+
+/** Encabezado oficial: institución, título y, en la fila 3, granja y especie. */
+function headerUnidad(ws, titulo, contexto) {
   ws.mergeCells('A1:V1');
   ws.getCell('A1').value = 'UNIDAD DE CUYES Y CONEJOS - FACULTAD DE ZOOTECNIA - UNAS';
   ws.getCell('A1').font = { bold: true, size: 12 };
   ws.mergeCells('A2:V2');
   ws.getCell('A2').value = titulo;
   ws.getCell('A2').font = { bold: true, size: 11 };
+  ws.mergeCells('A3:V3');
+  ws.getCell('A3').value = contexto;
+  ws.getCell('A3').font = { italic: true };
 }
 
 async function buildWorkbookBuffer(build) {
@@ -62,7 +73,7 @@ async function buildWorkbookBuffer(build) {
 export class ReportsService {
   constructor(private readonly repository: ReportsRepositoryPort) {}
 
-private async hojaMensual(wb, farmId, year, month) {
+private async hojaMensual(wb, farmId, year, month, contexto) {
     const mesNombre = MONTH_NAMES[month] || String(month);
     const pob = await this.repository.getActivePopulation(farmId);
     if (!pob.length) return false;
@@ -74,9 +85,9 @@ private async hojaMensual(wb, farmId, year, month) {
     const ventMap = Object.fromEntries(vent.map((r) => [r.categoria, r.n]));
 
     const ws = wb.addWorksheet(mesNombre);
-    headerUnidad(ws, 'REGISTRO MENSUAL DE MORTALIDAD Y VENTAS');
-    ws.getCell('A3').value = `MES ${mesNombre} ${year}`;
-    ws.getCell('A3').font = { bold: true };
+    headerUnidad(ws, 'REGISTRO MENSUAL DE MORTALIDAD Y VENTAS', contexto);
+    ws.getCell('A4').value = `MES ${mesNombre} ${year}`;
+    ws.getCell('A4').font = { bold: true };
 
     ws.getCell('A5').value = 'CLASIFICACIÓN';
     ws.getCell('B5').value = 'HEMBRAS';
@@ -157,6 +168,7 @@ private async hojaMensual(wb, farmId, year, month) {
       if (!hembras.length) {
         return fail('No hay hembras reproductoras para exportar');
       }
+      const contexto = contextoGranja(await this.repository.getFarmHeader(farmId));
 
       const ids = hembras.map((h) => h.id);
       const ciclos = await this.repository.getFemaleCycles(ids);
@@ -168,7 +180,7 @@ private async hojaMensual(wb, farmId, year, month) {
 
       const buffer = await buildWorkbookBuffer(async (wb) => {
         const ws = wb.addWorksheet('Ficha hembra');
-        headerUnidad(ws, 'Ficha individual de la reproductora');
+        headerUnidad(ws, 'Ficha individual de la reproductora', contexto);
         let row = 4;
         for (const h of hembras) {
           ws.getCell(row, 1).value = 'Código de la reproductora:';
@@ -286,6 +298,7 @@ private async hojaMensual(wb, farmId, year, month) {
     async exportMales(farmId) {
       const machos = await this.repository.getMales(farmId);
       if (!machos.length) return fail('No hay machos reproductores para exportar');
+      const contexto = contextoGranja(await this.repository.getFarmHeader(farmId));
 
       const ids = machos.map((m) => m.id);
       const ev = await this.repository.getMaleBreedings(ids);
@@ -297,7 +310,7 @@ private async hojaMensual(wb, farmId, year, month) {
 
       const buffer = await buildWorkbookBuffer(async (wb) => {
         const ws = wb.addWorksheet('Ficha macho');
-        headerUnidad(ws, 'Ficha individual del reproductor');
+        headerUnidad(ws, 'Ficha individual del reproductor', contexto);
         let row = 4;
         for (const m of machos) {
           ws.getCell(row, 1).value = 'Código del reproductor:';
@@ -362,16 +375,17 @@ private async hojaMensual(wb, farmId, year, month) {
       const mes =
         query?.mes != null && query?.mes !== '' ? Number(query.mes) : null;
 
+      const contexto = contextoGranja(await this.repository.getFarmHeader(farmId));
       let filename;
       let buffer;
       if (mes == null || Number.isNaN(mes)) {
         buffer = await buildWorkbookBuffer(async (wb) => {
-          for (let m = 1; m <= 12; m++) await this.hojaMensual(wb, farmId, year, m);
+          for (let m = 1; m <= 12; m++) await this.hojaMensual(wb, farmId, year, m, contexto);
         });
         filename = `inventario-anual-${year}.xlsx`;
       } else {
         buffer = await buildWorkbookBuffer(async (wb) => {
-          await this.hojaMensual(wb, farmId, year, mes);
+          await this.hojaMensual(wb, farmId, year, mes, contexto);
         });
         filename = `inventario-${year}-${mes}.xlsx`;
       }
@@ -391,10 +405,11 @@ private async hojaMensual(wb, farmId, year, month) {
       if (!rows.length) {
         return fail('No hay animales que cumplan los filtros elegidos');
       }
+      const contexto = contextoGranja(await this.repository.getFarmHeader(farmId));
 
       const buffer = await buildWorkbookBuffer(async (wb) => {
         const ws = wb.addWorksheet('Animales');
-        headerUnidad(ws, `Lista de animales — ${month}/${year}`);
+        headerUnidad(ws, `Lista de animales — ${month}/${year}`, contexto);
         ws.addRow([]);
         ws.addRow(['Código', 'Sexo', 'Raza', 'Categoría', 'Área', 'Jaula', 'Nacimiento', 'Estado']);
         for (const r of rows) {
@@ -426,6 +441,8 @@ private async hojaMensual(wb, farmId, year, month) {
       if (Number.isNaN(especieId)) return fail('Especie inválida', 400, { campo: 'id_especie' });
       const granjas = await this.repository.getUserFarms(isSuper, user.id, especieId);
       if (!granjas.length) return fail('No tiene granjas para consolidar');
+      const especie = especieId ? conMayuscula(await this.repository.getSpeciesName(especieId)) : 'Todas';
+      const contexto = `Granjas: ${granjas.length} (las de su acceso) · Especie: ${especie || '—'}`;
 
       const filas = [];
       let totH = 0,
@@ -473,9 +490,9 @@ private async hojaMensual(wb, farmId, year, month) {
 
       const buffer = await buildWorkbookBuffer(async (wb) => {
         const ws = wb.addWorksheet('Consolidado');
-        headerUnidad(ws, 'REPORTE CONSOLIDADO DE GRANJAS');
-        ws.getCell('A3').value = `PERIODO ${mes && !Number.isNaN(mes) ? MONTH_NAMES[mes] + ' ' : 'AÑO '}${year}`;
-        ws.getCell('A3').font = { bold: true };
+        headerUnidad(ws, 'REPORTE CONSOLIDADO DE GRANJAS', contexto);
+        ws.getCell('A4').value = `PERIODO ${mes && !Number.isNaN(mes) ? MONTH_NAMES[mes] + ' ' : 'AÑO '}${year}`;
+        ws.getCell('A4').font = { bold: true };
 
         const headers = [
           'GRANJA',

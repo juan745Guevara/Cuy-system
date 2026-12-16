@@ -82,3 +82,24 @@ test('los registros de hembras, machos y el consolidado generan su archivo', opt
     await reports.exportConsolidated({ user: { id: 1, rol: 'admin' }, query: { anio: String(anio) } }),
   );
 });
+
+test('cada Excel indica en su encabezado la granja y la especie (NUC-37)', opts, async () => {
+  const fila3 = (wb: ExcelJS.Workbook) => String(wb.worksheets[0].getCell('A3').value);
+  const deUnaGranja = [
+    await reports.exportAnimals({ farmId: 1, query: {} }),
+    await reports.exportFemales({ farmId: 1, query: {} }),
+    await reports.exportMales(1),
+    await reports.exportMonthlyInventory({ farmId: 1, query: { anio: String(anio), mes: '3' } }),
+  ];
+  for (const r of deUnaGranja) assert.equal(fila3(await libro(r)), 'Granja: G · Especie: Cuyes');
+
+  const inv = await libro(await reports.exportMonthlyInventory({ farmId: 1, query: { anio: String(anio), mes: '3' } }));
+  assert.equal(inv.worksheets[0].getCell('A4').value, `MES MARZO ${anio}`);
+
+  const todas = await libro(await reports.exportConsolidated({ user: { id: 1, rol: 'admin' }, query: { anio: String(anio) } }));
+  assert.equal(fila3(todas), 'Granjas: 1 (las de su acceso) · Especie: Todas');
+  const cuyes = await libro(
+    await reports.exportConsolidated({ user: { id: 1, rol: 'admin' }, query: { anio: String(anio), id_especie: '1' } }),
+  );
+  assert.equal(fila3(cuyes), 'Granjas: 1 (las de su acceso) · Especie: Cuyes');
+});
