@@ -6,6 +6,7 @@ import api from '@/lib/api';
 import { page as s, theme } from '@/lib/ui';
 import { useAuth } from '../context/AuthContext';
 import { mensajeDeError } from '@/lib/errores';
+import { pedirMotivo } from '@/components/Confirmaciones';
 import { fechaCorta } from '@/lib/fechas';
 
 type Alerta = {
@@ -57,7 +58,12 @@ const Alertas = () => {
   }, [load]);
 
   const descartar = async (alerta: Alerta) => {
-    const motivo = window.prompt(`Motivo para descartar «${alerta.mensaje}»`);
+    const motivo = await pedirMotivo({
+      titulo: 'Descartar alerta',
+      mensaje: alerta.mensaje,
+      aceptar: 'Descartar',
+      placeholder: 'Por ejemplo: ya se revisó a la hembra',
+    });
     if (motivo === null) return;
     setError('');
     setOk('');

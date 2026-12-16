@@ -6,6 +6,8 @@ import { page as s, theme } from '@/lib/ui';
 import { propositoLabel } from '@/lib/areas';
 import { FormModal, ModalSection, SelectField, fieldFull, fieldLabel } from '@/components/FormModal';
 import { mensajeDeError } from '@/lib/errores';
+import { confirmar } from '@/components/Confirmaciones';
+import { BotonesDialogo, Dialogo } from '@/components/Dialogo';
 
 type Jaula = { id: number; codigo: string; [campo: string]: unknown };
 type Ocupante = { id: number; codigo: string; sexo?: string };
@@ -84,7 +86,13 @@ const Jaulas = () => {
   const eliminar = async (j) => {
     setError('');
     setOk('');
-    if (!window.confirm(`¿Eliminar la jaula ${j.codigo}?`)) return;
+    const confirmado = await confirmar({
+      titulo: `¿Eliminar la jaula ${j.codigo}?`,
+      mensaje: 'Deja de aparecer en las listas; su historial se conserva.',
+      aceptar: 'Eliminar',
+      peligro: true,
+    });
+    if (!confirmado) return;
     try {
       await api.patch(`/recintos/${j.id}/deactivate`);
       setOk(`Jaula ${j.codigo} eliminada`);
@@ -190,20 +198,15 @@ const Jaulas = () => {
       )}
 
       {ocupantes && (
-        <FormModal
-          title={`Animales en ${ocupantes.jaula.codigo}`}
+        <Dialogo
+          titulo={`Animales en ${ocupantes.jaula.codigo}`}
           onClose={cerrarOcupantes}
-          onSubmit={(e) => {
-            e.preventDefault();
-            cerrarOcupantes();
-          }}
-          submitLabel="Cerrar"
-          showCancel={false}
+          pie={<BotonesDialogo aceptar="Cerrar" onAceptar={cerrarOcupantes} />}
         >
           {ocupantes.data.length === 0 ? (
-            <p style={{ margin: '0 0 1rem', color: theme.muted }}>La jaula está vacía.</p>
+            <p style={{ margin: 0, color: theme.muted }}>La jaula está vacía.</p>
           ) : (
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: '1rem' }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
               {ocupantes.data.map((a) => (
                 <span
                   key={a.id}
@@ -221,7 +224,7 @@ const Jaulas = () => {
               ))}
             </div>
           )}
-        </FormModal>
+        </Dialogo>
       )}
 
       <div style={s.tableWrap}>

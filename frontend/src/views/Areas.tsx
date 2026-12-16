@@ -6,6 +6,7 @@ import { page as s, theme } from '@/lib/ui';
 import { CheckOption, FormModal, ModalSection, fieldFull, fieldLabel } from '@/components/FormModal';
 import { propositoLabel } from '@/lib/areas';
 import { mensajeDeError } from '@/lib/errores';
+import { confirmar } from '@/components/Confirmaciones';
 
 type Area = { id: number; nombre: string; proposito?: string | null };
 type JaulaDeArea = {
@@ -115,8 +116,13 @@ const Areas = () => {
   const eliminar = async (a) => {
     setError('');
     setOk('');
-    const aviso = a.jaulas > 0 ? `\nSus ${a.jaulas} jaula(s) quedarán sin área.` : '';
-    if (!window.confirm(`¿Eliminar ${a.nombre}?${aviso}`)) return;
+    const confirmado = await confirmar({
+      titulo: `¿Eliminar ${a.nombre}?`,
+      mensaje: a.jaulas > 0 ? `Sus ${a.jaulas} jaula(s) quedarán sin área.` : undefined,
+      aceptar: 'Eliminar',
+      peligro: true,
+    });
+    if (!confirmado) return;
     try {
       await api.patch(`/areas/${a.id}/deactivate`);
       setOk(`${a.nombre} eliminada`);

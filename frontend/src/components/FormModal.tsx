@@ -2,6 +2,7 @@
 
 import React, { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { page as s, theme } from '@/lib/ui';
+import { BotonesDialogo, Dialogo } from './Dialogo';
 
 export const fieldFull = {
   ...s.input,
@@ -17,7 +18,7 @@ export const fieldLabel = {
   marginBottom: 6,
 };
 
-/** Centered form dialog with blurred backdrop; closes on Esc and locks page scroll. */
+/** Diálogo con formulario: el pie trae «Cancelar» y el botón que lo envía. */
 export function FormModal({
   title,
   subtitle,
@@ -26,6 +27,7 @@ export function FormModal({
   error,
   submitLabel,
   showCancel = true,
+  danger = false,
   children,
 }: {
   title: string;
@@ -35,138 +37,21 @@ export function FormModal({
   error?: string;
   submitLabel: string;
   showCancel?: boolean;
+  /** Botón principal en rojo (dar de baja, eliminar). */
+  danger?: boolean;
   children: ReactNode;
 }) {
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    window.addEventListener('keydown', onKey);
-    return () => {
-      document.body.style.overflow = prevOverflow;
-      window.removeEventListener('keydown', onKey);
-    };
-  }, [onClose]);
-
   return (
-    <div
-      onClick={onClose}
-      style={{
-        position: 'fixed',
-        inset: 0,
-        background: 'rgba(30, 20, 18, 0.42)',
-        backdropFilter: 'blur(10px)',
-        WebkitBackdropFilter: 'blur(10px)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        zIndex: 1000,
-        padding: 'clamp(0.5rem, 3vw, 1rem)',
-        fontFamily: theme.fontBody,
-      }}
+    <Dialogo
+      titulo={title}
+      subtitulo={subtitle}
+      onClose={onClose}
+      onSubmit={onSubmit}
+      pie={<BotonesDialogo onCancel={showCancel ? onClose : undefined} aceptar={submitLabel} peligro={danger} />}
     >
-      <form
-        onSubmit={onSubmit}
-        onClick={(e) => e.stopPropagation()}
-        role="dialog"
-        aria-modal="true"
-        aria-label={title}
-        style={{
-          background: theme.creamSoft,
-          borderRadius: theme.radiusLg,
-          boxShadow: '0 24px 48px rgba(30, 20, 18, 0.22)',
-          width: '100%',
-          maxWidth: 580,
-          maxHeight: 'min(92dvh, 720px)',
-          display: 'flex',
-          flexDirection: 'column',
-          overflow: 'hidden',
-          color: theme.ink,
-          border: `1px solid ${theme.border}`,
-        }}
-      >
-        <header
-          style={{
-            flexShrink: 0,
-            padding: 'clamp(1rem, 4vw, 1.25rem) clamp(1rem, 4vw, 1.5rem) 1rem',
-            borderBottom: `1px solid ${theme.border}`,
-            background: `linear-gradient(180deg, ${theme.creamSoft} 0%, ${theme.cream} 100%)`,
-          }}
-        >
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.75rem' }}>
-            <div>
-              <h2
-                style={{
-                  fontFamily: theme.fontDisplay,
-                  fontSize: '1.28rem',
-                  fontWeight: 700,
-                  color: theme.maroonDeep,
-                  margin: 0,
-                }}
-              >
-                {title}
-              </h2>
-              {subtitle}
-            </div>
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Cerrar"
-              style={{
-                border: `1px solid ${theme.border}`,
-                background: theme.creamSoft,
-                borderRadius: '50%',
-                width: 34,
-                height: 34,
-                cursor: 'pointer',
-                color: theme.muted,
-                fontSize: '1rem',
-                lineHeight: 1,
-                flexShrink: 0,
-              }}
-            >
-              ✕
-            </button>
-          </div>
-        </header>
-
-        <div style={{ flex: 1, overflowY: 'auto', padding: '1.1rem clamp(1rem, 4vw, 1.5rem) 0.5rem', scrollbarWidth: 'thin' }}>
-          {error && <div style={{ ...s.error, marginBottom: '0.85rem' }}>{error}</div>}
-          {children}
-        </div>
-
-        <footer
-          style={{
-            flexShrink: 0,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: '1rem',
-            flexWrap: 'wrap',
-            padding: '1rem clamp(1rem, 4vw, 1.5rem)',
-            borderTop: `1px solid ${theme.border}`,
-            background: theme.creamDeep,
-          }}
-        >
-          <div style={{ display: 'flex', gap: '0.65rem', marginLeft: 'auto' }}>
-            {showCancel && (
-              <button
-                type="button"
-                style={{ ...s.btnGhost, minWidth: 108, textAlign: 'center', background: theme.creamSoft }}
-                onClick={onClose}
-              >
-                Cancelar
-              </button>
-            )}
-            <button type="submit" style={{ ...s.btn, minWidth: 132, textAlign: 'center' }}>
-              {submitLabel}
-            </button>
-          </div>
-        </footer>
-      </form>
-    </div>
+      {error && <div style={{ ...s.error, marginBottom: '0.85rem' }}>{error}</div>}
+      {children}
+    </Dialogo>
   );
 }
 
