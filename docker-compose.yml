@@ -68,6 +68,8 @@ services:
   # guardada en la carpeta ./backups del equipo, fuera de los contenedores.
   backup:
     image: cuy-system-backend
+    # Usa la imagen que construye «backend»; no existe en Docker Hub, así que no se descarga.
+    pull_policy: never
     restart: unless-stopped
     depends_on:
       backend:

@@ -14,7 +14,9 @@ jobs:
     runs-on: ubuntu-latest
     services:
       postgres:
-        image: postgres:16
+        # Misma versión que docker-compose.yml, desde el espejo de Google: Docker Hub
+        # limita las descargas de los runners de GitHub y a veces responde 429.
+        image: mirror.gcr.io/library/postgres:17-alpine
         env:
           POSTGRES_USER: cuy
           POSTGRES_PASSWORD: cuy
@@ -63,6 +65,15 @@ jobs:
       BACKUP_HOST_DIR: /tmp/cuy-backups
     steps:
       - uses: actions/checkout@v4
+      # Las imágenes de Docker Hub (postgres, node) se bajan por el espejo de Google
+      # para no chocar con el límite de descargas (429); si el espejo falla, Docker usa Docker Hub.
+      - run: |
+          f=/etc/docker/daemon.json
+          [ -s "$f" ] || echo '{}' | sudo tee "$f" >/dev/null
+          jq '. + {"registry-mirrors": ["https://mirror.gcr.io"]}' "$f" | sudo tee "$f.nuevo" >/dev/null
+          sudo mv "$f.nuevo" "$f"
+          sudo systemctl restart docker
+          docker info --format '{{.RegistryConfig.Mirrors}}'
       # Construye las imágenes y espera a que la base, la API y la web estén sanas.
       - run: docker compose up -d --build --wait --wait-timeout 300
       - run: curl -fsS http://localhost:3001/api/health
