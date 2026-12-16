@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import Image from 'next/image';
 import { Link, useNavigate, useLocation } from '@/lib/navigation';
 import { useAuth } from '../context/AuthContext';
 import { theme } from '@/lib/ui';
@@ -352,8 +353,10 @@ const Layout = ({ children }) => {
               />
             )}
           </button>
-          <img
-            src="/logo-fz.png?v=3"
+          <Image
+            src="/logo-fz.png"
+            width={34}
+            height={34}
             alt=""
             style={{
               width: 34,
@@ -460,8 +463,10 @@ const Layout = ({ children }) => {
             padding: showLabel ? '0.15rem 0.35rem' : '0.15rem 0',
           }}
         >
-          <img
-            src="/logo-fz.png?v=3"
+          <Image
+            src="/logo-fz.png"
+            width={46}
+            height={46}
             alt="Facultad de Zootecnia"
             style={{
               width: 46,

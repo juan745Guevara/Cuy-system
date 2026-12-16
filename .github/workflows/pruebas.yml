@@ -55,6 +55,8 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
       - run: npx tsc --noEmit -p .
+      # Sin advertencias de lint: si aparece una nueva, el PR la corrige antes de unirse.
+      - run: npx eslint src --max-warnings 0
       - run: npm test
 
   docker:

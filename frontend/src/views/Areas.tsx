@@ -7,6 +7,15 @@ import { CheckOption, FormModal, ModalSection, fieldFull, fieldLabel } from '@/c
 import { propositoLabel } from '@/lib/areas';
 import { mensajeDeError } from '@/lib/errores';
 
+type Area = { id: number; nombre: string; proposito?: string | null };
+type JaulaDeArea = {
+  id: number;
+  codigo: string;
+  id_area?: number | null;
+  ocupacion?: number | string;
+  capacidad_maxima?: number | null;
+};
+
 const emptyForm = () => ({ nombre: '', proposito: '', jaula_ids: [] as number[] });
 
 /** Áreas: grupos de jaulas de la granja (ej. Línea criolla, Destete). */
@@ -16,7 +25,7 @@ const Areas = () => {
   const [jaulas, setJaulas] = useState([]);
   const [error, setError] = useState('');
   const [ok, setOk] = useState('');
-  const [modal, setModal] = useState<null | { mode: 'crear' } | { mode: 'editar'; area: any }>(null);
+  const [modal, setModal] = useState<null | { mode: 'crear' } | { mode: 'editar'; area: Area }>(null);
   const [form, setForm] = useState(emptyForm);
 
   const load = useCallback(async () => {
@@ -35,7 +44,7 @@ const Areas = () => {
   }, [load]);
 
   const jaulasPorArea = useMemo(() => {
-    const map: Record<number, any[]> = {};
+    const map: Record<number, JaulaDeArea[]> = {};
     resumen.forEach((r) => {
       map[r.id] = r.jaulas || [];
     });

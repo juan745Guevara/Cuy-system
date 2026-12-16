@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import api from '@/lib/api';
 import { page as s, theme } from '@/lib/ui';
-import { listarAnimales } from '@/lib/animales';
+import { listarAnimales, type AnimalListado } from '@/lib/animales';
 import SelectorAnimal from '@/components/SelectorAnimal';
 import { clearDraft, loadDraft, saveDraft } from '@/lib/draftForm';
 import { hoyLocal, fechaCorta } from '@/lib/fechas';
@@ -23,17 +23,28 @@ const emptyForm = () => ({
   notas: '',
 });
 
+type Form = ReturnType<typeof emptyForm>;
+type Jaula = { id: number; codigo: string; area?: string | null };
+/** Lo que devuelve el backend al registrar el empadre. */
+type Resultado = {
+  id: number;
+  fecha_empadre?: string;
+  hembras?: number[];
+  cantidad_prenadas?: number | null;
+  id_macho?: number | null;
+};
+
 const Empadres = () => {
   const [step, setStep] = useState(1);
   const [loading, setLoading] = useState(false);
-  const [hembras, setHembras] = useState<any[]>([]);
-  const [machos, setMachos] = useState<any[]>([]);
-  const [jaulas, setJaulas] = useState<any[]>([]);
+  const [hembras, setHembras] = useState<AnimalListado[]>([]);
+  const [machos, setMachos] = useState<AnimalListado[]>([]);
+  const [jaulas, setJaulas] = useState<Jaula[]>([]);
   const [filtroJaula, setFiltroJaula] = useState('');
   const [error, setError] = useState('');
   const [ok, setOk] = useState('');
-  const [form, setForm] = useState<any>(() => loadDraft(DRAFT_KEY) || emptyForm());
-  const [result, setResult] = useState<any>(null);
+  const [form, setForm] = useState<Form>(() => loadDraft(DRAFT_KEY) || emptyForm());
+  const [result, setResult] = useState<Resultado | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -46,7 +57,7 @@ const Empadres = () => {
       setHembras(h);
       setMachos(m);
       setJaulas(j.data);
-    } catch (err: any) {
+    } catch (err) {
       setError(mensajeDeError(err, 'Error al cargar datos'));
     } finally {
       setLoading(false);
@@ -67,7 +78,7 @@ const Empadres = () => {
   }, [hembras, filtroJaula]);
 
   const toggleHembra = (id: number) => {
-    setForm((f: any) => ({
+    setForm((f) => ({
       ...f,
       hembras: f.hembras.includes(id) ? f.hembras.filter((x: number) => x !== id) : [...f.hembras, id],
     }));
@@ -112,7 +123,7 @@ const Empadres = () => {
       clearDraft(DRAFT_KEY);
       setStep(3);
       setOk('Empadre # registrado');
-    } catch (err: any) {
+    } catch (err) {
       setError(mensajeDeError(err, 'No se pudo registrar empadre'));
     } finally {
       setLoading(false);
@@ -174,15 +185,15 @@ const Empadres = () => {
               value={form.id_jaula}
               onChange={async (e) => {
                 const id = e.target.value;
-                setForm((f: any) => ({ ...f, id_jaula: id }));
+                setForm((f) => ({ ...f, id_jaula: id }));
                 setFiltroJaula(id);
                 if (!id) return;
                 try {
                   const { data } = await api.get(`/cuyes/breedings/cage/${id}/females`);
-                  setForm((f: any) => ({
+                  setForm((f) => ({
                     ...f,
                     id_jaula: id,
-                    hembras: data.map((h: any) => h.id),
+                    hembras: data.map((h: { id: number }) => h.id),
                     cantidad_prenadas: String(data.length || ''),
                   }));
                 } catch {

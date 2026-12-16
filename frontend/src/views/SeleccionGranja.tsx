@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
+import Image from 'next/image';
 import { useNavigate } from '@/lib/navigation';
 import { useAuth } from '../context/AuthContext';
 import { theme } from '@/lib/ui';
@@ -119,8 +120,10 @@ const SeleccionGranja = () => {
         }}
       >
         <div style={{ display: 'flex', gap: '0.9rem', alignItems: 'center', marginBottom: '1.35rem' }}>
-          <img
-            src="/logo-fz.png?v=3"
+          <Image
+            src="/logo-fz.png"
+            width={56}
+            height={56}
             alt="Facultad de Zootecnia"
             style={{
               width: 56,
