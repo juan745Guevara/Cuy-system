@@ -13,4 +13,6 @@ export abstract class ReportsRepositoryPort {
   abstract getFarmPopulation(...args: any[]): Promise<any> | any;
   abstract getMonthlySales(...args: any[]): Promise<any> | any;
   abstract listAnimalsForExport(...args: any[]): Promise<any> | any;
+  abstract getFarmHeader(...args: any[]): Promise<any> | any;
+  abstract getSpeciesName(...args: any[]): Promise<any> | any;
 }

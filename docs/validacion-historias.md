@@ -2,26 +2,29 @@
 
 **Facultad de Zootecnia — UNAS** · Revisión del código actual: backend NestJS (`backend/src/`) y frontend Next.js (`frontend/src/`).
 
-Fecha: 14/12/2026 · Documento fuente: [historias-de-usuario.md](historias-de-usuario.md) · Reemplaza la revisión del 15/09/2026, que se hizo sobre la versión anterior en Express.
+Fecha: 14/12/2026, actualizada el 16/12/2026 tras cerrar los issues #24 a #48 · Documento fuente: [historias-de-usuario.md](historias-de-usuario.md) · Reemplaza la revisión del 15/09/2026, que se hizo sobre la versión anterior en Express.
 
 ## Cómo se revisó
 
 - Cada criterio de aceptación se buscó en el controlador, el servicio y la pantalla que lo implementan.
 - Lo que se corrigió en los issues #5 a #10 y #13 se comprobó con pruebas automáticas (`npm test`, 59 pruebas contra PostgreSQL) y en el navegador.
 - Una historia es **parcial (`⚠️`)** si incumple al menos un criterio. En ese caso la nota dice qué criterio falta y en qué issue se resuelve.
-- Las brechas se agrupan al final en los issues #24 a #32, creados con esta revisión.
+- Las brechas se agruparon al final en los issues #24 a #32, creados con esta revisión. Todos están cerrados.
+- La suite automática tiene hoy 111 pruebas en el backend (contra PostgreSQL) y 6 en el frontend, y corre en cada pull request.
 
 ## Resultado general
 
-**63 de 65 historias cumplen sus criterios (`✅`)** · **2 son parciales (`⚠️`)** · **0 sin implementar (`❌`)**.
+**64 de 65 historias cumplen sus criterios (`✅`)** · **1 es parcial (`⚠️`)** · **0 sin implementar (`❌`)**.
 
 | Parte | Total | ✅ | ⚠️ | ❌ |
 |---|---|---|---|---|
-| Núcleo (NUC-01 a NUC-41) | 41 | 40 | 1 | 0 |
+| Núcleo (NUC-01 a NUC-41) | 41 | 41 | 0 | 0 |
 | Módulo cuyes (CUY-01 a CUY-24) | 24 | 23 | 1 | 0 |
-| **Total** | **65** | **63** | **2** | **0** |
+| **Total** | **65** | **64** | **1** | **0** |
 
-El total coincide con la revisión anterior, pero no son las mismas historias. Ahora cumplen las alertas (NUC-33, CUY-18), la continuidad del resumen mensual (NUC-29 en el cálculo), la auditoría (NUC-41), los borradores (NUC-38), el ranking (CUY-19), los descartes agrupados (CUY-21) y los rangos de peso (CUY-16 en lo persistente). Esta revisión, en cambio, encontró fallas nuevas en las exportaciones, en los códigos duplicados y en algunas fechas.
+La única parcial es CUY-17: el plazo del destete espera la confirmación de la unidad ([#11](https://github.com/juan745Guevara/Cuy-system/issues/11)).
+
+En la revisión del 14/12 el total coincidía con la anterior, pero no eran las mismas historias. Ahora cumplen las alertas (NUC-33, CUY-18), la continuidad del resumen mensual (NUC-29 en el cálculo), la auditoría (NUC-41), los borradores (NUC-38), el ranking (CUY-19), los descartes agrupados (CUY-21) y los rangos de peso (CUY-16 en lo persistente). Esta revisión, en cambio, encontró fallas nuevas en las exportaciones, en los códigos duplicados y en algunas fechas.
 
 ---
 
@@ -98,8 +101,8 @@ El total coincide con la revisión anterior, pero no son las mismas historias. A
 
 | Hist | Estado | Sustento | Notas |
 |---|---|---|---|
-| NUC-33 | ✅ | `alerts.service.ts` (cuatro tipos) | Desde #10 cada «Ir» abre una página que existe; «sin preñez» abre la ficha de la hembra. Una prueba lo comprueba. |
-| NUC-34 | ✅ | `POST /cuyes/alerts/discard`; cierre automático al registrar el evento | Las descartadas quedan en su columna. |
+| NUC-33 | ✅ | `alerts.service.ts` (cuatro tipos) | Cada alerta tiene un botón con lo que hay que hacer («Registrar parto», «Registrar resultado»…) que abre una página que existe; «sin preñez» abre la ficha de la hembra. Una prueba lo comprueba. |
+| NUC-34 | ✅ | `POST /cuyes/alerts/discard`; cierre automático al registrar el evento | Las descartadas quedan en su columna con la fecha y el motivo, también después de recargar. La pantalla muestra Vencidas, Próximas y Descartadas. |
 | NUC-35 | ✅ | `GET/PUT /cuyes/alerts/config` | Por granja; se puede desactivar cada tipo. |
 
 ### Épica N9 — Reportes y exportación (NUC-36 a NUC-37)
@@ -107,7 +110,7 @@ El total coincide con la revisión anterior, pero no son las mismas historias. A
 | Hist | Estado | Sustento | Notas |
 |---|---|---|---|
 | NUC-36 | ✅ | `reports.controller.ts` (`females`, `males`, `monthly-inventory`, `animals`, `consolidated`); botones de `Inventario.tsx` | Encabezado oficial; una granja o el consolidado de todas; sin datos avisa en vez de descargar. Desde [#24](https://github.com/juan745Guevara/Cuy-system/issues/24) todos los botones funcionan y una prueba compara las rutas del frontend con las del backend. |
-| NUC-37 | ⚠️ | `GET /cuyes/reports/animals` con los filtros de la lista; mes o año en Inventario | Desde [#24](https://github.com/juan745Guevara/Cuy-system/issues/24) el Excel de Animales respeta todos los filtros de la pantalla. **Falta:** «el archivo indica en su encabezado la granja y la especie»; hoy muestra la institución y el título. |
+| NUC-37 | ✅ | `GET /cuyes/reports/animals` con los filtros de la lista; mes o año en Inventario | Desde [#24](https://github.com/juan745Guevara/Cuy-system/issues/24) el Excel de Animales respeta todos los filtros de la pantalla. Todos los Excel indican en la fila 3 la granja y la especie; el consolidado indica cuántas granjas incluye y qué especie filtró (probado en `reportes.integration.test.ts`). |
 
 ### Épica N10 — Confiabilidad de los datos (NUC-38 a NUC-41)
 
@@ -178,9 +181,9 @@ El total coincide con la revisión anterior, pero no son las mismas historias. A
 
 ---
 
-## Issues abiertos por esta revisión
+## Issues creados por esta revisión
 
-Agrupan las brechas anteriores. La duración del destete (CUY-17) sigue en [#11](https://github.com/juan745Guevara/Cuy-system/issues/11), a la espera de la unidad.
+Agrupan las brechas anteriores. Todos están cerrados. La duración del destete (CUY-17) sigue en [#11](https://github.com/juan745Guevara/Cuy-system/issues/11), a la espera de la unidad.
 
 | Issue | Brecha | Prioridad | Historias | Qué falta |
 |---|---|---|---|---|
@@ -205,4 +208,10 @@ Agrupan las brechas anteriores. La duración del destete (CUY-17) sigue en [#11]
 | #9 | CUY-09, NUC-15, NUC-18, NUC-19 | Traslado del destete en el historial; capacidad y área con las reglas de Movimientos. |
 | #10 | NUC-33, CUY-18 | Enlace de la alerta «sin preñez». |
 | #13 | RNF-21 | Pruebas de las reglas de negocio y ejecución en cada pull request. |
+| #24 a #32 | Ver la tabla anterior | #24 con el PR #34; #25 a #32 con los PR #38 a #46. |
+| #37 | CUY-06, CUY-12 | Códigos UH y UM automáticos, únicos y sin repetir aunque el animal ya no exista. |
+| #45 | Todas las de la API | Los ids de la URL se validan (`IdPipe`): un id que no es número responde 400, y ninguna ruta responde 500 con un id inexistente (probado en `ids-de-ruta.integration.test.ts`). |
+| #48 | RNF de interfaz | Mensajes del backend y textos de pantalla en español, «hoy» en hora de Lima, helpers compartidos, componente Hub y rutas en un solo lugar. |
+| Sin issue (PR #52) | NUC-33, NUC-34, NUC-36 | La pantalla de Alertas mostraba cada alerta dos veces y tenía estados que no se guardaban. Los Excel tenían los encabezados en inglés. |
+| Sin issue | NUC-37 | Granja y especie en el encabezado de los Excel. |
 | Sin issue | NUC-21, CUY-06, CUY-12, CUY-16 | El pesaje individual y la configuración de rangos respondían 500 (columnas `min_gramos`/`max_gramos` inexistentes). Registrar una reproductora o un reproductor con fecha de nacimiento también respondía 500; ahora la fecha se valida. Esta revisión los había dado por cumplidos sin probarlos contra la base. |

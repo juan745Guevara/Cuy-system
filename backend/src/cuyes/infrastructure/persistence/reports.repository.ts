@@ -188,6 +188,20 @@ export class ReportsRepository extends ReportsRepositoryPort {
       );
       return rows;
     }
+  /** Nombre de la granja y de su especie, para el encabezado de los Excel. */
+  async getFarmHeader(farmId) {
+      const { rows } = await this.db.query(
+        `SELECT g.nombre AS granja, e.nombre AS especie
+         FROM granjas g LEFT JOIN especies e ON e.id = g.id_especie
+         WHERE g.id = $1`,
+        [farmId]
+      );
+      return rows[0] || null;
+    }
+  async getSpeciesName(especieId) {
+      const { rows } = await this.db.query(`SELECT nombre FROM especies WHERE id = $1`, [especieId]);
+      return rows[0]?.nombre || null;
+    }
   async getFarmPopulation(farmId) {
       const { rows } = await this.db.query(
         `SELECT COALESCE(c.nombre,'Sin categoría') AS categoria, a.sexo, COUNT(*)::int AS n
