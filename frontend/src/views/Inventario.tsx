@@ -8,6 +8,7 @@ import { page as s, theme } from '@/lib/ui';
 import ConteoInventario from './ConteoInventario';
 import { mensajeDeError } from '@/lib/errores';
 import { descargarArchivo } from '@/lib/descargas';
+import { nombreConProposito } from '@/lib/areas';
 
 /** Inventario: población, resumen, por área, consolidado y exportación Excel */
 const Inventario = () => {
@@ -247,7 +248,7 @@ const Inventario = () => {
         {porArea.map((a) => (
           <div key={a.id} style={{ marginBottom: '0.75rem' }}>
             <strong>
-              {a.nombre}{a.proposito ? ` (${a.proposito})` : ''} — {a.total} animales
+              {nombreConProposito(a.nombre, a.proposito)} — {a.total} animales
             </strong>
             <ul>
               {(a.jaulas || []).map((j) => (
