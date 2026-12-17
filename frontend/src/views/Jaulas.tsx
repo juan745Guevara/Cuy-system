@@ -8,6 +8,9 @@ import { FormModal, ModalSection, SelectField, fieldFull, fieldLabel } from '@/c
 import { mensajeDeError } from '@/lib/errores';
 import { confirmar } from '@/components/Confirmaciones';
 import { BotonesDialogo, Dialogo } from '@/components/Dialogo';
+import { BarraFiltros, FiltroTexto, SinResultados } from '@/components/BarraFiltros';
+import { useFiltros } from '@/lib/useFiltros';
+import { contieneTexto } from '@/lib/filtros';
 
 type Jaula = { id: number; codigo: string; [campo: string]: unknown };
 type Ocupante = { id: number; codigo: string; sexo?: string };
@@ -15,9 +18,13 @@ type Ocupante = { id: number; codigo: string; sexo?: string };
 const emptyForm = () => ({ codigo: '', capacidad: '', id_area: null as number | null });
 
 /** Jaulas de la granja · control de capacidad. El área es opcional. */
+const FILTROS = { texto: '', area: '' };
+
 const Jaulas = () => {
   const [jaulas, setJaulas] = useState([]);
   const [areas, setAreas] = useState([]);
+  const flt = useFiltros(FILTROS, 'jaulas');
+  const fl = flt.filtros;
   const [error, setError] = useState('');
   const [ok, setOk] = useState('');
   const [modal, setModal] = useState<null | { mode: 'crear' } | { mode: 'editar'; jaula: Jaula }>(null);
@@ -120,6 +127,8 @@ const Jaulas = () => {
     const occ = j.ocupacion ?? 0;
     return j.capacidad_maxima != null ? `${occ} / ${j.capacidad_maxima}` : String(occ);
   };
+
+  const visibles = jaulas.filter((x) => contieneTexto(fl.texto, x.codigo) && (!fl.area || (fl.area === 'sin' ? !x.id_area : String(x.id_area) === fl.area)));
 
   return (
     <div style={s.wrap}>
@@ -229,6 +238,18 @@ const Jaulas = () => {
         </Dialogo>
       )}
 
+      <BarraFiltros activos={flt.activos} onLimpiar={flt.limpiar} resultados={visibles.length}>
+        <FiltroTexto etiqueta="Buscar jaula" placeholder="Buscar código…" valor={fl.texto} onCambio={(v) => flt.poner('texto', v)} />
+        <select style={s.select} aria-label="Filtrar por área" value={fl.area} onChange={(e) => flt.poner('area', e.target.value)}>
+          <option value="">Área: todas</option>
+          <option value="sin">Sin área</option>
+          {areas.map((a) => (
+            <option key={a.id} value={a.id}>
+              {a.nombre}
+            </option>
+          ))}
+        </select>
+      </BarraFiltros>
       <div style={s.tableWrap}>
         <div style={s.tableScroll}><table style={s.table}>
           <thead>
@@ -248,7 +269,7 @@ const Jaulas = () => {
                 </td>
               </tr>
             )}
-            {jaulas.map((j) => (
+            {visibles.map((j) => (
               <tr key={j.id}>
                 <td style={{ ...s.td, fontWeight: 600 }}>{j.codigo}</td>
                 <td style={s.td}>{j.area || <span style={s.muted}>Sin área</span>}</td>
@@ -271,6 +292,7 @@ const Jaulas = () => {
             ))}
           </tbody>
         </table></div>
+      {visibles.length === 0 && <SinResultados activos={flt.activos} onLimpiar={flt.limpiar} vacio="Todavía no hay jaulas." />}
       </div>
     </div>
   );

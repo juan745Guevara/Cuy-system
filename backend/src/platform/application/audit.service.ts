@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { ok, fail } from '../../shared/kernel/service-result.kernel';
 import { AuditRepositoryPort } from '../domain/ports/audit.repository.port';
 import { SharedDepsService } from '../../shared/deps/shared-deps.service';
+import { isValidDateStr } from '../../shared/utils/helpers';
 
 @Injectable()
 export class AuditService {
@@ -15,9 +16,18 @@ export class AuditService {
   }
 
   async list(farmId: number, query: Record<string, string>) {
+    // Rango de fechas (ambos extremos incluidos), para que el filtro no dependa de las 200 filas más recientes.
+    for (const campo of ['desde', 'hasta'] as const) {
+      if (query[campo] && !isValidDateStr(query[campo])) return fail('Fecha inválida', 400, { campo });
+    }
+    if (query.desde && query.hasta && query.desde > query.hasta) {
+      return fail('La fecha «desde» es posterior a «hasta»', 400, { campo: 'desde' });
+    }
     const rows = await this.repository.list(farmId, {
       entidad: query.entidad,
       idEntidad: query.id_entidad ? Number(query.id_entidad) : null,
+      desde: query.desde || null,
+      hasta: query.hasta || null,
     });
     return ok(rows);
   }

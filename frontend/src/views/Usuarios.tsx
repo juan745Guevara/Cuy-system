@@ -14,6 +14,9 @@ import {
 } from '@/components/FormModal';
 import { mensajeDeError } from '@/lib/errores';
 import { confirmar } from '@/components/Confirmaciones';
+import { BarraFiltros, FiltroTexto, SinResultados } from '@/components/BarraFiltros';
+import { useFiltros } from '@/lib/useFiltros';
+import { contieneTexto } from '@/lib/filtros';
 
 const formatModulo = (name?: string) => {
   if (!name) return '—';
@@ -30,10 +33,14 @@ const ROLE_LABELS: Record<string, string> = {
 };
 
 /** Gestión de usuarios con alcance por granja */
+const FILTROS = { texto: '', rol: '', estado: '' };
+
 const Usuarios = () => {
   const { user } = useAuth();
   const esSuper = user?.rol === 'superadmin';
   const [lista, setLista] = useState([]);
+  const flt = useFiltros(FILTROS, 'usuarios');
+  const fl = flt.filtros;
   const [granjas, setGranjas] = useState([]);
   const [modulos, setModulos] = useState<{ id: number; name: string }[]>([]);
   const [error, setError] = useState('');
@@ -405,6 +412,8 @@ const Usuarios = () => {
     </div>
   );
 
+  const visibles = lista.filter((x) => contieneTexto(fl.texto, x.nombre, x.email) && (!fl.rol || x.rol === fl.rol) && (!fl.estado || (fl.estado === 'inactivo') === (x.activo === false)));
+
   return (
     <div style={s.wrap}>
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', justifyContent: 'space-between', gap: '1rem', marginBottom: '0.5rem' }}>
@@ -544,6 +553,22 @@ const Usuarios = () => {
       )}
 
       <div style={s.tableWrap}>
+      <BarraFiltros activos={flt.activos} onLimpiar={flt.limpiar} resultados={visibles.length}>
+        <FiltroTexto etiqueta="Buscar nombre o email" placeholder="Buscar nombre o email…" valor={fl.texto} onCambio={(v) => flt.poner('texto', v)} />
+        <select style={s.select} aria-label="Filtrar por rol" value={fl.rol} onChange={(e) => flt.poner('rol', e.target.value)}>
+          <option value="">Rol: todos</option>
+          {Object.entries(ROLE_LABELS).map(([v, t]) => (
+            <option key={v} value={v}>
+              {t}
+            </option>
+          ))}
+        </select>
+        <select style={s.select} aria-label="Filtrar por estado" value={fl.estado} onChange={(e) => flt.poner('estado', e.target.value)}>
+          <option value="">Estado: todos</option>
+          <option value="activo">Activas</option>
+          <option value="inactivo">Inactivas</option>
+        </select>
+      </BarraFiltros>
         <div style={s.tableScroll}><table style={s.table}>
           <thead>
             <tr>
@@ -557,7 +582,7 @@ const Usuarios = () => {
             </tr>
           </thead>
           <tbody>
-            {lista.map((u) => (
+            {visibles.map((u) => (
               <tr key={u.id}>
                 <td style={s.td}>{u.nombre}</td>
                 <td style={s.td}>{u.email}</td>
@@ -589,6 +614,7 @@ const Usuarios = () => {
             ))}
           </tbody>
         </table></div>
+      {visibles.length === 0 && <SinResultados activos={flt.activos} onLimpiar={flt.limpiar} vacio="Todavía no hay usuarios." />}
       </div>
     </div>
   );

@@ -9,6 +9,9 @@ import { clearDraft, loadDraft, saveDraft } from '@/lib/draftForm';
 import { hoyLocal } from '@/lib/fechas';
 import { mensajeDeError } from '@/lib/errores';
 import { Campo } from '@/components/Campo';
+import { BarraFiltros, FiltroFechas, FiltroTexto, SinResultados } from '@/components/BarraFiltros';
+import { useFiltros } from '@/lib/useFiltros';
+import { contieneTexto, enRango } from '@/lib/filtros';
 
 const DRAFT_KEY = 'draft:mortalidad';
 
@@ -20,8 +23,12 @@ const emptyForm = () => ({
 });
 
 /** Mortalidad y bajas */
+const FILTROS = { texto: '', estado: '', desde: '', hasta: '' };
+
 const Mortalidad = () => {
   const [lista, setLista] = useState([]);
+  const flt = useFiltros(FILTROS, 'mortalidad');
+  const fl = flt.filtros;
   const [animales, setAnimales] = useState([]);
   const [jaulas, setJaulas] = useState([]);
   const [error, setError] = useState('');
@@ -86,6 +93,8 @@ const Mortalidad = () => {
     }
   };
 
+  const visibles = lista.filter((x) => contieneTexto(fl.texto, x.causa, ...(x.animales || [])) && (!fl.estado || (fl.estado === 'anulado') === Boolean(x.anulado)) && enRango(x.fecha, fl.desde, fl.hasta));
+
   return (
     <div style={s.wrap}>
       <h1 style={s.title}>Mortalidad</h1>
@@ -136,6 +145,15 @@ const Mortalidad = () => {
         </button>
       </form>
 
+      <BarraFiltros activos={flt.activos} onLimpiar={flt.limpiar} resultados={visibles.length}>
+        <FiltroTexto etiqueta="Buscar animal o causa" placeholder="Buscar código o causa…" valor={fl.texto} onCambio={(v) => flt.poner('texto', v)} />
+        <select style={s.select} aria-label="Filtrar por estado" value={fl.estado} onChange={(e) => flt.poner('estado', e.target.value)}>
+          <option value="">Estado: todos</option>
+          <option value="vigente">Vigentes</option>
+          <option value="anulado">Anuladas</option>
+        </select>
+        <FiltroFechas desde={fl.desde} hasta={fl.hasta} onCambio={flt.poner} />
+      </BarraFiltros>
       <div style={s.tableScroll}><table style={s.table}>
         <thead>
           <tr>
@@ -150,7 +168,7 @@ const Mortalidad = () => {
           </tr>
         </thead>
         <tbody>
-          {lista.map((m) => (
+          {visibles.map((m) => (
             <tr key={m.id} style={m.anulado ? { opacity: 0.55 } : undefined}>
               <td style={s.td}>{m.id}</td>
               <td style={s.td}>{String(m.fecha).slice(0, 10)}</td>
@@ -164,6 +182,7 @@ const Mortalidad = () => {
           ))}
         </tbody>
       </table></div>
+      {visibles.length === 0 && <SinResultados activos={flt.activos} onLimpiar={flt.limpiar} vacio="Todavía no hay muertes registradas." />}
     </div>
   );
 };

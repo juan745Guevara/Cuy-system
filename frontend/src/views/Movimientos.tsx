@@ -10,6 +10,9 @@ import { hoyLocal } from '@/lib/fechas';
 import { mensajeDeError } from '@/lib/errores';
 import { nombreConProposito, propositoLabel } from '@/lib/areas';
 import { Campo } from '@/components/Campo';
+import { BarraFiltros, FiltroFechas, FiltroTexto, SinResultados } from '@/components/BarraFiltros';
+import { useFiltros } from '@/lib/useFiltros';
+import { contieneTexto, enRango } from '@/lib/filtros';
 
 const DRAFT_KEY = 'draft:movimientos';
 
@@ -29,6 +32,8 @@ const emptyForm = () => ({
 });
 
 /** Traslados, historial de movimientos, avisos de capacidad/área y transfers entre granjas */
+const FILTROS = { texto: '', tipo: '', desde: '', hasta: '' };
+
 const Movimientos = () => {
   const [tab, setTab] = useState('relocate');
   const [animals, setAnimals] = useState([]);
@@ -36,6 +41,15 @@ const Movimientos = () => {
   const [areas, setAreas] = useState([]);
   const [farms, setFarms] = useState([]);
   const [recent, setRecent] = useState([]);
+  const flt = useFiltros(FILTROS, 'movimientos');
+  const fl = flt.filtros;
+  const tiposMov = [...new Set(recent.map((m) => m.tipo).filter(Boolean))].sort();
+  const recientes = recent.filter(
+    (m) =>
+      contieneTexto(fl.texto, m.codigo, m.jaula_origen, m.jaula_destino) &&
+      (!fl.tipo || m.tipo === fl.tipo) &&
+      enRango(m.fecha, fl.desde, fl.hasta),
+  );
   const [overCap, setOverCap] = useState([]);
   const [outOfArea, setOutOfArea] = useState([]);
   const [history, setHistory] = useState([]);
@@ -484,6 +498,18 @@ const Movimientos = () => {
           )}
 
           <h3>Últimos de la granja</h3>
+          <BarraFiltros activos={flt.activos} onLimpiar={flt.limpiar} resultados={recientes.length}>
+            <FiltroTexto etiqueta="Buscar animal o jaula" placeholder="Buscar código o jaula…" valor={fl.texto} onCambio={(v) => flt.poner('texto', v)} />
+            <select style={s.select} aria-label="Filtrar por tipo" value={fl.tipo} onChange={(e) => flt.poner('tipo', e.target.value)}>
+              <option value="">Tipo: todos</option>
+              {tiposMov.map((t) => (
+                <option key={t} value={t}>
+                  {t.charAt(0).toUpperCase() + t.slice(1)}
+                </option>
+              ))}
+            </select>
+            <FiltroFechas desde={fl.desde} hasta={fl.hasta} onCambio={flt.poner} />
+          </BarraFiltros>
           <div style={s.tableScroll}><table style={s.table}>
             <thead>
               <tr>
@@ -494,7 +520,7 @@ const Movimientos = () => {
               </tr>
             </thead>
             <tbody>
-              {recent.map((m) => (
+              {recientes.map((m) => (
                 <tr key={m.id}>
                   <td style={s.td}>{String(m.fecha).slice(0, 10)}</td>
                   <td style={s.td}>{m.codigo}</td>
@@ -506,6 +532,9 @@ const Movimientos = () => {
               ))}
             </tbody>
           </table></div>
+          {recientes.length === 0 && (
+            <SinResultados activos={flt.activos} onLimpiar={flt.limpiar} vacio="Todavía no hay movimientos." />
+          )}
         </div>
       )}
 
