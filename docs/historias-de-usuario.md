@@ -634,6 +634,7 @@ Criterios de aceptación:
 - Registro código de reproductor, raza, fecha de nacimiento y particularidades.
 - El código es único (formato usado hoy: `UM01`, `UM24`, `UM47`).
 - Al guardar, queda en categoría reproductor y disponible para asignarlo a empadres.
+- La fecha de nacimiento es opcional (los machos comprados no suelen traerla). Si falta, al empadrarlo el sistema pide confirmar que tiene la edad mínima y lo anota en la auditoría.
 
 ### CUY-13 — Registrar un evento de empadre de un macho
 Como encargado, quiero registrar un evento de empadre de un macho (fecha, hembras empadradas, cantidad de hembras, cantidad preñadas, peso antes y después) para llevar su historial reproductivo.
@@ -681,7 +682,7 @@ Como administrador, quiero configurar los plazos del ciclo del cuy para que las 
 
 Criterios de aceptación:
 - Configuro la duración de gestación, los días hasta el destete, la edad de paso a recría y la edad mínima de empadre.
-- Los valores iniciales se proponen según el manejo habitual del cuy (gestación cercana a 67 días, destete alrededor de los 14 días) y deben confirmarse con el encargado antes de implementarlos.
+- Los valores iniciales siguen el manejo de la unidad: gestación cercana a 67 días y destete a los 15 días, como en el proceso operativo (BPMN) y CU-04. Cada granja puede cambiarlos.
 - Cambiar un plazo recalcula las alertas pendientes, no los eventos ya registrados.
 
 ### CUY-18 — Alertas del ciclo del cuy

@@ -121,6 +121,7 @@ export class BreedingsService {
         fecha_peso_despues,
         cantidad_prenadas,
         notas,
+        confirmar_sin_edad,
       } = body || {};
       if (!fecha_empadre || !Array.isArray(hembras) || hembras.length === 0) {
         return fail('Indique la fecha de empadre y al menos una hembra');
@@ -148,16 +149,29 @@ export class BreedingsService {
         });
       }
 
+      // Edad mínima de empadre configurada en la granja (alerta_config.edad_empadre).
+      // Vale para el macho y las hembras (#61). Sin fecha de nacimiento no se puede comprobar:
+      // se pide confirmación (409) y queda constancia en la auditoría.
+      const edadEmpadre = Number(await this.repository.getConfigDays(farmId, 'edad_empadre')) || EDAD_EMPADRE_DEFAULT;
+      const sinEdad: string[] = [];
       if (id_macho) {
         const m = await this.assertAnimal(farmId, id_macho, 'M');
         if (m.error) return fail(m.error);
+        const fechaNacMacho = fechaISO(m.animal?.fecha_nacimiento);
+        if (!fechaNacMacho) sinEdad.push(m.animal?.codigo || String(id_macho));
+        else if (diasEntre(fechaNacMacho, String(fecha_empadre)) < edadEmpadre) {
+          return fail(
+            `El macho ${m.animal?.codigo || id_macho} necesita al menos ${edadEmpadre} días de edad para el empadre`,
+            400,
+            { campo: 'id_macho', edad_minima_dias: edadEmpadre },
+          );
+        }
       }
-      // Edad mínima de empadre configurada en la granja (alerta_config.edad_empadre).
-      const edadEmpadre = Number(await this.repository.getConfigDays(farmId, 'edad_empadre')) || EDAD_EMPADRE_DEFAULT;
       for (const hid of hembras) {
         const h = await this.assertAnimal(farmId, hid, 'H');
         if (h.error) return fail(h.error);
         const fechaNac = fechaISO(h.animal?.fecha_nacimiento);
+        if (!fechaNac) sinEdad.push(h.animal?.codigo || String(hid));
         if (fechaNac && diasEntre(fechaNac, String(fecha_empadre)) < edadEmpadre) {
           return fail(
             `La hembra ${h.animal?.codigo || hid} necesita al menos ${edadEmpadre} días de edad para el empadre`,
@@ -182,6 +196,13 @@ export class BreedingsService {
           });
         }
       }
+      if (sinEdad.length && confirmar_sin_edad !== true) {
+        return fail(
+          `No se conoce la fecha de nacimiento de ${sinEdad.join(', ')}. Confirme que ${sinEdad.length > 1 ? 'tienen' : 'tiene'} al menos ${edadEmpadre} días.`,
+          409,
+          { requiere_confirmacion: 'sin_edad', animales: sinEdad, edad_minima_dias: edadEmpadre },
+        );
+      }
 
       try {
         const emp = await this.repository.createBreeding({
@@ -204,7 +225,9 @@ export class BreedingsService {
           entidad: 'empadre',
           idEntidad: emp.id,
           despues: { ...emp, hembras },
-          detalle: `Empadre #${emp.id} registrado con ${hembras.length} hembra(s)`,
+          detalle:
+            `Empadre #${emp.id} registrado con ${hembras.length} hembra(s)` +
+            (sinEdad.length ? `; edad sin registrar confirmada: ${sinEdad.join(', ')}` : ''),
         });
         return ok({ ...emp, hembras, cantidad_hembras: hembras.length }, 201);
       } catch (err) {

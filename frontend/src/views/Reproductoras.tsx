@@ -185,7 +185,7 @@ const Reproductoras = () => {
             ))}
           </select>
         </Campo>
-        <Campo etiqueta="Fecha de nacimiento" ancho={150}>
+        <Campo etiqueta="Fecha de nacimiento" ancho={150} ayuda="Si no se conoce, el empadre pedirá confirmar la edad.">
           <input
             style={s.input}
             type="date"
