@@ -196,9 +196,10 @@ test('alta: sin la categoría en el catálogo responde 400 y no guarda', async (
 
 /* ----------------------------- Empadre ----------------------------- */
 
-const empadres = (hembra: Record<string, any>, extra: Record<string, any> = {}) =>
+const MACHO_ADULTO = { codigo: 'UM09', fecha_nacimiento: '2025-01-01' };
+const empadres = (hembra: Record<string, any>, extra: Record<string, any> = {}, macho: Record<string, any> = MACHO_ADULTO) =>
   falso({
-    findAnimal: (_f: number, id: number, sexo: string) => ({ id, sexo, ...(sexo === 'H' ? hembra : {}) }),
+    findAnimal: (_f: number, id: number, sexo: string) => ({ id, sexo, ...(sexo === 'H' ? hembra : macho) }),
     getBirthsByFemale: () => [],
     getLastBirthDate: () => null,
     getConfigDays: () => null,
@@ -209,6 +210,28 @@ const empadrar = (repo: any, body: any = {}) =>
   new BreedingsService(repo, deps).createBreeding({
     farmId: 1, userId: 1, body: { id_macho: 9, fecha_empadre: '2026-06-01', hembras: [1], ...body },
   }) as any;
+
+const ADULTA = { codigo: 'UH01', fecha_nacimiento: '2025-06-01' };
+
+test('empadre: el macho también necesita la edad mínima (#61)', async () => {
+  const joven = await empadrar(empadres(ADULTA, {}, { codigo: 'UM30', fecha_nacimiento: '2026-03-04' }).repo);
+  assert.deepEqual([joven.status, joven.campo, joven.edad_minima_dias], [400, 'id_macho', 90]);
+  assert.match(joven.error, /macho UM30 necesita al menos 90 días/);
+  assert.equal((await empadrar(empadres(ADULTA, {}, { codigo: 'UM30', fecha_nacimiento: '2026-03-03' }).repo)).status, 201);
+});
+
+test('empadre: sin fecha de nacimiento pide confirmar la edad y lo anota en la auditoría (#61)', async () => {
+  const { repo, llamadas } = empadres({ codigo: 'UH02' }, {}, { codigo: 'UM40' });
+  const r = await empadrar(repo);
+  assert.deepEqual([r.status, r.requiere_confirmacion, r.animales], [409, 'sin_edad', ['UM40', 'UH02']]);
+  assert.equal(llamadas.createBreeding, undefined, 'sin confirmar no se guarda');
+  auditados.length = 0;
+  assert.equal((await empadrar(repo, { confirmar_sin_edad: true })).status, 201);
+  assert.match(auditados[0].detalle, /edad sin registrar confirmada: UM40, UH02/);
+  // Confirmar no salta la regla para quien sí tiene fecha y es joven.
+  const joven = await empadrar(empadres({ fecha_nacimiento: '2026-05-01' }, {}, { codigo: 'UM40' }).repo, { confirmar_sin_edad: true });
+  assert.equal(joven.status, 400);
+});
 
 test('empadre: sin plazo configurado, la hembra necesita 90 días de edad', async () => {
   // Empadre el 2026-06-01: nacida el 2026-03-04 tiene 89 días; el 2026-03-03, 90.
@@ -228,16 +251,16 @@ test('empadre: usa la edad_empadre configurada en la granja (120 días)', async 
 });
 
 test('empadre: con 6 partos la hembra pasa a descarte', async () => {
-  const { repo, llamadas } = empadres({}, { getBirthsByFemale: () => Array(6).fill({}) });
+  const { repo, llamadas } = empadres(ADULTA, { getBirthsByFemale: () => Array(6).fill({}) });
   const r = await empadrar(repo);
   assert.deepEqual([r.status, r.requiere_descarte], [400, true]);
   assert.equal(llamadas.createBreeding, undefined);
 });
 
 test('empadre: no antes del último parto ni con más preñadas que hembras', async () => {
-  const { repo } = empadres({}, { getLastBirthDate: () => '2026-06-10' });
+  const { repo } = empadres(ADULTA, { getLastBirthDate: () => '2026-06-10' });
   assert.equal((await empadrar(repo)).campo, 'fecha_empadre');
-  assert.equal((await empadrar(empadres({}).repo, { cantidad_prenadas: 2 })).campo, 'cantidad_prenadas');
+  assert.equal((await empadrar(empadres(ADULTA).repo, { cantidad_prenadas: 2 })).campo, 'cantidad_prenadas');
 });
 
 /* ------------------------- Resumen mensual ------------------------- */

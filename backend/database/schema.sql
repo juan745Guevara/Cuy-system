@@ -471,3 +471,8 @@ CREATE TABLE IF NOT EXISTS codigo_secuencias (
 
 -- Fecha del resultado de cada hembra en el empadre: preñez, vacía, aborto o murió (issue #31).
 ALTER TABLE empadre_hembras ADD COLUMN IF NOT EXISTS fecha_resultado DATE;
+
+-- Plazo de destete de 15 días (issue #11). «editado» marca los plazos que guardó un usuario;
+-- solo los que siguen con el 14 de fábrica pasan a 15, así una elección propia no se pisa.
+ALTER TABLE alerta_config ADD COLUMN IF NOT EXISTS editado BOOLEAN NOT NULL DEFAULT false;
+UPDATE alerta_config SET dias = 15 WHERE tipo = 'destete_pendiente' AND dias = 14 AND editado = false;

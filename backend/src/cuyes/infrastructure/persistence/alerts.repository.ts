@@ -4,7 +4,8 @@ import { CuyesDepsService } from '../../application/cuyes-deps.service';
 
 export const ALERTS_DEFAULTS = [
   { tipo: 'parto_proximo', dias: 67, activo: true },
-  { tipo: 'destete_pendiente', dias: 14, activo: true },
+  // 15 días: el proceso de la unidad (BPMN, CU-04, entrega 01) desteta al cumplir 15 días (#11).
+  { tipo: 'destete_pendiente', dias: 15, activo: true },
   { tipo: 'empadre_disponible', dias: 7, activo: true },
   { tipo: 'sin_prenez', dias: 30, activo: true },
   { tipo: 'edad_recria', dias: 21, activo: true },
@@ -40,10 +41,10 @@ export class AlertsRepository extends AlertsRepositoryPort {
   async upsertConfig(farmId: number, items: Array<Record<string, unknown>>) {
     for (const it of items) {
       await this.db.query(
-        `INSERT INTO alerta_config (id_granja, tipo, dias, activo)
-         VALUES ($1,$2,$3,$4)
+        `INSERT INTO alerta_config (id_granja, tipo, dias, activo, editado)
+         VALUES ($1,$2,$3,$4,true)
          ON CONFLICT (id_granja, tipo)
-         DO UPDATE SET dias = EXCLUDED.dias, activo = EXCLUDED.activo`,
+         DO UPDATE SET dias = EXCLUDED.dias, activo = EXCLUDED.activo, editado = true`,
         [farmId, it.tipo, Number(it.dias) || 0, it.activo !== false],
       );
     }

@@ -473,6 +473,8 @@ model AlertaConfig {
   tipo      String   @db.VarChar(50)
   dias      Int      @default(0)
   activo    Boolean? @default(true)
+  /// true si un usuario guardó el plazo (los de fábrica pueden actualizarse).
+  editado   Boolean  @default(false)
 
   granja Granja @relation(fields: [id_granja], references: [id], onDelete: Cascade)
 

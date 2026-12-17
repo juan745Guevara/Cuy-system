@@ -10,6 +10,7 @@ import { hoyLocal, fechaCorta } from '@/lib/fechas';
 import { mensajeDeError } from '@/lib/errores';
 import { Campo } from '@/components/Campo';
 import { BarraFiltros } from '@/components/BarraFiltros';
+import { confirmar as pedirConfirmacion } from '@/components/Confirmaciones';
 
 const DRAFT_KEY = 'draft:empadres:wizard';
 
@@ -105,12 +106,13 @@ const Empadres = () => {
     setError('');
   };
 
-  const confirmar = async () => {
+  const confirmar = async (confirmarSinEdad = false) => {
     setError('');
     setOk('');
     setLoading(true);
     try {
       const { data } = await api.post('/cuyes/breedings', {
+        confirmar_sin_edad: confirmarSinEdad,
         id_macho: form.id_macho ? Number(form.id_macho) : null,
         hembras: form.hembras,
         id_jaula: form.id_jaula ? Number(form.id_jaula) : null,
@@ -124,8 +126,23 @@ const Empadres = () => {
       setResult(data);
       clearDraft(DRAFT_KEY);
       setStep(3);
-      setOk('Empadre # registrado');
+      setOk(`Empadre #${data.id} registrado`);
     } catch (err) {
+      const d = err.response?.data;
+      // Sin fecha de nacimiento no se puede comprobar la edad mínima: se confirma y queda en la auditoría (#61).
+      if (d?.requiere_confirmacion === 'sin_edad' && !confirmarSinEdad) {
+        setLoading(false);
+        const si = await pedirConfirmacion({
+          titulo: 'Edad sin registrar',
+          mensaje:
+            (d.animales?.length || 0) > 1
+              ? `${d.animales.join(', ')} no tienen fecha de nacimiento. ¿Confirma que todos tienen al menos ${d.edad_minima_dias} días?`
+              : `${d.animales?.[0] || 'El animal'} no tiene fecha de nacimiento. ¿Confirma que tiene al menos ${d.edad_minima_dias} días?`,
+          aceptar: 'Sí, registrar el empadre',
+        });
+        if (si) return confirmar(true);
+        return;
+      }
       setError(mensajeDeError(err, 'No se pudo registrar empadre'));
     } finally {
       setLoading(false);
@@ -362,7 +379,7 @@ const Empadres = () => {
             <button type="button" style={s.btnGhost} onClick={() => setStep(1)} disabled={loading}>
               Volver
             </button>
-            <button type="button" style={s.btn} onClick={confirmar} disabled={loading}>
+            <button type="button" style={s.btn} onClick={() => confirmar()} disabled={loading}>
               {loading ? 'Registrando...' : 'Confirmar y registrar'}
             </button>
           </div>

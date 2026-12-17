@@ -612,7 +612,7 @@ Las especificaciones describen el comportamiento implementado y siguen un mismo 
 
 **Flujo principal**
 
-1. Elige el parto (camada) a destetar; el panel lo sugiere con la alerta de destete pendiente (14 días, configurable).
+1. Elige el parto (camada) a destetar; el panel lo sugiere con la alerta de destete pendiente (15 días, configurable).
 2. Indica la fecha, los destetados por sexo, los muertos, los pesos y la jaula de recría de machos y de hembras.
 3. Guarda; el sistema actualiza la categoría y la jaula de cada cría en una transacción.
 
