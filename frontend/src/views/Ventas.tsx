@@ -384,7 +384,12 @@ const Ventas = () => {
                   ? `${v.tipo_comprobante} ${v.serie || ''}-${v.numero || ''}`
                   : '—'}
               </td>
-              <td style={s.td}>{v.anulado ? 'Anulada' : 'Vigente'}</td>
+              <td style={s.td}>
+                {v.anulado ? 'Anulada' : 'Vigente'}
+                {v.anulado && v.motivo_anulacion && (
+                  <div style={{ fontSize: '0.8rem', color: theme.muted }}>{v.motivo_anulacion}</div>
+                )}
+              </td>
             </tr>
           ))}
         </tbody>

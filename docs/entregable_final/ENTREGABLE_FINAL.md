@@ -564,13 +564,13 @@ Se elige el **modelo relacional en PostgreSQL**, usando `JSONB` solo para la bit
 
 El modelo físico tiene **25 tablas**. Para que sea legible se presenta en cuatro vistas que coinciden con la organización lógica descrita en la estrategia de persistencia. En cada vista, las tablas de otras vistas aparecen reducidas a su clave. Por claridad se omiten las columnas de control (`created_by`, `created_at`, `updated_at`) y la relación de cada tabla operativa con `granjas` mediante `id_granja`; todas figuran en el diccionario de datos. Notación: `||` uno, `o|` cero o uno, `o{` cero o muchos.
 
-![Figura 20. MER — Seguridad y estructura](img/ab64c84949b3.png){ width=6.2in }
+![Figura 20. MER — Seguridad y estructura](img/82c3844e927c.png){ width=6.2in }
 
-![Figura 21. MER — Animal y reproducción](img/cf0e6acb7eee.png){ width=4.45in }
+![Figura 21. MER — Animal y reproducción](img/4e6f78772b1c.png){ width=4.53in }
 
-![Figura 22. MER — Eventos y salidas](img/8a97df2ac1c7.png){ width=6.2in }
+![Figura 22. MER — Eventos y salidas](img/57b43e1a0e14.png){ width=6.2in }
 
-![Figura 23. MER — Configuración y auditoría](img/3c04353ad08a.png){ width=6.2in }
+![Figura 23. MER — Configuración y auditoría](img/2dd63ffa4e97.png){ width=6.2in }
 
 ### Del modelo conceptual al modelo físico
 
@@ -586,7 +586,7 @@ El modelo conceptual del dominio (Entregable 1) describe el negocio; el físico 
 | MOVIMIENTO_JAULA | `movimientos` | Se amplía para traslados entre granjas (`tipo = transfer`). |
 | PESO, SANIDAD | `pesajes`, `tratamientos` | Un pesaje por fila; el tratamiento puede aplicarse a un animal, una jaula o un área. |
 | MORTALIDAD, VENTA | `mortalidad`, `ventas` | Admiten registro individual o por lote, y anulación con motivo. |
-| DESCARTE | `animales.estado = 'descarte'` + `destino_descarte` | No necesita tabla propia: es un estado del animal con fecha y motivo. |
+| DESCARTE | `animales.estado = 'descarte'` | No necesita tabla propia: es un estado del animal con fecha y motivo. Su destino queda en la venta o la mortalidad que lo da de baja. |
 | SELECCION_REPRODUCTOR | ranking (`ranking_config`) + cambio de categoría a *reemplazo* | La selección se calcula con el ranking; el resultado se guarda en el animal y en la auditoría. |
 | INVENTARIO | `conteos_inventario` | Guarda el conteo físico y lo registrado en ese momento; la diferencia se calcula al consultar. |
 
@@ -634,7 +634,7 @@ Esta estructura tiene los problemas clásicos de una relación sin normalizar: c
 
 *Regla: todo atributo depende de la clave completa.*
 
-Si un parto se identificara por *(código de hembra, número de parto)*, la raza y la jaula dependerían solo de la hembra, no del parto. Por eso esos datos se trasladan a `animales`, y cada tabla usa una clave sustituta (`id`) con las referencias necesarias. En las tablas puente (`usuario_granjas`, `empadre_hembras`) los únicos atributos propios, como `resultado`, dependen de la pareja completa.
+Si un parto se identificara por *(código de hembra, número de parto)*, la raza y la jaula dependerían solo de la hembra, no del parto. Por eso esos datos se trasladan a `animales`, y cada tabla usa una clave sustituta (`id`) con las referencias necesarias. Las tablas puente (`usuario_granjas`, `empadre_hembras`) no llevan clave sustituta: su clave primaria es la pareja (`id_usuario`, `id_granja`) o (`id_empadre`, `id_hembra`), y sus únicos atributos propios, como `resultado`, dependen de la pareja completa.
 
 #### Tercera forma normal (3FN)
 
@@ -658,6 +658,8 @@ Algunos datos se guardan de forma redundante a propósito. Cada caso está justi
 | `tratamientos.fecha_termino` | 3FN (inicio + duración) | Permite consultar rápido los tratamientos en curso y sus alertas. |
 
 `conteos_inventario.machos_sistema` y `hembras_sistema` no son redundancia: guardan lo que el sistema tenía **en ese momento**, un dato histórico que ya no podría recalcularse.
+
+En la revisión del esquema (issue #67) se quitaron además las columnas que ningún proceso usaba: `animales.destino_descarte` (el destino ya queda en la venta o la mortalidad), `ventas.estado` (siempre valía *registrada*; el estado real es `anulado`), `partos.updated_at` (un parto no se edita) y `peso_rangos.updated_by` (el cambio ya queda en la auditoría).
 
 ## Modelo NoSQL (si aplica)
 
@@ -716,11 +718,8 @@ Este enfoque aporta la flexibilidad documental donde se necesita sin perder las 
 
 | Atributo | Tipo | Nulo | Clave | Restricción / defecto | Descripción |
 |--------------------|---------------|------|-----------|-------------------|--------------------------|
-| `id` | SERIAL | No | PK | — | Identificador interno autoincremental. |
-| `id_usuario` | INTEGER | No | FK → usuarios | Borra en cascada | Usuario autorizado. |
-| `id_granja` | INTEGER | No | FK → granjas | Borra en cascada | Granja a la que tiene acceso. |
-
-Unicidad compuesta: (`id_usuario`, `id_granja`).
+| `id_usuario` | INTEGER | No | PK, FK → usuarios | Borra en cascada | Usuario autorizado. |
+| `id_granja` | INTEGER | No | PK, FK → granjas | Borra en cascada | Granja a la que tiene acceso. |
 
 **`especies`** — Especies que maneja la plataforma (catálogo raíz).
 
@@ -761,13 +760,13 @@ Unicidad compuesta: (`id_granja`, `nombre`).
 | Atributo | Tipo | Nulo | Clave | Restricción / defecto | Descripción |
 |--------------------|---------------|------|-----------|-------------------|--------------------------|
 | `id` | SERIAL | No | PK | — | Identificador interno autoincremental. |
+| `id_granja` | INTEGER | No | FK → granjas | Borra en cascada | Granja a la que pertenece el registro. |
 | `id_area` | INTEGER | Sí | FK → areas | Queda nulo al borrar | Área a la que pertenece la jaula (opcional). |
 | `codigo` | VARCHAR(50) | No | — | — | Código visible de la jaula, único dentro del área. |
 | `capacidad_maxima` | INTEGER | Sí | — | — | Animales que admite; superarla exige confirmación. |
 | `activa` | BOOLEAN | Sí | — | Defecto: true | Falso si fue dada de baja (borrado lógico). |
 | `created_at` | TIMESTAMP | Sí | — | Defecto: fecha y hora actual | Fecha y hora de creación. |
 | `updated_at` | TIMESTAMP | Sí | — | Defecto: fecha y hora actual | Fecha y hora de la última modificación. |
-| `id_granja` | INTEGER | No | FK → granjas | Borra en cascada | Granja a la que pertenece el registro. |
 
 Unicidad compuesta: (`id_area`, `codigo`).
 
@@ -816,7 +815,6 @@ Unicidad compuesta: (`id_especie`, `nombre`).
 | `created_at` | TIMESTAMP | Sí | — | Defecto: fecha y hora actual | Fecha y hora de creación. |
 | `updated_at` | TIMESTAMP | Sí | — | Defecto: fecha y hora actual | Fecha y hora de la última modificación. |
 | `id_parto_origen` | INTEGER | Sí | FK → partos | — | Parto en el que nació (genealogía: madre y empadre). |
-| `destino_descarte` | VARCHAR(100) | Sí | — | — | Destino del animal descartado (venta, consumo…). |
 
 Unicidad compuesta: (`id_granja`, `codigo_norm`).
 
@@ -853,12 +851,10 @@ Unicidad compuesta: (`id_granja`, `codigo_norm`).
 
 | Atributo | Tipo | Nulo | Clave | Restricción / defecto | Descripción |
 |--------------------|---------------|------|-----------|-------------------|--------------------------|
-| `id` | SERIAL | No | PK | — | Identificador interno autoincremental. |
-| `id_empadre` | INTEGER | No | FK → empadres | Borra en cascada | Empadre al que pertenece. |
-| `id_hembra` | INTEGER | No | FK → animales | — | Hembra participante. |
+| `id_empadre` | INTEGER | No | PK, FK → empadres | Borra en cascada | Empadre al que pertenece. |
+| `id_hembra` | INTEGER | No | PK, FK → animales | — | Hembra participante. |
 | `resultado` | VARCHAR(20) | Sí | — | Valores: abierto, prenez, vacia, aborto, murio; Defecto: 'abierto' | Resultado reproductivo de la hembra en el lote. |
-
-Unicidad compuesta: (`id_empadre`, `id_hembra`).
+| `fecha_resultado` | DATE | Sí | — | — | Fecha en que se registró el resultado. |
 
 **`partos`** — Parto de una hembra con la camada nacida.
 
@@ -880,7 +876,6 @@ Unicidad compuesta: (`id_empadre`, `id_hembra`).
 | `peso_h3` | NUMERIC(10,2) | Sí | — | — | Peso de la cría hembra 3 (g). |
 | `created_by` | INTEGER | Sí | FK → usuarios | — | Usuario que creó el registro. |
 | `created_at` | TIMESTAMP | Sí | — | Defecto: fecha y hora actual | Fecha y hora de creación. |
-| `updated_at` | TIMESTAMP | Sí | — | Defecto: fecha y hora actual | Fecha y hora de la última modificación. |
 
 **`destetes`** — Destete de la camada de un parto.
 
@@ -892,6 +887,9 @@ Unicidad compuesta: (`id_empadre`, `id_hembra`).
 | `destetados_m` | INTEGER | Sí | — | Defecto: 0 | Machos destetados. |
 | `destetados_h` | INTEGER | Sí | — | Defecto: 0 | Hembras destetadas. |
 | `muertos` | INTEGER | Sí | — | Defecto: 0 | Crías muertas antes del destete. |
+| `peso_promedio` | NUMERIC(10,2) | Sí | — | — | Peso promedio de la camada (g). |
+| `id_jaula_m` | INTEGER | Sí | FK → recintos | — | Jaula de recría de los machos. |
+| `id_jaula_h` | INTEGER | Sí | FK → recintos | — | Jaula de recría de las hembras. |
 | `peso_m1` | NUMERIC(10,2) | Sí | — | — | Peso de la cría macho 1 (g). |
 | `peso_m2` | NUMERIC(10,2) | Sí | — | — | Peso de la cría macho 2 (g). |
 | `peso_m3` | NUMERIC(10,2) | Sí | — | — | Peso de la cría macho 3 (g). |
@@ -900,9 +898,6 @@ Unicidad compuesta: (`id_empadre`, `id_hembra`).
 | `peso_h3` | NUMERIC(10,2) | Sí | — | — | Peso de la cría hembra 3 (g). |
 | `created_by` | INTEGER | Sí | FK → usuarios | — | Usuario que creó el registro. |
 | `created_at` | TIMESTAMP | Sí | — | Defecto: fecha y hora actual | Fecha y hora de creación. |
-| `peso_promedio` | NUMERIC(10,2) | Sí | — | — | Peso promedio de la camada (g). |
-| `id_jaula_m` | INTEGER | Sí | FK → recintos | — | Jaula de recría de los machos. |
-| `id_jaula_h` | INTEGER | Sí | FK → recintos | — | Jaula de recría de las hembras. |
 
 #### Eventos y salidas
 
@@ -947,7 +942,7 @@ Unicidad compuesta: (`id_empadre`, `id_hembra`).
 | Atributo | Tipo | Nulo | Clave | Restricción / defecto | Descripción |
 |--------------------|---------------|------|-----------|-------------------|--------------------------|
 | `id` | SERIAL | No | PK | — | Identificador interno autoincremental. |
-| `tipo` | VARCHAR(20) | No | — | Valores: traslado, transferencia | relocate = dentro de la granja; transfer = a otra granja. |
+| `tipo` | VARCHAR(20) | No | — | Valores: relocate, transfer | relocate = dentro de la granja; transfer = a otra granja. |
 | `id_animal` | INTEGER | No | FK → animales | — | Animal involucrado. |
 | `id_granja_origen` | INTEGER | Sí | FK → granjas | — | Granja de origen. |
 | `id_granja_destino` | INTEGER | Sí | FK → granjas | — | Granja de destino. |
@@ -972,11 +967,11 @@ Unicidad compuesta: (`id_empadre`, `id_hembra`).
 | `categoria` | VARCHAR(50) | Sí | — | — | Categoría productiva tal como se registró (texto histórico). |
 | `cantidad` | INTEGER | No | — | > 0 | Número de animales del registro. |
 | `causa` | TEXT | Sí | — | — | Causa probable de la muerte. |
+| `tipo` | VARCHAR(20) | Sí | — | Defecto: 'general' | Tipo de baja (general, perinatal, destete…). |
+| `observaciones` | TEXT | Sí | — | — | Comentarios libres. |
 | `id_jaula` | INTEGER | Sí | FK → recintos | — | Jaula donde ocurrió. |
 | `created_by` | INTEGER | Sí | FK → usuarios | — | Usuario que creó el registro. |
 | `created_at` | TIMESTAMP | Sí | — | Defecto: fecha y hora actual | Fecha y hora de creación. |
-| `tipo` | VARCHAR(20) | Sí | — | Defecto: 'general' | Tipo de baja (general, perinatal, destete…). |
-| `observaciones` | TEXT | Sí | — | — | Comentarios libres. |
 | `anulado` | BOOLEAN | Sí | — | Defecto: false | Verdadero si el registro fue anulado (no cuenta en los cálculos). |
 | `motivo_anulacion` | TEXT | Sí | — | — | Justificación de la anulación. |
 
@@ -993,13 +988,12 @@ Unicidad compuesta: (`id_empadre`, `id_hembra`).
 | `cantidad` | INTEGER | No | — | > 0 | Número de animales del registro. |
 | `comprador` | VARCHAR(100) | Sí | — | — | Nombre del comprador. |
 | `precio` | NUMERIC(10,2) | Sí | — | — | Importe total (S/). |
-| `created_by` | INTEGER | Sí | FK → usuarios | — | Usuario que creó el registro. |
-| `created_at` | TIMESTAMP | Sí | — | Defecto: fecha y hora actual | Fecha y hora de creación. |
 | `tipo_comprobante` | VARCHAR(20) | Sí | — | — | Tipo de comprobante emitido por la caja UNAS. |
 | `serie` | VARCHAR(10) | Sí | — | — | Serie del comprobante. |
 | `numero` | VARCHAR(20) | Sí | — | — | Número del comprobante. |
 | `observaciones` | TEXT | Sí | — | — | Comentarios libres. |
-| `estado` | VARCHAR(20) | Sí | — | Defecto: 'registrada' | Estado de la venta. |
+| `created_by` | INTEGER | Sí | FK → usuarios | — | Usuario que creó el registro. |
+| `created_at` | TIMESTAMP | Sí | — | Defecto: fecha y hora actual | Fecha y hora de creación. |
 | `anulado` | BOOLEAN | Sí | — | Defecto: false | Verdadero si el registro fue anulado (no cuenta en los cálculos). |
 | `motivo_anulacion` | TEXT | Sí | — | — | Justificación de la anulación. |
 
@@ -1033,6 +1027,7 @@ Unicidad compuesta: (`id_empadre`, `id_hembra`).
 | `tipo` | VARCHAR(50) | No | — | — | Tipo de alerta (parto, destete, pesaje…). |
 | `dias` | INTEGER | No | — | Defecto: 0 | Días que deben pasar para disparar la alerta. |
 | `activo` | BOOLEAN | Sí | — | Defecto: true | Si la alerta está habilitada. |
+| `editado` | BOOLEAN | No | — | Defecto: false | Si un usuario guardó el plazo (no se reemplaza por el valor de fábrica). |
 
 Unicidad compuesta: (`id_granja`, `tipo`).
 
@@ -1045,7 +1040,6 @@ Unicidad compuesta: (`id_granja`, `tipo`).
 | `categoria` | VARCHAR(50) | No | — | — | Categoría a la que aplica el rango. |
 | `min` | INTEGER | No | — | — | Peso mínimo esperado (g). |
 | `max` | INTEGER | No | — | — | Peso máximo esperado (g). |
-| `updated_by` | INTEGER | Sí | FK → usuarios | — | Usuario que actualizó el rango. |
 | `updated_at` | TIMESTAMP | Sí | — | Defecto: fecha y hora actual | Fecha y hora de la última modificación. |
 
 Unicidad compuesta: (`id_granja`, `categoria`).

@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import api, { clearApiCache } from '@/lib/api';
-import { page as s } from '@/lib/ui';
+import { page as s, theme } from '@/lib/ui';
 import { listarAnimales } from '@/lib/animales';
 import SelectorAnimales from '@/components/SelectorAnimales';
 import { clearDraft, loadDraft, saveDraft } from '@/lib/draftForm';
@@ -177,7 +177,12 @@ const Mortalidad = () => {
               <td style={s.td}>{m.categoria || '—'}</td>
               <td style={s.td}>{m.clasificacion || '—'}</td>
               <td style={s.td}>{m.causa || '—'}</td>
-              <td style={s.td}>{m.anulado ? 'Anulada' : 'Vigente'}</td>
+              <td style={s.td}>
+                {m.anulado ? 'Anulada' : 'Vigente'}
+                {m.anulado && m.motivo_anulacion && (
+                  <div style={{ fontSize: '0.8rem', color: theme.muted }}>{m.motivo_anulacion}</div>
+                )}
+              </td>
             </tr>
           ))}
         </tbody>

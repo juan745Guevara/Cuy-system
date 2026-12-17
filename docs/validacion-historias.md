@@ -10,7 +10,7 @@ Fecha: 14/12/2026, actualizada el 16/12/2026 tras cerrar los issues #24 a #48 ·
 - Lo que se corrigió en los issues #5 a #10 y #13 se comprobó con pruebas automáticas (`npm test`, 59 pruebas contra PostgreSQL) y en el navegador.
 - Una historia es **parcial (`⚠️`)** si incumple al menos un criterio. En ese caso la nota dice qué criterio falta y en qué issue se resuelve.
 - Las brechas se agruparon al final en los issues #24 a #32, creados con esta revisión. Todos están cerrados.
-- La suite automática tiene hoy 128 pruebas en el backend (contra PostgreSQL) y 19 en el frontend, y corre en cada pull request.
+- La suite automática tiene hoy 130 pruebas en el backend (contra PostgreSQL) y 19 en el frontend, y corre en cada pull request.
 
 ## Resultado general
 
