@@ -4,8 +4,13 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { Link, useNavigate } from '@/lib/navigation';
 import api from '@/lib/api';
 import { page as s, theme } from '@/lib/ui';
+import { propositoLabel } from '@/lib/areas';
+import { useAuth } from '../context/AuthContext';
 
 const BusquedaGlobal = () => {
+  const { user } = useAuth();
+  // Solo el administrador puede listar usuarios; a los demás /users les responde 403.
+  const veUsuarios = user?.rol === 'superadmin' || user?.rol === 'admin';
   const [query, setQuery] = useState('');
   const [activeTab, setActiveTab] = useState('todos');
   const [loading, setLoading] = useState(false);
@@ -34,7 +39,7 @@ const BusquedaGlobal = () => {
         api.get('/cuyes/breedings'),
         api.get('/cuyes/births'),
         api.get('/mortality'),
-        api.get('/users'),
+        veUsuarios ? api.get('/users') : Promise.resolve({ data: [] }),
       ]);
 
       setData({
@@ -53,7 +58,7 @@ const BusquedaGlobal = () => {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [veUsuarios]);
 
   useEffect(() => {
     fetchAll();
@@ -423,7 +428,7 @@ const BusquedaGlobal = () => {
                   <span style={{ fontSize: '0.75rem', color: theme.maroon, fontWeight: 700 }}>Área</span>
                 </div>
                 <div style={{ fontSize: '0.84rem', color: theme.muted }}>
-                  <div>Propósito: {ar.proposito || '—'}</div>
+                  <div>Propósito: {propositoLabel(ar.proposito)}</div>
                   <div>Jaulas asociadas: {ar.jaulas_count ?? (ar.jaulas?.length || 0)}</div>
                 </div>
               </div>

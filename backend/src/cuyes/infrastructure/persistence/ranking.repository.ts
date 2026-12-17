@@ -18,12 +18,16 @@ export class RankingRepository extends RankingRepositoryPort {
     return rows[0] || null;
   }
 
+  /**
+   * Crea la configuración por defecto si falta. La pantalla pide el ranking y la configuración
+   * a la vez: sin ON CONFLICT, la segunda inserción chocaba con la primera y respondía 500.
+   */
   async insertDefaultConfig(farmId: number) {
-    const { rows } = await this.db.query(
-      `INSERT INTO ranking_config (id_granja) VALUES ($1) RETURNING *`,
+    await this.db.query(
+      `INSERT INTO ranking_config (id_granja) VALUES ($1) ON CONFLICT (id_granja) DO NOTHING`,
       [farmId],
     );
-    return rows[0];
+    return this.findConfig(farmId);
   }
 
   async upsertConfig(farmId: number, cfg: Record<string, number>) {

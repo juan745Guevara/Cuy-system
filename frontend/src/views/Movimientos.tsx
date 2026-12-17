@@ -8,6 +8,7 @@ import SelectorAnimal from '@/components/SelectorAnimal';
 import { clearDraft, loadDraft, saveDraft } from '@/lib/draftForm';
 import { hoyLocal } from '@/lib/fechas';
 import { mensajeDeError } from '@/lib/errores';
+import { nombreConProposito, propositoLabel } from '@/lib/areas';
 
 const DRAFT_KEY = 'draft:movimientos';
 
@@ -200,7 +201,7 @@ const Movimientos = () => {
   return (
     <div style={s.wrap}>
       <h1 style={s.title}>Movimientos</h1>
-      <p style={s.sub}>Traslados internos, transfers e historial</p>
+      <p style={s.sub}>Traslados dentro de la granja, transferencias a otra granja e historial.</p>
       {error && <div style={s.error}>{error}</div>}
       {ok && <div style={s.ok}>{ok}</div>}
 
@@ -247,7 +248,7 @@ const Movimientos = () => {
               <option value="">Todas las áreas</option>
               {areas.map((a) => (
                 <option key={a.id} value={a.id}>
-                  {a.nombre}{a.proposito ? ` (${a.proposito})` : ''}
+                  {nombreConProposito(a.nombre, a.proposito)}
                 </option>
               ))}
             </select>
@@ -302,7 +303,7 @@ const Movimientos = () => {
             </p>
           )}
           <button type="submit" style={s.btn}>
-            Registrar relocate
+            Registrar traslado
           </button>
         </form>
       )}
@@ -508,7 +509,7 @@ const Movimientos = () => {
               <ul>
                 {outOfArea.map((a) => (
                   <li key={a.id}>
-                    {a.codigo} en {a.area}/{a.jaula} (esperado: {a.proposito_area})
+                    {a.codigo} en {a.area}/{a.jaula} (esperado: {propositoLabel(a.proposito_area)})
                   </li>
                 ))}
               </ul>

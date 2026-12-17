@@ -56,3 +56,18 @@ test('los mensajes de las alertas están en español', async () => {
     'Parto próximo de H3',
   ]);
 });
+
+test('los plazos deben ser días enteros entre 1 y 365', async () => {
+  let guardado = false;
+  const repo: any = { ...repositorio, upsertConfig: async () => { guardado = true; } };
+  const svc = new AlertsService(repo, { toDeps: () => ({ audit: { write: async () => undefined } }) } as any);
+  for (const dias of [0, -3, '', 2.5, 400, 'abc']) {
+    const r: any = await svc.updateConfig({ farmId: 1, userId: 1, body: [{ tipo: 'destete_pendiente', dias, activo: true }] });
+    assert.equal(r.status, 400, `dias=${JSON.stringify(dias)}`);
+    assert.equal(r.tipo, 'destete_pendiente');
+  }
+  assert.equal(guardado, false);
+  const bien: any = await svc.updateConfig({ farmId: 1, userId: 1, body: [{ tipo: 'destete_pendiente', dias: 21, activo: true }] });
+  assert.equal(bien.ok, true);
+  assert.equal(guardado, true);
+});

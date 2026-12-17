@@ -4,6 +4,14 @@ import { AlertsRepositoryPort } from '../domain/ports/alerts.repository.port';
 import { CuyesDepsService } from './cuyes-deps.service';
 import { todayISO as hoyISO } from '../../shared/utils/helpers';
 
+/** Nombre de cada tipo de alerta en el registro de auditoría. */
+const NOMBRE_TIPO: Record<string, string> = {
+  parto_proximo: 'parto próximo',
+  destete_pendiente: 'destete pendiente',
+  sin_prenez: 'preñez sin confirmar',
+  empadre_disponible: 'disponible para empadre',
+};
+
 function addDays(fecha: unknown, dias: number) {
   const isoDate = new Date(fecha as string | Date).toISOString().slice(0, 10);
   const d = new Date(`${isoDate}T00:00:00Z`);
@@ -47,6 +55,16 @@ export class AlertsService {
     const items = Array.isArray(body) ? body : (body as Record<string, unknown>)?.items;
     if (!Array.isArray(items)) {
       return fail('Envíe la lista de configuraciones');
+    }
+    // Un plazo vacío o en 0 hacía que toda alerta saliera vencida el mismo día del evento.
+    for (const it of items as Array<Record<string, unknown>>) {
+      const dias = Number(it?.dias);
+      if (!Number.isInteger(dias) || dias < 1 || dias > 365) {
+        return fail(`El plazo «${it?.tipo ?? '?'}» debe ser un número entero de días entre 1 y 365`, 400, {
+          campo: 'dias',
+          tipo: it?.tipo,
+        });
+      }
     }
     await this.repository.upsertConfig(farmId, items);
     await this.audit.write({
@@ -205,7 +223,7 @@ export class AlertsService {
       entidad: 'alerta',
       idEntidad: row.id,
       despues: row,
-      detalle: `Alerta descartada ${tipo}${id_animal ? ` del animal ${id_animal}` : ''}`,
+      detalle: `Alerta descartada: ${NOMBRE_TIPO[String(tipo)] || tipo}${id_animal ? ` del animal ${id_animal}` : ''}`,
     });
     return ok(row, 201);
   }

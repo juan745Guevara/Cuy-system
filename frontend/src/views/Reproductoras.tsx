@@ -160,10 +160,12 @@ const Reproductoras = () => {
         </span>
         <select
           style={s.select}
+          aria-label="Jaula"
+          required
           value={form.id_jaula}
           onChange={(e) => setForm({ ...form, id_jaula: e.target.value })}
         >
-          <option value="">Jaula</option>
+          <option value="">Jaula *</option>
           {jaulas.map((j) => (
             <option key={j.id} value={j.id}>
               {j.codigo}

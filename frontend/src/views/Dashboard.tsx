@@ -486,7 +486,7 @@ const Dashboard = () => {
                   <polyline points="12 6 12 12 16 14" />
                 </svg>
                 <strong style={{ fontFamily: theme.fontDisplay, fontSize: '1.05rem', color: theme.maroonDeep }}>
-                  Pipeline Biológico del Cuy — Población por Fase
+                  Ciclo biológico del cuy: población por fase
                 </strong>
               </div>
               <span

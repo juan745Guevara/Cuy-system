@@ -31,3 +31,10 @@ test('mensajeDeError usa el mensaje del backend, o el respaldo', () => {
   // Un error cualquiera de JavaScript no se muestra en crudo (suele estar en inglés).
   assert.equal(mensajeDeError(new Error('Request failed with status code 500'), 'No se pudo exportar'), 'No se pudo exportar');
 });
+
+test('el área muestra su propósito solo si no repite el nombre', async () => {
+  const { nombreConProposito } = await import('../src/lib/areas.ts');
+  assert.equal(nombreConProposito('Engorde', 'engorde_descarte'), 'Engorde (Engorde / descarte)');
+  assert.equal(nombreConProposito('Cuarentena', 'cuarentena'), 'Cuarentena');
+  assert.equal(nombreConProposito('Línea A', null), 'Línea A');
+});

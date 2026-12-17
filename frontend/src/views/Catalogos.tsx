@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import api from '@/lib/api';
 import { page as s, theme } from '@/lib/ui';
 import { mensajeDeError } from '@/lib/errores';
+import { propositoLabel } from '@/lib/areas';
 
 /** Razas y categorías */
 const Catalogos = () => {
@@ -165,7 +166,7 @@ const Catalogos = () => {
                 }}
               >
                 <span>
-                  {c.nombre} {c.proposito_area ? `(${c.proposito_area})` : ''}
+                  {c.nombre} {c.proposito_area ? `(${propositoLabel(c.proposito_area)})` : ''}
                 </span>
                 <button
                   type="button"

@@ -6,6 +6,7 @@ import api from '@/lib/api';
 import { page as s, theme } from '@/lib/ui';
 import { useAuth } from '../context/AuthContext';
 import { mensajeDeError } from '@/lib/errores';
+import { nombrePlazo } from '@/lib/plazos';
 import { pedirMotivo } from '@/components/Confirmaciones';
 import { fechaCorta } from '@/lib/fechas';
 
@@ -26,15 +27,15 @@ type Alerta = {
 
 type Respuesta = { pendientes?: Alerta[]; descartadas?: Alerta[] };
 
-/** Nombre de cada tipo y lo que hay que hacer para cerrarla. */
-const TIPOS: Record<string, { nombre: string; accion: string }> = {
-  parto_proximo: { nombre: 'Parto próximo', accion: 'Registrar parto' },
-  destete_pendiente: { nombre: 'Destete pendiente', accion: 'Registrar destete' },
-  sin_prenez: { nombre: 'Preñez sin confirmar', accion: 'Registrar resultado' },
-  empadre_disponible: { nombre: 'Disponible para empadre', accion: 'Registrar empadre' },
+/** Lo que hay que hacer para cerrar cada tipo de alerta; el nombre sale de lib/plazos.ts. */
+const TIPOS: Record<string, { accion: string }> = {
+  parto_proximo: { accion: 'Registrar parto' },
+  destete_pendiente: { accion: 'Registrar destete' },
+  sin_prenez: { accion: 'Registrar resultado' },
+  empadre_disponible: { accion: 'Registrar empadre' },
 };
 
-const nombreTipo = (tipo: string) => TIPOS[tipo]?.nombre || tipo;
+const nombreTipo = nombrePlazo;
 
 const Alertas = () => {
   const { user } = useAuth();

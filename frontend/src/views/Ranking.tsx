@@ -7,6 +7,17 @@ import { useAuth } from '../context/AuthContext';
 import { mensajeDeError } from '@/lib/errores';
 
 /** Ranking de reproductores · ponderación de indicadores · descarte/reemplazo */
+/** Peso de cada dato en el puntaje (ranking.service.ts). La mortalidad resta. */
+const PONDERACION: Array<[string, string]> = [
+  ['peso_partos', 'Partos (en machos, empadres)'],
+  ['peso_camada', 'Tamaño de camada'],
+  ['peso_destete', 'Crías destetadas'],
+  ['peso_mortalidad', 'Mortalidad (resta)'],
+  ['peso_peso_nac', 'Peso al nacer'],
+  ['peso_peso_dest', 'Peso al destete'],
+  ['peso_prenez_macho', 'Preñez lograda (machos)'],
+];
+
 const Ranking = () => {
   const { user } = useAuth();
   const admin = user?.rol === 'superadmin' || user?.rol === 'admin' || user?.rol === 'supervisor';
@@ -84,16 +95,9 @@ const Ranking = () => {
         <form onSubmit={guardarConfig} style={s.card}>
           <h3 style={{ marginTop: 0 }}>Ponderación</h3>
           <div style={s.row}>
-            {[
-              'peso_partos',
-              'peso_camada',
-              'peso_destete',
-              'peso_mortalidad',
-              'peso_peso_nac',
-              'peso_prenez_macho',
-            ].map((k) => (
+            {PONDERACION.map(([k, nombre]) => (
               <label key={k} style={{ fontSize: '0.85rem' }}>
-                {k.replace('peso_', '')}
+                {nombre}
                 <br />
                 <input
                   style={s.input}
