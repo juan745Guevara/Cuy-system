@@ -29,10 +29,9 @@ CREATE TABLE IF NOT EXISTS granjas (
 );
 
 CREATE TABLE IF NOT EXISTS usuario_granjas (
-  id SERIAL PRIMARY KEY,
   id_usuario INTEGER NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
   id_granja INTEGER NOT NULL REFERENCES granjas(id) ON DELETE CASCADE,
-  UNIQUE(id_usuario, id_granja)
+  PRIMARY KEY (id_usuario, id_granja)
 );
 
 CREATE TABLE IF NOT EXISTS areas (
@@ -89,7 +88,6 @@ CREATE TABLE IF NOT EXISTS animales (
     CHECK (estado IN ('activo','baja_muerte','baja_venta','descarte')),
   fecha_baja DATE,
   motivo_baja TEXT,
-  destino_descarte VARCHAR(100),
   created_by INTEGER REFERENCES usuarios(id),
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
@@ -122,12 +120,11 @@ CREATE TABLE IF NOT EXISTS empadres (
 );
 
 CREATE TABLE IF NOT EXISTS empadre_hembras (
-  id SERIAL PRIMARY KEY,
   id_empadre INTEGER NOT NULL REFERENCES empadres(id) ON DELETE CASCADE,
   id_hembra INTEGER NOT NULL REFERENCES animales(id),
   resultado VARCHAR(20) DEFAULT 'abierto'
     CHECK (resultado IN ('abierto','prenez','vacia','aborto','murio')),
-  UNIQUE(id_empadre, id_hembra)
+  PRIMARY KEY (id_empadre, id_hembra)
 );
 
 CREATE TABLE IF NOT EXISTS partos (
@@ -142,8 +139,7 @@ CREATE TABLE IF NOT EXISTS partos (
   peso_m1 NUMERIC(10,2), peso_m2 NUMERIC(10,2), peso_m3 NUMERIC(10,2),
   peso_h1 NUMERIC(10,2), peso_h2 NUMERIC(10,2), peso_h3 NUMERIC(10,2),
   created_by INTEGER REFERENCES usuarios(id),
-  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
 CREATE TABLE IF NOT EXISTS destetes (
@@ -154,8 +150,8 @@ CREATE TABLE IF NOT EXISTS destetes (
   destetados_h INTEGER DEFAULT 0,
   muertos INTEGER DEFAULT 0,
   peso_promedio NUMERIC(10,2),
-  id_jaula_m INTEGER,
-  id_jaula_h INTEGER,
+  id_jaula_m INTEGER REFERENCES recintos(id),
+  id_jaula_h INTEGER REFERENCES recintos(id),
   peso_m1 NUMERIC(10,2), peso_m2 NUMERIC(10,2), peso_m3 NUMERIC(10,2),
   peso_h1 NUMERIC(10,2), peso_h2 NUMERIC(10,2), peso_h3 NUMERIC(10,2),
   created_by INTEGER REFERENCES usuarios(id),
@@ -192,7 +188,6 @@ CREATE TABLE IF NOT EXISTS ventas (
   serie VARCHAR(10),
   numero VARCHAR(20),
   observaciones TEXT,
-  estado VARCHAR(20) DEFAULT 'registrada',
   created_by INTEGER REFERENCES usuarios(id),
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
@@ -270,7 +265,6 @@ CREATE TABLE IF NOT EXISTS peso_rangos (
   categoria VARCHAR(50) NOT NULL,
   min INTEGER NOT NULL,
   max INTEGER NOT NULL,
-  updated_by INTEGER REFERENCES usuarios(id),
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   UNIQUE(id_granja, categoria)
 );
@@ -327,7 +321,6 @@ ALTER TABLE granjas DROP COLUMN IF EXISTS fecha_inicio;
 
 -- BPMN columns (Crianza/Reproducción/Ventas)
 DO $$ BEGIN
-  ALTER TABLE animales ADD COLUMN IF NOT EXISTS destino_descarte VARCHAR(100);
   ALTER TABLE destetes ADD COLUMN IF NOT EXISTS peso_promedio NUMERIC(10,2);
   ALTER TABLE destetes ADD COLUMN IF NOT EXISTS id_jaula_m INTEGER;
   ALTER TABLE destetes ADD COLUMN IF NOT EXISTS id_jaula_h INTEGER;
@@ -337,7 +330,6 @@ DO $$ BEGIN
   ALTER TABLE ventas ADD COLUMN IF NOT EXISTS serie VARCHAR(10);
   ALTER TABLE ventas ADD COLUMN IF NOT EXISTS numero VARCHAR(20);
   ALTER TABLE ventas ADD COLUMN IF NOT EXISTS observaciones TEXT;
-  ALTER TABLE ventas ADD COLUMN IF NOT EXISTS estado VARCHAR(20) DEFAULT 'registrada';
 EXCEPTION WHEN others THEN NULL;
 END $$;
 
@@ -476,3 +468,28 @@ ALTER TABLE empadre_hembras ADD COLUMN IF NOT EXISTS fecha_resultado DATE;
 -- solo los que siguen con el 14 de fábrica pasan a 15, así una elección propia no se pisa.
 ALTER TABLE alerta_config ADD COLUMN IF NOT EXISTS editado BOOLEAN NOT NULL DEFAULT false;
 UPDATE alerta_config SET dias = 15 WHERE tipo = 'destete_pendiente' AND dias = 14 AND editado = false;
+
+-- Normalización, parte A (issue #67): columnas que ningún proceso usaba.
+--   animales.destino_descarte: nunca se escribió ni se leyó.
+--   ventas.estado: siempre 'registrada'; el estado real es «anulado».
+--   partos.updated_at: un parto no se edita, la columna nunca cambiaba.
+--   peso_rangos.updated_by: quién cambió los rangos ya queda en audit_log.
+ALTER TABLE animales DROP COLUMN IF EXISTS destino_descarte;
+ALTER TABLE ventas DROP COLUMN IF EXISTS estado;
+ALTER TABLE partos DROP COLUMN IF EXISTS updated_at;
+ALTER TABLE peso_rangos DROP COLUMN IF EXISTS updated_by;
+
+-- Las tablas puente usan la pareja como clave primaria: el «id» propio no lo usaba nadie
+-- y la pareja ya era única.
+DO $$
+DECLARE t TEXT; cols TEXT;
+BEGIN
+  FOR t, cols IN VALUES ('usuario_granjas', 'id_usuario, id_granja'), ('empadre_hembras', 'id_empadre, id_hembra') LOOP
+    IF EXISTS (SELECT 1 FROM information_schema.columns
+                WHERE table_schema = current_schema() AND table_name = t AND column_name = 'id') THEN
+      EXECUTE format('ALTER TABLE %I DROP COLUMN id', t);
+      EXECUTE format('ALTER TABLE %I ADD PRIMARY KEY (%s)', t, cols);
+      EXECUTE format('ALTER TABLE %I DROP CONSTRAINT IF EXISTS %I', t, t || '_' || replace(cols, ', ', '_') || '_key');
+    END IF;
+  END LOOP;
+END $$;

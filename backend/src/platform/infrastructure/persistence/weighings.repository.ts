@@ -36,7 +36,6 @@ export class WeighingsRepository extends WeighingsRepositoryPort {
   async saveRanges(
     farmId: number,
     next: Record<string, { min: number; max: number }>,
-    userId: number,
   ) {
     const client = await this.db.connect();
     try {
@@ -44,12 +43,11 @@ export class WeighingsRepository extends WeighingsRepositoryPort {
       for (const cat of CATEGORIAS_RANGO) {
         if (!next[cat]) continue;
         await client.query(
-          `INSERT INTO peso_rangos (id_granja, categoria, "min", "max", updated_by, updated_at)
-             VALUES ($1,$2,$3,$4,$5,NOW())
+          `INSERT INTO peso_rangos (id_granja, categoria, "min", "max", updated_at)
+             VALUES ($1,$2,$3,$4,NOW())
              ON CONFLICT (id_granja, categoria) DO UPDATE SET
-               "min" = EXCLUDED."min", "max" = EXCLUDED."max",
-               updated_by = EXCLUDED.updated_by, updated_at = NOW()`,
-          [farmId, cat, next[cat].min, next[cat].max, userId || null],
+               "min" = EXCLUDED."min", "max" = EXCLUDED."max", updated_at = NOW()`,
+          [farmId, cat, next[cat].min, next[cat].max],
         );
       }
       await client.query('COMMIT');

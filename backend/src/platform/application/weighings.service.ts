@@ -231,7 +231,7 @@ export class WeighingsService {
         next[key] = { min, max };
       }
     }
-    await this.repository.saveRanges(farmId, next, userId);
+    await this.repository.saveRanges(farmId, next);
     const rangos = await this.loadRanges(farmId);
     await this.audit.write({
       userId,

@@ -84,14 +84,13 @@ model Granja {
 }
 
 model UsuarioGranja {
-  id         Int @id @default(autoincrement())
   id_usuario Int
   id_granja  Int
 
   usuario Usuario @relation(fields: [id_usuario], references: [id], onDelete: Cascade)
   granja  Granja  @relation(fields: [id_granja], references: [id], onDelete: Cascade)
 
-  @@unique([id_usuario, id_granja])
+  @@id([id_usuario, id_granja])
   @@map("usuario_granjas")
 }
 
@@ -182,7 +181,6 @@ model Animal {
   estado           String?   @default("activo") @db.VarChar(20)
   fecha_baja       DateTime? @db.Date
   motivo_baja      String?
-  destino_descarte String?   @db.VarChar(100)
   id_parto_origen  Int?
   created_by       Int?
   created_at       DateTime? @default(now()) @db.Timestamp(6)
@@ -252,7 +250,6 @@ model Empadre {
 }
 
 model EmpadreHembra {
-  id         Int     @id @default(autoincrement())
   id_empadre Int
   id_hembra  Int
   resultado  String? @default("abierto") @db.VarChar(20)
@@ -261,7 +258,7 @@ model EmpadreHembra {
   empadre Empadre @relation(fields: [id_empadre], references: [id], onDelete: Cascade)
   hembra  Animal  @relation(fields: [id_hembra], references: [id])
 
-  @@unique([id_empadre, id_hembra])
+  @@id([id_empadre, id_hembra])
   @@map("empadre_hembras")
 }
 
@@ -282,7 +279,6 @@ model Parto {
   peso_h3     Decimal?  @db.Decimal(10, 2)
   created_by  Int?
   created_at  DateTime? @default(now()) @db.Timestamp(6)
-  updated_at  DateTime? @default(now()) @updatedAt @db.Timestamp(6)
 
   granja          Granja    @relation(fields: [id_granja], references: [id])
   hembra          Animal    @relation("PartoHembra", fields: [id_hembra], references: [id])
@@ -361,7 +357,6 @@ model Venta {
   serie            String?   @db.VarChar(10)
   numero           String?   @db.VarChar(20)
   observaciones    String?
-  estado           String?   @default("registrada") @db.VarChar(20)
   anulado          Boolean?  @default(false)
   motivo_anulacion String?
   created_by       Int?
@@ -488,7 +483,6 @@ model PesoRango {
   categoria  String    @db.VarChar(50)
   min        Int
   max        Int
-  updated_by Int?
   updated_at DateTime? @default(now()) @db.Timestamp(6)
 
   granja Granja @relation(fields: [id_granja], references: [id], onDelete: Cascade)

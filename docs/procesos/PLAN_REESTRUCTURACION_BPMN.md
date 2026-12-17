@@ -7,7 +7,7 @@
 > Este documento es el mapa maestro: qué existe hoy, qué falta y cómo se cierra la brecha.
 > No sustituye al documento de procesos; lo operacionaliza.
 >
-> **Estado al 16/12/2026:** los incrementos 1 a 4 están implementados; la vista `/flujo` llegó con el issue #12. Falta el uso de `destino_descarte` y la solicitud de compra del cliente.
+> **Estado al 17/12/2026:** los incrementos 1 a 4 están implementados; la vista `/flujo` llegó con el issue #12. Falta la solicitud de compra del cliente. En la normalización (issue #67) se quitaron `animales.destino_descarte` y `ventas.estado`, que ningún proceso usaba: el destino de un descarte queda en la venta o la mortalidad que lo da de baja, y una venta se entrega al registrarse.
 
 ---
 
@@ -72,7 +72,7 @@
 | Esperar gestación / ¿llegó a parto? | `POST /cuyes/births`, `PATCH /cuyes/breedings/:id/females/:fid` (`aborto`) | `/partos`, `/reproductoras` | ✅ |
 | Nacidos muertos → registro de mortalidad | `POST /cuyes/births` (muertos) + `POST /mortality` | `/partos`, `/mortalidad` | ✅ En la misma transacción del parto (#8) |
 | Registro individual / actualizar reproductora | `POST /cuyes/births` (crías), perfil | `/reproductoras` | ✅ |
-| Evaluar y descartar (motivo + destino) | `POST /cuyes/ranking/:id/mark`, `PATCH /animals/:id` | `/ranking` | 🟡 La columna `destino_descarte` existe, pero ningún endpoint ni pantalla la usa |
+| Evaluar y descartar (motivo + destino) | `POST /cuyes/ranking/:id/mark`, `PATCH /animals/:id` | `/ranking` | ✅ El motivo se guarda en el animal; el destino es la venta (descarte agrupado) o la mortalidad que lo da de baja. La columna `destino_descarte` se quitó en el issue #67 |
 
 ### Fase 3 · Ventas
 
@@ -98,10 +98,9 @@ Se añaden columnas idempotentes (migración en caliente al arranque, patrón ya
 
 | Tabla | Columna nueva | Para qué (BPMN) |
 |---|---|---|
-| `ventas` | `tipo_comprobante`, `serie`, `numero`, `observaciones`, `estado` | Fase 3: registrar venta con serie/número y estado de entrega |
+| `ventas` | `tipo_comprobante`, `serie`, `numero`, `observaciones` | Fase 3: registrar venta con serie/número (`estado` se quitó en el issue #67: la venta se entrega al registrarse) |
 | `destetes` | `id_jaula_m`, `id_jaula_h`, `peso_promedio` | Fase 1: jaula destino por sexo y peso al destete |
 | `mortalidad` | `tipo`, `observaciones` | Fase 1: distinguir mortalidad neonatal y registrar observaciones |
-| `animales` | `destino_descarte` | Fase 2: ficha de descarte (destino) |
 
 ### 4.2 Backend (casos de uso / endpoints)
 
