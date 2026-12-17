@@ -12,15 +12,17 @@ type Props = {
   onChange: (id: string) => void;
   /** Texto de la opción vacía, por ejemplo «Hembra» o «Animal (opc.)». */
   placeholder?: string;
+  /** Nombre para el lector de pantalla cuando no hay etiqueta visible; `null` dentro de <Campo>. */
+  etiqueta?: string | null;
   required?: boolean;
   style?: CSSProperties;
 };
 
 /** Desplegable para elegir un animal por su código. */
-const SelectorAnimal = ({ animales, value, onChange, placeholder = 'Animal', required, style }: Props) => (
+const SelectorAnimal = ({ animales, value, onChange, placeholder = 'Animal', etiqueta, required, style }: Props) => (
   <select
     style={style ?? s.select}
-    aria-label={placeholder}
+    aria-label={etiqueta === null ? undefined : (etiqueta ?? placeholder)}
     required={required}
     value={value ?? ''}
     onChange={(e) => onChange(e.target.value)}

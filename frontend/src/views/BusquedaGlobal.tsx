@@ -185,6 +185,7 @@ const BusquedaGlobal = () => {
             </span>
             <input
               type="text"
+              aria-label="Buscar en todo el sistema"
               placeholder="Buscar por código de cuy (ej: U01, UM24), jaula, área, raza, comprador, fecha..."
               value={query}
               onChange={(e) => setQuery(e.target.value)}

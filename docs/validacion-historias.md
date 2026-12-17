@@ -10,7 +10,7 @@ Fecha: 14/12/2026, actualizada el 16/12/2026 tras cerrar los issues #24 a #48 ·
 - Lo que se corrigió en los issues #5 a #10 y #13 se comprobó con pruebas automáticas (`npm test`, 59 pruebas contra PostgreSQL) y en el navegador.
 - Una historia es **parcial (`⚠️`)** si incumple al menos un criterio. En ese caso la nota dice qué criterio falta y en qué issue se resuelve.
 - Las brechas se agruparon al final en los issues #24 a #32, creados con esta revisión. Todos están cerrados.
-- La suite automática tiene hoy 121 pruebas en el backend (contra PostgreSQL) y 12 en el frontend, y corre en cada pull request.
+- La suite automática tiene hoy 122 pruebas en el backend (contra PostgreSQL) y 13 en el frontend, y corre en cada pull request.
 
 ## Resultado general
 
@@ -219,3 +219,4 @@ Agrupan las brechas anteriores. Todos están cerrados. La duración del destete 
 | Sin issue | NUC-21, CUY-06, CUY-12, CUY-16 | El pesaje individual y la configuración de rangos respondían 500 (columnas `min_gramos`/`max_gramos` inexistentes). Registrar una reproductora o un reproductor con fecha de nacimiento también respondía 500; ahora la fecha se valida. Esta revisión los había dado por cumplidos sin probarlos contra la base. |
 | [#12](https://github.com/juan745Guevara/Cuy-system/issues/12) | NUC-03, RNF-14 | Nueva vista `/flujo` con las fases Crianza, Reproducción y Ventas, sus contadores del mes y un acceso a cada pantalla. El resumen contaba partos como nacimientos, sumaba los machos a las reproductoras y seguía contando como preñadas a las hembras que ya habían parido; ahora usa el mes de la zona de la granja. |
 | Sin issue | CUY-17, CUY-20 | Revisión de todas las pantallas. La primera visita de una granja a Ranking respondía 500: el ranking y su configuración se pedían a la vez y ambos intentaban crearla. Plazos del ciclo muestra el nombre y el significado de cada plazo, y el backend rechaza plazos fuera de 1 a 365 días. Se quitaron códigos internos y restos en inglés de Movimientos, Inventario, Catálogos, Buscar y Panel. Pendientes: [#60](https://github.com/juan745Guevara/Cuy-system/issues/60) y [#61](https://github.com/juan745Guevara/Cuy-system/issues/61). |
+| [#60](https://github.com/juan745Guevara/Cuy-system/issues/60) | RNF-11, CUY-08 | Cada campo de los formularios tiene su etiqueta visible encima (componente `Campo`), con asterisco en los obligatorios; los placeholders quedan como ejemplos. Los filtros y buscadores llevan un nombre para el lector de pantalla. En Partos el empadre se elige de una lista con los empadres de la hembra (fecha y macho) en vez de escribir su número. Una prueba (`etiquetas.test.mjs`) falla si una pantalla agrega un campo sin etiqueta. |

@@ -8,6 +8,7 @@ import SelectorAnimales from '@/components/SelectorAnimales';
 import { clearDraft, loadDraft, saveDraft } from '@/lib/draftForm';
 import { hoyLocal } from '@/lib/fechas';
 import { mensajeDeError } from '@/lib/errores';
+import { Campo } from '@/components/Campo';
 
 const DRAFT_KEY = 'draft:mortalidad';
 
@@ -92,38 +93,44 @@ const Mortalidad = () => {
       {error && <div style={s.error}>{error}</div>}
       {ok && <div style={s.ok}>{ok}</div>}
 
-      <form onSubmit={crear} style={s.cardRow}>
+      <form onSubmit={crear} style={{ ...s.cardRow, alignItems: 'flex-end' }}>
         <SelectorAnimales
           animales={animales}
           value={form.id_animales}
           onChange={(id_animales) => setForm((f) => ({ ...f, id_animales }))}
         />
-        <input
-          style={s.input}
-          type="date"
-          required
-          value={form.fecha}
-          onChange={(e) => setForm({ ...form, fecha: e.target.value })}
-        />
-        <select
-          style={s.select}
-          value={form.id_jaula}
-          onChange={(e) => setForm({ ...form, id_jaula: e.target.value })}
-        >
-          <option value="">Jaula: la del animal</option>
-          {jaulas.map((j) => (
-            <option key={j.id} value={j.id}>
-              {j.area ? `${j.area} / ` : ''}
-              {j.codigo}
-            </option>
-          ))}
-        </select>
-        <input
-          style={s.input}
-          placeholder="Causa"
-          value={form.causa}
-          onChange={(e) => setForm({ ...form, causa: e.target.value })}
-        />
+        <Campo etiqueta="Fecha" obligatorio ancho={150}>
+          <input
+            style={s.input}
+            type="date"
+            required
+            value={form.fecha}
+            onChange={(e) => setForm({ ...form, fecha: e.target.value })}
+          />
+        </Campo>
+        <Campo etiqueta="Jaula">
+          <select
+            style={s.select}
+            value={form.id_jaula}
+            onChange={(e) => setForm({ ...form, id_jaula: e.target.value })}
+          >
+            <option value="">La del animal</option>
+            {jaulas.map((j) => (
+              <option key={j.id} value={j.id}>
+                {j.area ? `${j.area} / ` : ''}
+                {j.codigo}
+              </option>
+            ))}
+          </select>
+        </Campo>
+        <Campo etiqueta="Causa" ancho={200}>
+          <input
+            style={s.input}
+            placeholder="Ej. neumonía"
+            value={form.causa}
+            onChange={(e) => setForm({ ...form, causa: e.target.value })}
+          />
+        </Campo>
         <button type="submit" style={s.btn}>
           Registrar
         </button>

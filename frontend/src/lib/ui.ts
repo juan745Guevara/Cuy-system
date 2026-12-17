@@ -67,7 +67,8 @@ export const page: Record<string, CSSProperties> = {
     border: `1px solid ${theme.border}`,
     borderRadius: theme.radiusSm,
     minWidth: 'min(160px, 100%)',
-    minHeight: 42,
+    // Igual de alto que un <select> o un campo de fecha: en una fila con etiquetas quedan alineados.
+    minHeight: 47,
     background: theme.white,
     color: theme.ink,
     fontFamily: theme.fontBody,
@@ -234,6 +235,8 @@ export const page: Record<string, CSSProperties> = {
 };
 
 page.cardRow = { ...page.card, ...page.row };
+/** Fila de campos con etiqueta: los botones quedan alineados con los campos, no con las etiquetas. */
+page.rowCampos = { ...page.row, alignItems: 'flex-end' };
 
 /** Estilo de foco reutilizable para inputs controlados por eventos JS. */
 export { focusRing };

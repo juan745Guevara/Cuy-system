@@ -5,6 +5,7 @@ import api from '@/lib/api';
 import { page as s, theme } from '@/lib/ui';
 import { mensajeDeError } from '@/lib/errores';
 import { propositoLabel } from '@/lib/areas';
+import { Campo } from '@/components/Campo';
 
 /** Razas y categorías */
 const Catalogos = () => {
@@ -96,14 +97,16 @@ const Catalogos = () => {
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(320px, 100%), 1fr))', gap: '1.5rem' }}>
         <div style={s.card}>
           <h3 style={{ marginTop: 0 }}>Razas</h3>
-          <form onSubmit={addRaza} style={s.row}>
-            <input
-              style={s.input}
-              required
-              placeholder="Nueva raza"
-              value={razaNombre}
-              onChange={(e) => setRazaNombre(e.target.value)}
-            />
+          <form onSubmit={addRaza} style={s.rowCampos}>
+            <Campo etiqueta="Nueva raza" obligatorio>
+              <input
+                style={s.input}
+                required
+                placeholder="Ej. Perú"
+                value={razaNombre}
+                onChange={(e) => setRazaNombre(e.target.value)}
+              />
+            </Campo>
             <button type="submit" style={s.btn}>
               Agregar
             </button>
@@ -131,23 +134,27 @@ const Catalogos = () => {
         </div>
         <div style={s.card}>
           <h3 style={{ marginTop: 0 }}>Categorías</h3>
-          <form onSubmit={addCat} style={s.row}>
-            <input
-              style={s.input}
-              required
-              placeholder="Nueva categoría"
-              value={catNombre}
-              onChange={(e) => setCatNombre(e.target.value)}
-            />
-            <select style={s.select} value={proposito} onChange={(e) => setProposito(e.target.value)}>
-              <option value="empadre">Empadre</option>
-              <option value="gestacion_maternidad">Gestación / maternidad</option>
-              <option value="recria_hembras">Recría hembras</option>
-              <option value="recria_machos">Recría machos</option>
-              <option value="reproductores_machos">Reproductores machos</option>
-              <option value="engorde_descarte">Engorde / descarte</option>
-              <option value="cuarentena">Cuarentena</option>
-            </select>
+          <form onSubmit={addCat} style={s.rowCampos}>
+            <Campo etiqueta="Nueva categoría" obligatorio>
+              <input
+                style={s.input}
+                required
+                placeholder="Ej. recría"
+                value={catNombre}
+                onChange={(e) => setCatNombre(e.target.value)}
+              />
+            </Campo>
+            <Campo etiqueta="Propósito">
+              <select style={s.select} value={proposito} onChange={(e) => setProposito(e.target.value)}>
+                <option value="empadre">Empadre</option>
+                <option value="gestacion_maternidad">Gestación / maternidad</option>
+                <option value="recria_hembras">Recría hembras</option>
+                <option value="recria_machos">Recría machos</option>
+                <option value="reproductores_machos">Reproductores machos</option>
+                <option value="engorde_descarte">Engorde / descarte</option>
+                <option value="cuarentena">Cuarentena</option>
+              </select>
+            </Campo>
             <button type="submit" style={s.btn}>
               Agregar
             </button>

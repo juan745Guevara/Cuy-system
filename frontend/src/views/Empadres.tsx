@@ -8,6 +8,7 @@ import SelectorAnimal from '@/components/SelectorAnimal';
 import { clearDraft, loadDraft, saveDraft } from '@/lib/draftForm';
 import { hoyLocal, fechaCorta } from '@/lib/fechas';
 import { mensajeDeError } from '@/lib/errores';
+import { Campo } from '@/components/Campo';
 
 const DRAFT_KEY = 'draft:empadres:wizard';
 
@@ -165,62 +166,72 @@ const Empadres = () => {
 
       {step === 1 && (
         <div style={s.card}>
-          <div style={s.row}>
-            <input
-              style={s.input}
-              type="date"
-              required
-              max={hoyLocal()}
-              value={form.fecha_empadre}
-              onChange={(e) => setForm({ ...form, fecha_empadre: e.target.value })}
-            />
-            <SelectorAnimal
-              animales={machos}
-              placeholder="Macho (opcional)"
-              value={form.id_macho}
-              onChange={(v) => setForm({ ...form, id_macho: v })}
-            />
-            <select
-              style={s.select}
-              value={form.id_jaula}
-              onChange={async (e) => {
-                const id = e.target.value;
-                setForm((f) => ({ ...f, id_jaula: id }));
-                setFiltroJaula(id);
-                if (!id) return;
-                try {
-                  const { data } = await api.get(`/cuyes/breedings/cage/${id}/females`);
-                  setForm((f) => ({
-                    ...f,
-                    id_jaula: id,
-                    hembras: data.map((h: { id: number }) => h.id),
-                    cantidad_prenadas: String(data.length || ''),
-                  }));
-                } catch {
-                  /* keep manual selection */
-                }
-              }}
-            >
-              <option value="">Jaula empadre (auto-selecciona hembras)</option>
-              {jaulas.map((j) => (
-                <option key={j.id} value={j.id}>
-                  {j.area ? `${j.area} / ` : ''}
-                  {j.codigo}
-                </option>
-              ))}
-            </select>
-            <input
-              style={s.input}
-              type="number"
-              min="0"
-              placeholder="Cantidad preñadas"
-              value={form.cantidad_prenadas}
-              onChange={(e) => setForm({ ...form, cantidad_prenadas: e.target.value })}
-            />
+          <div style={s.rowCampos}>
+            <Campo etiqueta="Fecha del empadre" obligatorio ancho={150}>
+              <input
+                style={s.input}
+                type="date"
+                required
+                max={hoyLocal()}
+                value={form.fecha_empadre}
+                onChange={(e) => setForm({ ...form, fecha_empadre: e.target.value })}
+              />
+            </Campo>
+            <Campo etiqueta="Macho">
+              <SelectorAnimal
+                animales={machos}
+                placeholder="Sin macho"
+                etiqueta={null}
+                value={form.id_macho}
+                onChange={(v) => setForm({ ...form, id_macho: v })}
+              />
+            </Campo>
+            <Campo etiqueta="Jaula del empadre" ayuda="Al elegirla se marcan sus hembras." ancho={200}>
+              <select
+                style={s.select}
+                value={form.id_jaula}
+                onChange={async (e) => {
+                  const id = e.target.value;
+                  setForm((f) => ({ ...f, id_jaula: id }));
+                  setFiltroJaula(id);
+                  if (!id) return;
+                  try {
+                    const { data } = await api.get(`/cuyes/breedings/cage/${id}/females`);
+                    setForm((f) => ({
+                      ...f,
+                      id_jaula: id,
+                      hembras: data.map((h: { id: number }) => h.id),
+                      cantidad_prenadas: String(data.length || ''),
+                    }));
+                  } catch {
+                    /* keep manual selection */
+                  }
+                }}
+              >
+                <option value="">Elija una jaula</option>
+                {jaulas.map((j) => (
+                  <option key={j.id} value={j.id}>
+                    {j.area ? `${j.area} / ` : ''}
+                    {j.codigo}
+                  </option>
+                ))}
+              </select>
+            </Campo>
+            <Campo etiqueta="Hembras preñadas" ancho={130}>
+              <input
+                style={s.input}
+                type="number"
+                min="0"
+                placeholder="0"
+                value={form.cantidad_prenadas}
+                onChange={(e) => setForm({ ...form, cantidad_prenadas: e.target.value })}
+              />
+            </Campo>
           </div>
           <div style={s.row}>
             <select
               style={s.select}
+              aria-label="Filtrar hembras por jaula"
               value={filtroJaula}
               onChange={(e) => setFiltroJaula(e.target.value)}
             >
@@ -247,27 +258,29 @@ const Empadres = () => {
               </label>
             ))}
           </div>
-          <div style={s.row}>
-            <input
-              style={s.input}
-              type="number"
-              step="0.01"
-              placeholder="Peso del macho antes (g)"
-              title="Pasa al historial de pesos del macho con la fecha del empadre"
-              value={form.peso_antes}
-              onChange={(e) => setForm({ ...form, peso_antes: e.target.value })}
-            />
-            <input
-              style={s.input}
-              type="number"
-              step="0.01"
-              placeholder="Peso del macho después (g)"
-              value={form.peso_despues}
-              onChange={(e) => setForm({ ...form, peso_despues: e.target.value })}
-            />
+          <div style={s.rowCampos}>
+            <Campo etiqueta="Peso del macho antes (g)" ayuda="Pasa a su historial con la fecha del empadre." ancho={180}>
+              <input
+                style={s.input}
+                type="number"
+                step="0.01"
+                placeholder="Ej. 1250"
+                value={form.peso_antes}
+                onChange={(e) => setForm({ ...form, peso_antes: e.target.value })}
+              />
+            </Campo>
+            <Campo etiqueta="Peso del macho después (g)" ancho={180}>
+              <input
+                style={s.input}
+                type="number"
+                step="0.01"
+                placeholder="Ej. 1180"
+                value={form.peso_despues}
+                onChange={(e) => setForm({ ...form, peso_despues: e.target.value })}
+              />
+            </Campo>
             {form.peso_despues !== '' && (
-              <label style={{ display: 'inline-flex', gap: '0.4rem', alignItems: 'center' }}>
-                Fecha del peso después
+              <Campo etiqueta="Fecha del peso después" ancho={150}>
                 <input
                   style={s.input}
                   type="date"
@@ -276,14 +289,16 @@ const Empadres = () => {
                   value={form.fecha_peso_despues || hoyLocal()}
                   onChange={(e) => setForm({ ...form, fecha_peso_despues: e.target.value })}
                 />
-              </label>
+              </Campo>
             )}
-            <input
-              style={{ ...s.input, minWidth: 'min(200px, 100%)' }}
-              placeholder="Notas"
-              value={form.notas}
-              onChange={(e) => setForm({ ...form, notas: e.target.value })}
-            />
+            <Campo etiqueta="Notas" ancho={200}>
+              <input
+                style={s.input}
+                placeholder="Opcional"
+                value={form.notas}
+                onChange={(e) => setForm({ ...form, notas: e.target.value })}
+              />
+            </Campo>
           </div>
           <div style={{ display: 'flex', gap: '0.7rem' }}>
             <button type="button" style={s.btn} onClick={siguientePaso1} disabled={loading}>

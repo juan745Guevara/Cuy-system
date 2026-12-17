@@ -6,6 +6,7 @@ import { page as s, theme } from '@/lib/ui';
 import { listarAnimales } from '@/lib/animales';
 import CodigoAsignado from '@/components/CodigoAsignado';
 import { mensajeDeError } from '@/lib/errores';
+import { Campo } from '@/components/Campo';
 
 /** Registrar macho reproductor */
 const Reproductores = () => {
@@ -85,47 +86,55 @@ const Reproductores = () => {
       {error && <div style={s.error}>{error}</div>}
       {ok && <div style={s.ok}>{ok}</div>}
 
-      <form onSubmit={crear} style={s.cardRow}>
+      <form onSubmit={crear} style={{ ...s.cardRow, alignItems: 'flex-end' }}>
         <CodigoAsignado sexo="M" version={altas} />
-        <select
-          style={s.select}
-          value={form.id_raza}
-          onChange={(e) => setForm({ ...form, id_raza: e.target.value })}
-        >
-          <option value="">Raza</option>
-          {razas.map((r) => (
-            <option key={r.id} value={r.id}>
-              {r.nombre}
-            </option>
-          ))}
-        </select>
-        <span style={{ alignSelf: 'center', color: theme.muted }} title="La asigna el sistema al guardar">
+        <Campo etiqueta="Raza">
+          <select
+            style={s.select}
+            value={form.id_raza}
+            onChange={(e) => setForm({ ...form, id_raza: e.target.value })}
+          >
+            <option value="">Sin raza</option>
+            {razas.map((r) => (
+              <option key={r.id} value={r.id}>
+                {r.nombre}
+              </option>
+            ))}
+          </select>
+        </Campo>
+        <span style={{ padding: '0.66rem 0', color: theme.muted }} title="La asigna el sistema al guardar">
           Categoría: <strong>Reproductor</strong>
         </span>
-        <select
-          style={s.select}
-          value={form.id_jaula}
-          onChange={(e) => setForm({ ...form, id_jaula: e.target.value })}
-        >
-          <option value="">Jaula</option>
-          {jaulas.map((j) => (
-            <option key={j.id} value={j.id}>
-              {j.codigo}
-            </option>
-          ))}
-        </select>
-        <input
-          style={s.input}
-          type="date"
-          value={form.fecha_nacimiento}
-          onChange={(e) => setForm({ ...form, fecha_nacimiento: e.target.value })}
-        />
-        <input
-          style={{ ...s.input, minWidth: 'min(180px, 100%)' }}
-          placeholder="Particularidad"
-          value={form.particularidad}
-          onChange={(e) => setForm({ ...form, particularidad: e.target.value })}
-        />
+        <Campo etiqueta="Jaula">
+          <select
+            style={s.select}
+            value={form.id_jaula}
+            onChange={(e) => setForm({ ...form, id_jaula: e.target.value })}
+          >
+            <option value="">Sin jaula</option>
+            {jaulas.map((j) => (
+              <option key={j.id} value={j.id}>
+                {j.codigo}
+              </option>
+            ))}
+          </select>
+        </Campo>
+        <Campo etiqueta="Fecha de nacimiento" ancho={150}>
+          <input
+            style={s.input}
+            type="date"
+            value={form.fecha_nacimiento}
+            onChange={(e) => setForm({ ...form, fecha_nacimiento: e.target.value })}
+          />
+        </Campo>
+        <Campo etiqueta="Particularidad" ancho={180}>
+          <input
+            style={s.input}
+            placeholder="Opcional"
+            value={form.particularidad}
+            onChange={(e) => setForm({ ...form, particularidad: e.target.value })}
+          />
+        </Campo>
         <button type="submit" style={s.btn}>
           Registrar macho
         </button>

@@ -144,8 +144,9 @@ const Granjas = () => {
           submitLabel="Crear granja"
         >
           <ModalSection title="Datos de la granja">
-            <label style={fieldLabel}>Nombre</label>
+            <label htmlFor="granja-nombre" style={fieldLabel}>Nombre</label>
             <input
+              id="granja-nombre"
               style={fieldFull}
               required
               autoFocus
@@ -166,8 +167,9 @@ const Granjas = () => {
               )}
             </div>
             <div style={{ marginTop: '0.85rem' }}>
-              <label style={fieldLabel}>Ubicación (opcional)</label>
+              <label htmlFor="granja-ubicacion" style={fieldLabel}>Ubicación (opcional)</label>
               <input
+                id="granja-ubicacion"
                 style={fieldFull}
                 placeholder="Ej. Tingo María"
                 value={form.ubicacion}
@@ -187,8 +189,9 @@ const Granjas = () => {
           submitLabel="Guardar"
         >
           <ModalSection title="Datos de la granja">
-            <label style={fieldLabel}>Nombre</label>
+            <label htmlFor="granja-editar-nombre" style={fieldLabel}>Nombre</label>
             <input
+              id="granja-editar-nombre"
               style={fieldFull}
               required
               autoFocus
@@ -196,8 +199,9 @@ const Granjas = () => {
               onChange={(e) => setEditForm({ ...editForm, nombre: e.target.value })}
             />
             <div style={{ marginTop: '0.85rem' }}>
-              <label style={fieldLabel}>Ubicación (opcional)</label>
+              <label htmlFor="granja-editar-ubicacion" style={fieldLabel}>Ubicación (opcional)</label>
               <input
+                id="granja-editar-ubicacion"
                 style={fieldFull}
                 placeholder="Ej. Tingo María"
                 value={editForm.ubicacion}

@@ -8,6 +8,7 @@ import SelectorAnimal from '@/components/SelectorAnimal';
 import { clearDraft, loadDraft, saveDraft } from '@/lib/draftForm';
 import { hoyLocal } from '@/lib/fechas';
 import { mensajeDeError } from '@/lib/errores';
+import { Campo } from '@/components/Campo';
 
 const DRAFT_KEY = 'draft:pesajes';
 
@@ -171,36 +172,43 @@ const Pesajes = () => {
       </div>
 
       {tab === 'individual' && (
-        <form onSubmit={registrar} style={s.cardRow}>
+        <form onSubmit={registrar} style={{ ...s.cardRow, alignItems: 'flex-end' }}>
           {rangos?.especie && (
             <p style={{ ...s.sub, width: '100%', marginBottom: 0 }}>
               Unidad: gramos · especie {rangos.especie.min}-{rangos.especie.max} g
             </p>
           )}
-          <input
-            style={s.input}
-            type="date"
-            required
-            value={form.fecha}
-            onChange={(e) => setForm({ ...form, fecha: e.target.value })}
-          />
-          <SelectorAnimal
-            animales={animales}
-            required
-            placeholder="Animal"
-            value={form.id_animal}
-            onChange={(v) => setForm({ ...form, id_animal: v })}
-          />
-          <input
-            style={s.input}
-            type="number"
-            min="1"
-            step="0.1"
-            required
-            placeholder="Peso (g)"
-            value={form.peso_gramos}
-            onChange={(e) => setForm({ ...form, peso_gramos: e.target.value })}
-          />
+          <Campo etiqueta="Fecha" obligatorio ancho={150}>
+            <input
+              style={s.input}
+              type="date"
+              required
+              value={form.fecha}
+              onChange={(e) => setForm({ ...form, fecha: e.target.value })}
+            />
+          </Campo>
+          <Campo etiqueta="Animal" obligatorio>
+            <SelectorAnimal
+              animales={animales}
+              required
+              placeholder="Elija un animal"
+              etiqueta={null}
+              value={form.id_animal}
+              onChange={(v) => setForm({ ...form, id_animal: v })}
+            />
+          </Campo>
+          <Campo etiqueta="Peso (g)" obligatorio ancho={120}>
+            <input
+              style={s.input}
+              type="number"
+              min="1"
+              step="0.1"
+              required
+              placeholder="Ej. 850"
+              value={form.peso_gramos}
+              onChange={(e) => setForm({ ...form, peso_gramos: e.target.value })}
+            />
+          </Campo>
           <button type="submit" style={s.btn}>
             Registrar
           </button>
@@ -209,26 +217,30 @@ const Pesajes = () => {
 
       {tab === 'lote' && (
         <form onSubmit={guardarLote} style={s.card}>
-          <div style={s.row}>
-            <input
-              style={s.input}
-              type="date"
-              required
-              value={form.fecha}
-              onChange={(e) => setForm({ ...form, fecha: e.target.value })}
-            />
-            <select
-              style={s.select}
-              value={form.id_jaula}
-              onChange={(e) => setForm({ ...form, id_jaula: e.target.value })}
-            >
-              <option value="">Jaula</option>
-              {jaulas.map((j) => (
-                <option key={j.id} value={j.id}>
-                  {j.area} · {j.codigo}
-                </option>
-              ))}
-            </select>
+          <div style={s.rowCampos}>
+            <Campo etiqueta="Fecha" obligatorio ancho={150}>
+              <input
+                style={s.input}
+                type="date"
+                required
+                value={form.fecha}
+                onChange={(e) => setForm({ ...form, fecha: e.target.value })}
+              />
+            </Campo>
+            <Campo etiqueta="Jaula">
+              <select
+                style={s.select}
+                value={form.id_jaula}
+                onChange={(e) => setForm({ ...form, id_jaula: e.target.value })}
+              >
+                <option value="">Elija una jaula</option>
+                {jaulas.map((j) => (
+                  <option key={j.id} value={j.id}>
+                    {j.area} · {j.codigo}
+                  </option>
+                ))}
+              </select>
+            </Campo>
             <button type="button" style={s.btnGhost} onClick={cargarJaula}>
               Listar animales
             </button>
@@ -253,6 +265,7 @@ const Pesajes = () => {
                       type="number"
                       min="1"
                       step="0.1"
+                      aria-label={`Peso de ${a.codigo} (g)`}
                       value={pesosLote[a.id] || ''}
                       onChange={(e) =>
                         setPesosLote({ ...pesosLote, [a.id]: e.target.value })
@@ -280,6 +293,7 @@ const Pesajes = () => {
             </button>
             <select
               style={s.select}
+              aria-label="Jaula para el promedio del grupo"
               value={form.id_jaula}
               onChange={(e) => setForm({ ...form, id_jaula: e.target.value })}
             >

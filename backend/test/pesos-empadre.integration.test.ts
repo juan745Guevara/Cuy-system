@@ -131,3 +131,11 @@ test('después de un parto se puede volver a empadrar, pero no con fecha anterio
   const despues = await empadrar({ fecha_empadre: '2026-03-01' });
   assert.equal(despues.ok, true, despues.error);
 });
+
+test('el listado de empadres trae las hembras de cada uno, para elegirlo al registrar un parto (#60)', opts, async () => {
+  const e = await empadrar({});
+  const r: any = await svc.list(1);
+  assert.equal(r.ok, true, r.error);
+  const fila = r.data.find((x: any) => x.id === e.data.id);
+  assert.deepEqual(fila.ids_hembras, [hembra]);
+});
