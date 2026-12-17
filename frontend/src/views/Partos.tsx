@@ -9,6 +9,9 @@ import { clearDraft, loadDraft, promedioPesos, saveDraft } from '@/lib/draftForm
 import { fechaCorta, hoyLocal } from '@/lib/fechas';
 import { mensajeDeError } from '@/lib/errores';
 import { Campo } from '@/components/Campo';
+import { BarraFiltros, FiltroFechas, FiltroTexto, SinResultados } from '@/components/BarraFiltros';
+import { useFiltros } from '@/lib/useFiltros';
+import { contieneTexto, enRango } from '@/lib/filtros';
 
 const DRAFT_KEY = 'draft:partos';
 
@@ -32,8 +35,12 @@ const numOrNull = (v) => (v === '' || v == null ? null : Number(v));
 type Empadre = { id: number; fecha_empadre: string; macho_codigo: string | null; ids_hembras: number[] };
 
 /** Partos y camadas */
+const FILTROS = { texto: '', desde: '', hasta: '' };
+
 const Partos = () => {
   const [lista, setLista] = useState([]);
+  const flt = useFiltros(FILTROS, 'partos');
+  const fl = flt.filtros;
   const [hembras, setHembras] = useState([]);
   const [empadres, setEmpadres] = useState<Empadre[]>([]);
   const [error, setError] = useState('');
@@ -113,6 +120,8 @@ const Partos = () => {
 
   const rowPromedio = (p) =>
     promedioPesos(p.peso_m1, p.peso_m2, p.peso_m3, p.peso_h1, p.peso_h2, p.peso_h3);
+
+  const visibles = lista.filter((x) => contieneTexto(fl.texto, x.hembra_codigo) && enRango(x.fecha_parto, fl.desde, fl.hasta));
 
   return (
     <div style={s.wrap}>
@@ -234,6 +243,10 @@ const Partos = () => {
         </div>
       </form>
 
+      <BarraFiltros activos={flt.activos} onLimpiar={flt.limpiar} resultados={visibles.length}>
+        <FiltroTexto etiqueta="Buscar hembra" placeholder="Buscar hembra…" valor={fl.texto} onCambio={(v) => flt.poner('texto', v)} />
+        <FiltroFechas desde={fl.desde} hasta={fl.hasta} onCambio={flt.poner} />
+      </BarraFiltros>
       <div style={s.tableScroll}><table style={s.table}>
         <thead>
           <tr>
@@ -247,7 +260,7 @@ const Partos = () => {
           </tr>
         </thead>
         <tbody>
-          {lista.map((p) => {
+          {visibles.map((p) => {
             const prom = rowPromedio(p);
             const pesM = [p.peso_m1, p.peso_m2, p.peso_m3].filter((x) => x != null).join(', ');
             const pesH = [p.peso_h1, p.peso_h2, p.peso_h3].filter((x) => x != null).join(', ');
@@ -267,6 +280,7 @@ const Partos = () => {
           })}
         </tbody>
       </table></div>
+      {visibles.length === 0 && <SinResultados activos={flt.activos} onLimpiar={flt.limpiar} vacio="Todavía no hay partos." />}
     </div>
   );
 };

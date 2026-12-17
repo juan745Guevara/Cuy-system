@@ -5,28 +5,37 @@ import api from '@/lib/api';
 import { page as s } from '@/lib/ui';
 import { mensajeDeError } from '@/lib/errores';
 import { Campo } from '@/components/Campo';
+import { BarraFiltros, FiltroFechas, FiltroTexto, SinResultados } from '@/components/BarraFiltros';
+import { useFiltros } from '@/lib/useFiltros';
+import { contieneTexto } from '@/lib/filtros';
 
 /** Ruta de la API para anular cada tipo de registro. */
 const RUTA_ANULAR = { mortalidad: 'mortality', venta: 'sale' };
 
 /** Trazabilidad / anulación */
+const FILTROS = { entidad: '', usuario: '', desde: '', hasta: '' };
+
 const Auditoria = () => {
   const [rows, setRows] = useState([]);
   const [error, setError] = useState('');
   const [ok, setOk] = useState('');
-  const [entidad, setEntidad] = useState('');
+  const { filtros, poner, limpiar, activos } = useFiltros(FILTROS, 'auditoria');
+  const { entidad, desde, hasta } = filtros;
   const [anular, setAnular] = useState({ tipo: 'mortalidad', id: '', motivo: '' });
 
   const load = useCallback(async () => {
     try {
-      const { data } = await api.get('/audit', {
-        params: entidad ? { entidad } : undefined,
-      });
+      // Entidad y fechas las filtra el servidor (devuelve hasta 200 filas); el usuario, la pantalla.
+      const params = Object.fromEntries(Object.entries({ entidad, desde, hasta }).filter(([, v]) => v));
+      const { data } = await api.get('/audit', { params });
       setRows(data);
+      setError('');
     } catch (err) {
       setError(mensajeDeError(err, 'No se pudo cargar auditoría'));
     }
-  }, [entidad]);
+  }, [entidad, desde, hasta]);
+
+  const visibles = rows.filter((r) => contieneTexto(filtros.usuario, r.usuario_nombre, r.usuario_email));
 
   useEffect(() => {
     load();
@@ -92,17 +101,19 @@ const Auditoria = () => {
         </button>
       </form>
 
-      <div style={s.row}>
-        <select style={s.select} aria-label="Filtrar por entidad" value={entidad} onChange={(e) => setEntidad(e.target.value)}>
+      <BarraFiltros activos={activos} onLimpiar={limpiar} resultados={visibles.length}>
+        <select style={s.select} aria-label="Filtrar por entidad" value={entidad} onChange={(e) => poner('entidad', e.target.value)}>
           <option value="">Todas las entidades</option>
           <option value="mortalidad">Mortalidad</option>
           <option value="venta">Venta</option>
           <option value="login">Inicio de sesión</option>
         </select>
+        <FiltroTexto etiqueta="Buscar usuario" valor={filtros.usuario} onCambio={(v) => poner('usuario', v)} />
+        <FiltroFechas desde={desde} hasta={hasta} onCambio={poner} />
         <button type="button" style={s.btnGhost} onClick={load}>
           Actualizar
         </button>
-      </div>
+      </BarraFiltros>
 
       <div style={s.tableScroll}><table style={s.table}>
         <thead>
@@ -115,7 +126,7 @@ const Auditoria = () => {
           </tr>
         </thead>
         <tbody>
-          {rows.map((r) => (
+          {visibles.map((r) => (
             <tr key={r.id}>
               <td style={s.td}>{String(r.created_at).slice(0, 19).replace('T', ' ')}</td>
               <td style={s.td}>{r.usuario_nombre || r.id_usuario || '—'}</td>
@@ -129,6 +140,10 @@ const Auditoria = () => {
           ))}
         </tbody>
       </table></div>
+      {visibles.length === 0 && <SinResultados activos={activos} onLimpiar={limpiar} vacio="Todavía no hay cambios registrados." />}
+      {rows.length === 200 && (
+        <p style={s.muted}>Se muestran los 200 cambios más recientes; acote por fechas para ver otros.</p>
+      )}
     </div>
   );
 };

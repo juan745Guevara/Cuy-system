@@ -9,6 +9,9 @@ import { clearDraft, loadDraft, saveDraft } from '@/lib/draftForm';
 import { hoyLocal } from '@/lib/fechas';
 import { mensajeDeError } from '@/lib/errores';
 import { Campo } from '@/components/Campo';
+import { BarraFiltros, FiltroFechas, FiltroTexto, SinResultados } from '@/components/BarraFiltros';
+import { useFiltros } from '@/lib/useFiltros';
+import { contieneTexto, enRango } from '@/lib/filtros';
 
 const DRAFT_KEY = 'draft:ventas';
 
@@ -46,8 +49,12 @@ const emptyForm = () => ({
 });
 
 /** Ventas y descartes */
+const FILTROS = { texto: '', estado: '', desde: '', hasta: '' };
+
 const Ventas = () => {
   const [lista, setLista] = useState([]);
+  const flt = useFiltros(FILTROS, 'ventas');
+  const fl = flt.filtros;
   const [animales, setAnimales] = useState([]);
   const [error, setError] = useState('');
   const [ok, setOk] = useState('');
@@ -163,6 +170,8 @@ const Ventas = () => {
       }
     }
   };
+
+  const visibles = lista.filter((x) => contieneTexto(fl.texto, x.comprador, x.serie, x.numero, ...(x.animales || [])) && (!fl.estado || (fl.estado === 'anulado') === Boolean(x.anulado)) && enRango(x.fecha, fl.desde, fl.hasta));
 
   return (
     <div style={s.wrap}>
@@ -335,6 +344,15 @@ const Ventas = () => {
         )}
       </div>
 
+      <BarraFiltros activos={flt.activos} onLimpiar={flt.limpiar} resultados={visibles.length}>
+        <FiltroTexto etiqueta="Buscar animal, comprador o comprobante" placeholder="Buscar código, comprador…" valor={fl.texto} onCambio={(v) => flt.poner('texto', v)} />
+        <select style={s.select} aria-label="Filtrar por estado" value={fl.estado} onChange={(e) => flt.poner('estado', e.target.value)}>
+          <option value="">Estado: todos</option>
+          <option value="vigente">Vigentes</option>
+          <option value="anulado">Anuladas</option>
+        </select>
+        <FiltroFechas desde={fl.desde} hasta={fl.hasta} onCambio={flt.poner} />
+      </BarraFiltros>
       <div style={s.tableScroll}><table style={s.table}>
         <thead>
           <tr>
@@ -351,7 +369,7 @@ const Ventas = () => {
           </tr>
         </thead>
         <tbody>
-          {lista.map((v) => (
+          {visibles.map((v) => (
             <tr key={v.id} style={v.anulado ? { opacity: 0.55 } : undefined}>
               <td style={s.td}>{v.id}</td>
               <td style={s.td}>{String(v.fecha).slice(0, 10)}</td>
@@ -371,6 +389,7 @@ const Ventas = () => {
           ))}
         </tbody>
       </table></div>
+      {visibles.length === 0 && <SinResultados activos={flt.activos} onLimpiar={flt.limpiar} vacio="Todavía no hay ventas." />}
     </div>
   );
 };

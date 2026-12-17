@@ -9,6 +9,9 @@ import { mensajeDeError } from '@/lib/errores';
 import { nombrePlazo } from '@/lib/plazos';
 import { pedirMotivo } from '@/components/Confirmaciones';
 import { fechaCorta } from '@/lib/fechas';
+import { BarraFiltros, FiltroTexto } from '@/components/BarraFiltros';
+import { useFiltros } from '@/lib/useFiltros';
+import { contieneTexto } from '@/lib/filtros';
 
 type Alerta = {
   key: string;
@@ -37,13 +40,15 @@ const TIPOS: Record<string, { accion: string }> = {
 
 const nombreTipo = nombrePlazo;
 
+const FILTROS = { tipo: '', texto: '' };
+
 const Alertas = () => {
   const { user } = useAuth();
   const admin = user?.rol === 'superadmin' || user?.rol === 'admin' || user?.rol === 'supervisor';
   const [datos, setDatos] = useState<Respuesta>({});
   const [error, setError] = useState('');
   const [ok, setOk] = useState('');
-  const [filtroTipo, setFiltroTipo] = useState('');
+  const { filtros, poner, limpiar, activos } = useFiltros(FILTROS, 'alertas');
 
   const load = useCallback(async () => {
     try {
@@ -87,7 +92,10 @@ const Alertas = () => {
     () => [...new Set([...pendientes, ...(datos.descartadas || [])].map((a) => a.tipo))],
     [pendientes, datos.descartadas],
   );
-  const delTipo = (lista: Alerta[]) => (filtroTipo ? lista.filter((a) => a.tipo === filtroTipo) : lista);
+  const delTipo = (lista: Alerta[]) =>
+    lista.filter(
+      (a) => (!filtros.tipo || a.tipo === filtros.tipo) && contieneTexto(filtros.texto, a.codigo, a.mensaje, a.jaula),
+    );
 
   const columnas = [
     { key: 'vencidas', titulo: 'Vencidas', alertas: delTipo(pendientes.filter((a) => a.vencida)), vacio: 'Nada vencido' },
@@ -105,8 +113,14 @@ const Alertas = () => {
       {error && <div style={s.error}>{error}</div>}
       {ok && <div style={s.ok}>{ok}</div>}
 
-      <div style={{ ...s.card, display: 'flex', gap: '0.7rem', flexWrap: 'wrap', alignItems: 'center' }}>
-        <select style={s.select} aria-label="Tipo de alerta" value={filtroTipo} onChange={(e) => setFiltroTipo(e.target.value)}>
+      <BarraFiltros
+        activos={activos}
+        onLimpiar={limpiar}
+        resultados={columnas.reduce((n, c) => n + c.alertas.length, 0)}
+        style={{ ...s.card, marginBottom: '1.1rem' }}
+      >
+        <FiltroTexto etiqueta="Buscar animal o jaula" placeholder="Buscar código o jaula…" valor={filtros.texto} onCambio={(v) => poner('texto', v)} />
+        <select style={s.select} aria-label="Tipo de alerta" value={filtros.tipo} onChange={(e) => poner('tipo', e.target.value)}>
           <option value="">Todos los tipos</option>
           {tipos.map((t) => (
             <option key={t} value={t}>
@@ -114,7 +128,7 @@ const Alertas = () => {
             </option>
           ))}
         </select>
-      </div>
+      </BarraFiltros>
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(300px, 100%), 1fr))', gap: '1rem' }}>
         {columnas.map((col) => (

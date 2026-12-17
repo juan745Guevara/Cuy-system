@@ -14,7 +14,7 @@ export class AuditRepository extends AuditRepositoryPort {
 
   list(
     farmId: number,
-    filters: { entidad?: string; idEntidad?: number | null },
+    filters: { entidad?: string; idEntidad?: number | null; desde?: string | null; hasta?: string | null },
   ) {
     const params: unknown[] = [farmId];
     let sql = `
@@ -29,6 +29,14 @@ export class AuditRepository extends AuditRepositoryPort {
     if (filters.idEntidad) {
       params.push(filters.idEntidad);
       sql += ` AND a.id_entidad = $${params.length}`;
+    }
+    if (filters.desde) {
+      params.push(filters.desde);
+      sql += ` AND a.created_at >= $${params.length}::date`;
+    }
+    if (filters.hasta) {
+      params.push(filters.hasta);
+      sql += ` AND a.created_at < $${params.length}::date + 1`;
     }
     sql += ' ORDER BY a.created_at DESC LIMIT 200';
     return this.prisma.$queryRawUnsafe(sql, ...params);

@@ -2,6 +2,8 @@
 
 import React, { useMemo, useState } from 'react';
 import { page as s, theme } from '@/lib/ui';
+import { useFiltros } from '@/lib/useFiltros';
+import { BarraFiltros } from './BarraFiltros';
 
 type Animal = {
   id: number;
@@ -33,7 +35,7 @@ const opciones = (valores: (string | null | undefined)[]) =>
  * escribir una cantidad para que se propongan los primeros que cumplen los filtros.
  */
 const SelectorAnimales = ({ animales, value, onChange }: Props) => {
-  const [filtro, setFiltro] = useState(SIN_FILTROS);
+  const { filtros: filtro, setFiltros: setFiltro, limpiar, activos } = useFiltros(SIN_FILTROS);
   const [cantidad, setCantidad] = useState('');
 
   const listas = useMemo(
@@ -86,7 +88,7 @@ const SelectorAnimales = ({ animales, value, onChange }: Props) => {
         Animales que salen: {value.length}
       </legend>
 
-      <div style={s.row}>
+      <BarraFiltros activos={activos} onLimpiar={limpiar}>
         {select('categoria', 'Categoría', listas.categoria)}
         {select('raza', 'Raza', listas.raza)}
         <select
@@ -101,13 +103,14 @@ const SelectorAnimales = ({ animales, value, onChange }: Props) => {
         </select>
         {select('jaula', 'Jaula', listas.jaula)}
         <input
+          type="search"
           style={s.input}
           placeholder="Buscar código"
           aria-label="Buscar código"
           value={filtro.codigo}
           onChange={(e) => setFiltro({ ...filtro, codigo: e.target.value })}
         />
-      </div>
+      </BarraFiltros>
 
       <div style={s.row}>
         <input

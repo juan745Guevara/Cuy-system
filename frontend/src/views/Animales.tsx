@@ -10,6 +10,8 @@ import { mensajeDeError } from '@/lib/errores';
 import { descargarArchivo } from '@/lib/descargas';
 import { FormModal, fieldFull, fieldLabel } from '@/components/FormModal';
 import { Campo } from '@/components/Campo';
+import { BarraFiltros } from '@/components/BarraFiltros';
+import { useFiltros, useRetardado } from '@/lib/useFiltros';
 
 const DRAFT_KEY = 'draft:animales';
 
@@ -26,17 +28,25 @@ const emptyForm = () => ({
  * UI Entrega 1 — ficha de animal
  * Registrar, actualizar, buscar y list/filtrar animales
  */
+const FILTROS = {
+  q: '',
+  sexo: '',
+  estado: 'activo',
+  idCategoria: '',
+  idRaza: '',
+  idArea: '',
+  idJaula: '',
+};
+
 const Animales = () => {
   const [items, setItems] = useState([]);
   const [total, setTotal] = useState(0);
-  const [q, setQ] = useState('');
-  const [sexo, setSexo] = useState('');
-  const [estado, setEstado] = useState('activo');
-  const [idCategoria, setIdCategoria] = useState('');
-  const [idRaza, setIdRaza] = useState('');
-  const [idArea, setIdArea] = useState('');
-  const [idJaula, setIdJaula] = useState('');
+  const { filtros, poner, setFiltros, limpiar, activos } = useFiltros(FILTROS, 'animales');
+  const { q, sexo, estado, idCategoria, idRaza, idArea, idJaula } = filtros;
+  // El orden no es un filtro: «Limpiar filtros» no lo cambia.
   const [sort, setSort] = useState('codigo');
+  // La lista se recarga sola al cambiar un filtro; el código espera a que se deje de escribir.
+  const qRetardado = useRetardado(q);
   const [areas, setAreas] = useState([]);
   const [razas, setRazas] = useState([]);
   const [categorias, setCategorias] = useState([]);
@@ -55,7 +65,7 @@ const Animales = () => {
   const buildParams = useCallback(() => {
     const params: Record<string, string | number> = {};
     params.estado = estado || 'todos';
-    if (q.trim()) params.q = q.trim();
+    if (qRetardado.trim()) params.q = qRetardado.trim();
     if (sexo) params.sexo = sexo;
     if (idCategoria) params.id_categoria = idCategoria;
     if (idRaza) params.id_raza = idRaza;
@@ -63,7 +73,7 @@ const Animales = () => {
     if (idJaula) params.id_jaula = idJaula;
     if (sort) params.sort = sort;
     return params;
-  }, [estado, q, sexo, idCategoria, idRaza, idArea, idJaula, sort]);
+  }, [estado, qRetardado, sexo, idCategoria, idRaza, idArea, idJaula, sort]);
 
   const load = useCallback(async () => {
     setError('');
@@ -223,31 +233,36 @@ const Animales = () => {
         <button type="button" style={s.btn} onClick={() => setShowForm((v) => !v)}>
           {showForm ? 'Cerrar formulario' : '+ Registrar animal'}
         </button>
+        <button type="button" style={s.btnGhost} onClick={exportar}>
+          Exportar filtrados
+        </button>
+      </div>
+
+      <BarraFiltros activos={activos} onLimpiar={limpiar} resultados={total}>
         <input
+          type="search"
           style={s.input}
           aria-label="Buscar por código"
+          title="Enter abre la ficha del animal"
           placeholder="Buscar por código…"
           value={q}
-          onChange={(e) => setQ(e.target.value)}
+          onChange={(e) => poner('q', e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && buscarCodigo()}
         />
-        <button type="button" style={s.btnGhost} onClick={buscarCodigo}>
-          Buscar
-        </button>
-        <select style={s.select} aria-label="Filtrar por sexo" value={sexo} onChange={(e) => setSexo(e.target.value)}>
+        <select style={s.select} aria-label="Filtrar por sexo" value={sexo} onChange={(e) => poner('sexo', e.target.value)}>
           <option value="">Sexo: todos</option>
           <option value="H">Hembra</option>
           <option value="M">Macho</option>
         </select>
-        <select style={s.select} aria-label="Filtrar por estado" value={estado} onChange={(e) => setEstado(e.target.value)}>
+        <select style={s.select} aria-label="Filtrar por estado" value={estado} onChange={(e) => poner('estado', e.target.value)}>
           <option value="activo">Activos</option>
           <option value="baja_muerte">Baja muerte</option>
           <option value="baja_venta">Baja venta</option>
           <option value="descarte">Descarte</option>
           <option value="">Todos</option>
         </select>
-        <select style={s.select} aria-label="Filtrar por raza" value={idRaza} onChange={(e) => setIdRaza(e.target.value)}>
-          <option value="">Raza</option>
+        <select style={s.select} aria-label="Filtrar por raza" value={idRaza} onChange={(e) => poner('idRaza', e.target.value)}>
+          <option value="">Raza: todas</option>
           {razas.map((r) => (
             <option key={r.id} value={r.id}>
               {r.nombre}
@@ -258,25 +273,27 @@ const Animales = () => {
           style={s.select}
           aria-label="Filtrar por categoría"
           value={idCategoria}
-          onChange={(e) => setIdCategoria(e.target.value)}
+          onChange={(e) => poner('idCategoria', e.target.value)}
         >
-          <option value="">Categoría</option>
+          <option value="">Categoría: todas</option>
           {categorias.map((c) => (
             <option key={c.id} value={c.id}>
               {c.nombre}
             </option>
           ))}
         </select>
-        <select style={s.select} aria-label="Filtrar por área" value={idArea} onChange={(e) => setIdArea(e.target.value)}>
-          <option value="">Área</option>
+        <select style={s.select} aria-label="Filtrar por área" value={idArea}
+          onChange={(e) => setFiltros((f) => ({ ...f, idArea: e.target.value, idJaula: '' }))}
+        >
+          <option value="">Área: todas</option>
           {areas.map((a) => (
             <option key={a.id} value={a.id}>
               {a.nombre}
             </option>
           ))}
         </select>
-        <select style={s.select} aria-label="Filtrar por jaula" value={idJaula} onChange={(e) => setIdJaula(e.target.value)}>
-          <option value="">Jaula</option>
+        <select style={s.select} aria-label="Filtrar por jaula" value={idJaula} onChange={(e) => poner('idJaula', e.target.value)}>
+          <option value="">Jaula: todas</option>
           {jaulasFiltradas.map((j) => (
             <option key={j.id} value={j.id}>
               {j.area ? `${j.area} / ` : ''}
@@ -289,14 +306,7 @@ const Animales = () => {
           <option value="fecha_nacimiento">Orden: nacimiento</option>
           <option value="ubicacion">Orden: ubicación</option>
         </select>
-        <button type="button" style={s.btnGhost} onClick={load}>
-          Filtrar
-        </button>
-        <button type="button" style={s.btnGhost} onClick={exportar}>
-          Exportar filtrados
-        </button>
-        <span style={{ color: '#6B5348' }}>{total} resultado(s)</span>
-      </div>
+      </BarraFiltros>
 
       {showForm && (
         <form onSubmit={registrar} style={s.card}>
@@ -481,7 +491,12 @@ const Animales = () => {
           {items.length === 0 ? (
             <tr>
               <td colSpan={7} style={{ ...s.td, textAlign: 'center', color: '#666' }}>
-                Sin animales para los filtros actuales
+                Ningún animal coincide con los filtros.{' '}
+                {activos > 0 && (
+                  <button type="button" style={s.btnGhost} onClick={limpiar}>
+                    Limpiar filtros
+                  </button>
+                )}
               </td>
             </tr>
           ) : (

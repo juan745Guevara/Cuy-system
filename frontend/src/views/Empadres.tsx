@@ -9,6 +9,7 @@ import { clearDraft, loadDraft, saveDraft } from '@/lib/draftForm';
 import { hoyLocal, fechaCorta } from '@/lib/fechas';
 import { mensajeDeError } from '@/lib/errores';
 import { Campo } from '@/components/Campo';
+import { BarraFiltros } from '@/components/BarraFiltros';
 
 const DRAFT_KEY = 'draft:empadres:wizard';
 
@@ -228,24 +229,27 @@ const Empadres = () => {
               />
             </Campo>
           </div>
-          <div style={s.row}>
+          <p style={{ margin: '0 0 0.5rem' }}>Hembras ({form.hembras.length} seleccionadas):</p>
+          <BarraFiltros activos={filtroJaula ? 1 : 0} onLimpiar={() => setFiltroJaula('')} resultados={hembrasVisibles.length}>
             <select
               style={s.select}
-              aria-label="Filtrar hembras por jaula"
+              aria-label="Mostrar hembras de la jaula"
               value={filtroJaula}
               onChange={(e) => setFiltroJaula(e.target.value)}
             >
-              <option value="">Filtrar hembras por jaula</option>
+              <option value="">Hembras de todas las jaulas</option>
               {jaulas.map((j) => (
                 <option key={j.id} value={j.id}>
-                  {j.codigo}
+                  Solo jaula {j.codigo}
                 </option>
               ))}
             </select>
-          </div>
-          <p>Hembras ({form.hembras.length} seleccionadas):</p>
+            {filtroJaula && String(filtroJaula) === String(form.id_jaula) && (
+              <span style={{ ...s.muted, padding: '0.66rem 0' }}>Se filtró por la jaula del empadre.</span>
+            )}
+          </BarraFiltros>
           <div style={s.row}>
-            {hembrasVisibles.length === 0 && <span style={s.muted}>Sin hembras para el filtro</span>}
+            {hembrasVisibles.length === 0 && <span style={s.muted}>Ninguna hembra en esa jaula.</span>}
             {hembrasVisibles.map((a) => (
               <label key={a.id} style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
                 <input

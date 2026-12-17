@@ -9,6 +9,9 @@ import { clearDraft, loadDraft, saveDraft } from '@/lib/draftForm';
 import { hoyLocal } from '@/lib/fechas';
 import { mensajeDeError } from '@/lib/errores';
 import { Campo } from '@/components/Campo';
+import { BarraFiltros, FiltroFechas } from '@/components/BarraFiltros';
+import { useFiltros } from '@/lib/useFiltros';
+import { enRango } from '@/lib/filtros';
 
 const DRAFT_KEY = 'draft:pesajes';
 
@@ -20,12 +23,18 @@ const emptyForm = () => ({
 });
 
 /** Pesaje individual y por lote · evolución del peso · rangos por especie */
+const FILTROS = { desde: '', hasta: '' };
+
 const Pesajes = () => {
   const [tab, setTab] = useState('individual');
   const [animales, setAnimales] = useState([]);
   const [jaulas, setJaulas] = useState([]);
-  const [historial, setHistorial] = useState([]);
-  const [promedio, setPromedio] = useState([]);
+  const [historialTodo, setHistorial] = useState([]);
+  const [promedioTodo, setPromedio] = useState([]);
+  // El rango de fechas acota el gráfico y las tablas de la evolución.
+  const flt = useFiltros(FILTROS, 'pesajes');
+  const historial = historialTodo.filter((h) => enRango(h.fecha, flt.filtros.desde, flt.filtros.hasta));
+  const promedio = promedioTodo.filter((p) => enRango(p.fecha, flt.filtros.desde, flt.filtros.hasta));
   const [rangos, setRangos] = useState(null);
   const [loteAnimales, setLoteAnimales] = useState([]);
   const [pesosLote, setPesosLote] = useState({});
@@ -308,6 +317,15 @@ const Pesajes = () => {
               Promedio grupo
             </button>
           </div>
+          {(historialTodo.length > 0 || promedioTodo.length > 0) && (
+            <BarraFiltros
+              activos={flt.activos}
+              onLimpiar={flt.limpiar}
+              resultados={historialTodo.length ? historial.length : promedio.length}
+            >
+              <FiltroFechas desde={flt.filtros.desde} hasta={flt.filtros.hasta} onCambio={flt.poner} />
+            </BarraFiltros>
+          )}
           {(historial.length > 0 || promedio.length > 0) && (
             <div
               style={{

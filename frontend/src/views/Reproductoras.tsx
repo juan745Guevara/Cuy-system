@@ -10,12 +10,19 @@ import { hoyLocal, fechaCorta } from '@/lib/fechas';
 import { mensajeDeError } from '@/lib/errores';
 import { descargarArchivo } from '@/lib/descargas';
 import { Campo } from '@/components/Campo';
+import { BarraFiltros, FiltroTexto, SinResultados } from '@/components/BarraFiltros';
+import { useFiltros } from '@/lib/useFiltros';
+import { contieneTexto } from '@/lib/filtros';
 
 /** Alta de hembras, resultado de ciclo y ficha individual */
+const FILTROS = { texto: '' };
+
 const Reproductoras = () => {
   const [razas, setRazas] = useState([]);
   const [jaulas, setJaulas] = useState([]);
   const [lista, setLista] = useState([]);
+  const flt = useFiltros(FILTROS, 'reproductoras');
+  const fl = flt.filtros;
   const [ficha, setFicha] = useState(null);
   const [error, setError] = useState('');
   const [ok, setOk] = useState('');
@@ -135,6 +142,8 @@ const Reproductoras = () => {
 
   const jaulaLabel = (a) => a?.jaula || a?.jaula_codigo || a?.id_jaula || '—';
 
+  const visibles = lista.filter((x) => contieneTexto(fl.texto, x.codigo, x.jaula, x.area));
+
   return (
     <div style={s.wrap}>
       <h1 style={s.title}>Reproductoras</h1>
@@ -199,6 +208,9 @@ const Reproductoras = () => {
 
       <div style={s.card}>
         <h3 style={{ marginTop: 0 }}>Hembras activas</h3>
+      <BarraFiltros activos={flt.activos} onLimpiar={flt.limpiar} resultados={visibles.length}>
+        <FiltroTexto etiqueta="Buscar hembra o jaula" placeholder="Buscar código o jaula…" valor={fl.texto} onCambio={(v) => flt.poner('texto', v)} />
+      </BarraFiltros>
         <div style={s.tableScroll}><table style={s.table}>
           <thead>
             <tr>
@@ -208,7 +220,7 @@ const Reproductoras = () => {
             </tr>
           </thead>
           <tbody>
-            {lista.map((a) => (
+            {visibles.map((a) => (
               <tr key={a.id}>
                 <td style={s.td}>{a.codigo}</td>
                 <td style={s.td}>{jaulaLabel(a)}</td>
@@ -221,6 +233,7 @@ const Reproductoras = () => {
             ))}
           </tbody>
         </table></div>
+      {visibles.length === 0 && <SinResultados activos={flt.activos} onLimpiar={flt.limpiar} vacio="Todavía no hay reproductoras activas." />}
       </div>
 
       {ficha && (

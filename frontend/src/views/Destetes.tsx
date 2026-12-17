@@ -7,6 +7,9 @@ import { clearDraft, loadDraft, promedioPesos, saveDraft } from '@/lib/draftForm
 import { hoyLocal } from '@/lib/fechas';
 import { mensajeDeError } from '@/lib/errores';
 import { Campo } from '@/components/Campo';
+import { BarraFiltros, FiltroFechas, FiltroTexto, SinResultados } from '@/components/BarraFiltros';
+import { useFiltros } from '@/lib/useFiltros';
+import { contieneTexto, enRango } from '@/lib/filtros';
 
 const DRAFT_KEY = 'draft:destetes:v2';
 
@@ -37,8 +40,12 @@ const DESTINOS = [
 ];
 
 /** Destetes y separación de crías */
+const FILTROS = { texto: '', desde: '', hasta: '' };
+
 const Destetes = () => {
   const [lista, setLista] = useState([]);
+  const flt = useFiltros(FILTROS, 'destetes');
+  const fl = flt.filtros;
   const [partos, setPartos] = useState([]);
   const [jaulas, setJaulas] = useState([]);
   const [crias, setCrias] = useState(null);
@@ -173,6 +180,8 @@ const Destetes = () => {
       setError(data?.error || 'No se pudo registrar');
     }
   };
+
+  const visibles = lista.filter((x) => contieneTexto(fl.texto, x.hembra_codigo) && enRango(x.fecha_destete, fl.desde, fl.hasta));
 
   return (
     <div style={s.wrap}>
@@ -340,6 +349,10 @@ const Destetes = () => {
         )}
       </form>
 
+      <BarraFiltros activos={flt.activos} onLimpiar={flt.limpiar} resultados={visibles.length}>
+        <FiltroTexto etiqueta="Buscar madre" placeholder="Buscar madre…" valor={fl.texto} onCambio={(v) => flt.poner('texto', v)} />
+        <FiltroFechas desde={fl.desde} hasta={fl.hasta} onCambio={flt.poner} />
+      </BarraFiltros>
       <div style={s.tableScroll}><table style={s.table}>
         <thead>
           <tr>
@@ -352,7 +365,7 @@ const Destetes = () => {
           </tr>
         </thead>
         <tbody>
-          {lista.map((d) => {
+          {visibles.map((d) => {
             const prom = d.peso_promedio_destete;
             return (
               <tr key={d.id}>
@@ -369,6 +382,7 @@ const Destetes = () => {
           })}
         </tbody>
       </table></div>
+      {visibles.length === 0 && <SinResultados activos={flt.activos} onLimpiar={flt.limpiar} vacio="Todavía no hay destetes." />}
     </div>
   );
 };
