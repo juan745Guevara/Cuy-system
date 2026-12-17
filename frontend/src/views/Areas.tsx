@@ -157,8 +157,9 @@ const Areas = () => {
           submitLabel={modal.mode === 'editar' ? 'Guardar' : 'Crear área'}
         >
           <ModalSection step={1} title="Datos del área">
-            <label style={fieldLabel}>Nombre</label>
+            <label htmlFor="area-nombre" style={fieldLabel}>Nombre</label>
             <input
+              id="area-nombre"
               style={fieldFull}
               required
               autoFocus
@@ -167,8 +168,9 @@ const Areas = () => {
               onChange={(e) => setForm({ ...form, nombre: e.target.value })}
             />
             <div style={{ marginTop: '0.85rem' }}>
-              <label style={fieldLabel}>Propósito (opcional)</label>
+              <label htmlFor="area-proposito" style={fieldLabel}>Propósito (opcional)</label>
               <input
+                id="area-proposito"
                 style={fieldFull}
                 maxLength={50}
                 placeholder="Ej. Destete, reproducción, engorde…"

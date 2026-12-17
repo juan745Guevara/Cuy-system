@@ -153,8 +153,9 @@ const Jaulas = () => {
           <ModalSection title="Datos de la jaula">
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(180px, 100%), 1fr))', gap: '0.75rem' }}>
               <div>
-                <label style={fieldLabel}>Código</label>
+                <label htmlFor="jaula-codigo" style={fieldLabel}>Código</label>
                 <input
+                  id="jaula-codigo"
                   style={fieldFull}
                   required
                   autoFocus
@@ -164,8 +165,9 @@ const Jaulas = () => {
                 />
               </div>
               <div>
-                <label style={fieldLabel}>Capacidad máxima (opcional)</label>
+                <label htmlFor="jaula-capacidad-maxima" style={fieldLabel}>Capacidad máxima (opcional)</label>
                 <input
+                  id="jaula-capacidad-maxima"
                   style={fieldFull}
                   type="number"
                   min="1"

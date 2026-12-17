@@ -9,6 +9,7 @@ import { hoyLocal } from '@/lib/fechas';
 import { mensajeDeError } from '@/lib/errores';
 import { descargarArchivo } from '@/lib/descargas';
 import { FormModal, fieldFull, fieldLabel } from '@/components/FormModal';
+import { Campo } from '@/components/Campo';
 
 const DRAFT_KEY = 'draft:animales';
 
@@ -224,6 +225,7 @@ const Animales = () => {
         </button>
         <input
           style={s.input}
+          aria-label="Buscar por código"
           placeholder="Buscar por código…"
           value={q}
           onChange={(e) => setQ(e.target.value)}
@@ -232,19 +234,19 @@ const Animales = () => {
         <button type="button" style={s.btnGhost} onClick={buscarCodigo}>
           Buscar
         </button>
-        <select style={s.select} value={sexo} onChange={(e) => setSexo(e.target.value)}>
+        <select style={s.select} aria-label="Filtrar por sexo" value={sexo} onChange={(e) => setSexo(e.target.value)}>
           <option value="">Sexo: todos</option>
           <option value="H">Hembra</option>
           <option value="M">Macho</option>
         </select>
-        <select style={s.select} value={estado} onChange={(e) => setEstado(e.target.value)}>
+        <select style={s.select} aria-label="Filtrar por estado" value={estado} onChange={(e) => setEstado(e.target.value)}>
           <option value="activo">Activos</option>
           <option value="baja_muerte">Baja muerte</option>
           <option value="baja_venta">Baja venta</option>
           <option value="descarte">Descarte</option>
           <option value="">Todos</option>
         </select>
-        <select style={s.select} value={idRaza} onChange={(e) => setIdRaza(e.target.value)}>
+        <select style={s.select} aria-label="Filtrar por raza" value={idRaza} onChange={(e) => setIdRaza(e.target.value)}>
           <option value="">Raza</option>
           {razas.map((r) => (
             <option key={r.id} value={r.id}>
@@ -254,6 +256,7 @@ const Animales = () => {
         </select>
         <select
           style={s.select}
+          aria-label="Filtrar por categoría"
           value={idCategoria}
           onChange={(e) => setIdCategoria(e.target.value)}
         >
@@ -264,7 +267,7 @@ const Animales = () => {
             </option>
           ))}
         </select>
-        <select style={s.select} value={idArea} onChange={(e) => setIdArea(e.target.value)}>
+        <select style={s.select} aria-label="Filtrar por área" value={idArea} onChange={(e) => setIdArea(e.target.value)}>
           <option value="">Área</option>
           {areas.map((a) => (
             <option key={a.id} value={a.id}>
@@ -272,7 +275,7 @@ const Animales = () => {
             </option>
           ))}
         </select>
-        <select style={s.select} value={idJaula} onChange={(e) => setIdJaula(e.target.value)}>
+        <select style={s.select} aria-label="Filtrar por jaula" value={idJaula} onChange={(e) => setIdJaula(e.target.value)}>
           <option value="">Jaula</option>
           {jaulasFiltradas.map((j) => (
             <option key={j.id} value={j.id}>
@@ -281,7 +284,7 @@ const Animales = () => {
             </option>
           ))}
         </select>
-        <select style={s.select} value={sort} onChange={(e) => setSort(e.target.value)}>
+        <select style={s.select} aria-label="Ordenar por" value={sort} onChange={(e) => setSort(e.target.value)}>
           <option value="codigo">Orden: código</option>
           <option value="fecha_nacimiento">Orden: nacimiento</option>
           <option value="ubicacion">Orden: ubicación</option>
@@ -298,65 +301,78 @@ const Animales = () => {
       {showForm && (
         <form onSubmit={registrar} style={s.card}>
           <h3 style={{ marginTop: 0 }}>Nuevo animal</h3>
-          <div style={s.row}>
-            <select
-              style={s.select}
-              value={form.sexo}
-              onChange={(e) => setForm({ ...form, sexo: e.target.value })}
-            >
-              <option value="H">Hembra</option>
-              <option value="M">Macho</option>
-            </select>
+          <div style={s.rowCampos}>
+            <Campo etiqueta="Sexo" obligatorio ancho={120}>
+              <select
+                style={s.select}
+                required
+                value={form.sexo}
+                onChange={(e) => setForm({ ...form, sexo: e.target.value })}
+              >
+                <option value="H">Hembra</option>
+                <option value="M">Macho</option>
+              </select>
+            </Campo>
             <CodigoAsignado sexo={form.sexo === 'M' ? 'M' : 'H'} version={altas} />
-            <select
-              style={s.select}
-              value={form.id_raza}
-              onChange={(e) => setForm({ ...form, id_raza: e.target.value })}
-            >
-              <option value="">Raza</option>
-              {razas.map((r) => (
-                <option key={r.id} value={r.id}>
-                  {r.nombre}
-                </option>
-              ))}
-            </select>
-            <select
-              style={s.select}
-              value={form.id_categoria}
-              onChange={(e) => setForm({ ...form, id_categoria: e.target.value })}
-            >
-              <option value="">Categoría</option>
-              {categorias.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.nombre}
-                </option>
-              ))}
-            </select>
-            <select
-              style={s.select}
-              value={form.id_jaula}
-              onChange={(e) => setForm({ ...form, id_jaula: e.target.value })}
-            >
-              <option value="">Jaula</option>
-              {jaulas.map((j) => (
-                <option key={j.id} value={j.id}>
-                  {j.area ? `${j.area} / ` : ''}
-                  {j.codigo}
-                </option>
-              ))}
-            </select>
-            <input
-              style={s.input}
-              type="date"
-              value={form.fecha_nacimiento}
-              onChange={(e) => setForm({ ...form, fecha_nacimiento: e.target.value })}
-            />
-            <input
-              style={{ ...s.input, minWidth: 'min(220px, 100%)' }}
-              placeholder="Particularidad (opcional)"
-              value={form.particularidad}
-              onChange={(e) => setForm({ ...form, particularidad: e.target.value })}
-            />
+            <Campo etiqueta="Raza">
+              <select
+                style={s.select}
+                value={form.id_raza}
+                onChange={(e) => setForm({ ...form, id_raza: e.target.value })}
+              >
+                <option value="">Sin raza</option>
+                {razas.map((r) => (
+                  <option key={r.id} value={r.id}>
+                    {r.nombre}
+                  </option>
+                ))}
+              </select>
+            </Campo>
+            <Campo etiqueta="Categoría">
+              <select
+                style={s.select}
+                value={form.id_categoria}
+                onChange={(e) => setForm({ ...form, id_categoria: e.target.value })}
+              >
+                <option value="">Sin categoría</option>
+                {categorias.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.nombre}
+                  </option>
+                ))}
+              </select>
+            </Campo>
+            <Campo etiqueta="Jaula">
+              <select
+                style={s.select}
+                value={form.id_jaula}
+                onChange={(e) => setForm({ ...form, id_jaula: e.target.value })}
+              >
+                <option value="">Sin jaula</option>
+                {jaulas.map((j) => (
+                  <option key={j.id} value={j.id}>
+                    {j.area ? `${j.area} / ` : ''}
+                    {j.codigo}
+                  </option>
+                ))}
+              </select>
+            </Campo>
+            <Campo etiqueta="Fecha de nacimiento">
+              <input
+                style={s.input}
+                type="date"
+                value={form.fecha_nacimiento}
+                onChange={(e) => setForm({ ...form, fecha_nacimiento: e.target.value })}
+              />
+            </Campo>
+            <Campo etiqueta="Particularidad" ancho={220}>
+              <input
+                style={s.input}
+                placeholder="Ej. mancha blanca en la frente"
+                value={form.particularidad}
+                onChange={(e) => setForm({ ...form, particularidad: e.target.value })}
+              />
+            </Campo>
             <button type="submit" style={s.btn}>
               Guardar
             </button>
@@ -394,13 +410,15 @@ const Animales = () => {
             </div>
           )}
           {detalle.estado === 'activo' && (
-            <div style={s.row}>
-              <input
-                style={{ ...s.input, minWidth: 'min(260px, 100%)' }}
-                placeholder="Nueva particularidad"
-                value={partTexto}
-                onChange={(e) => setPartTexto(e.target.value)}
-              />
+            <div style={s.rowCampos}>
+              <Campo etiqueta="Nueva particularidad" ancho={260}>
+                <input
+                  style={s.input}
+                  placeholder="Ej. cojea de la pata trasera"
+                  value={partTexto}
+                  onChange={(e) => setPartTexto(e.target.value)}
+                />
+              </Campo>
               <button type="button" style={s.btnGhost} onClick={agregarParticularidad}>
                 Agregar particularidad
               </button>

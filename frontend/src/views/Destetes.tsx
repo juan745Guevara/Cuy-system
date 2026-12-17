@@ -6,6 +6,7 @@ import { page as s, theme } from '@/lib/ui';
 import { clearDraft, loadDraft, promedioPesos, saveDraft } from '@/lib/draftForm';
 import { hoyLocal } from '@/lib/fechas';
 import { mensajeDeError } from '@/lib/errores';
+import { Campo } from '@/components/Campo';
 
 const DRAFT_KEY = 'draft:destetes:v2';
 
@@ -181,27 +182,31 @@ const Destetes = () => {
       {ok && <div style={s.ok}>{ok}</div>}
 
       <form onSubmit={crear} style={s.card}>
-        <div style={s.row}>
-          <select
-            style={s.select}
-            required
-            value={form.id_parto}
-            onChange={(e) => setForm((f) => ({ ...f, id_parto: e.target.value, crias: {} }))}
-          >
-            <option value="">{partos.length ? 'Parto' : 'No hay partos pendientes'}</option>
-            {partos.map((p) => (
-              <option key={p.id} value={p.id}>
-                #{p.id} {p.hembra_codigo} ({String(p.fecha_parto).slice(0, 10)})
-              </option>
-            ))}
-          </select>
-          <input
-            style={s.input}
-            type="date"
-            required
-            value={form.fecha_destete}
-            onChange={(e) => setField('fecha_destete', e.target.value)}
-          />
+        <div style={s.rowCampos}>
+          <Campo etiqueta="Parto" obligatorio ancho={220}>
+            <select
+              style={s.select}
+              required
+              value={form.id_parto}
+              onChange={(e) => setForm((f) => ({ ...f, id_parto: e.target.value, crias: {} }))}
+            >
+              <option value="">{partos.length ? 'Elija un parto' : 'No hay partos pendientes'}</option>
+              {partos.map((p) => (
+                <option key={p.id} value={p.id}>
+                  #{p.id} {p.hembra_codigo} ({String(p.fecha_parto).slice(0, 10)})
+                </option>
+              ))}
+            </select>
+          </Campo>
+          <Campo etiqueta="Fecha del destete" obligatorio ancho={150}>
+            <input
+              style={s.input}
+              type="date"
+              required
+              value={form.fecha_destete}
+              onChange={(e) => setField('fecha_destete', e.target.value)}
+            />
+          </Campo>
         </div>
 
         {idParto && crias && (
@@ -274,31 +279,35 @@ const Destetes = () => {
             )}
           </fieldset>
         )}
-        <div style={s.row}>
-          <select
-            style={s.select}
-            value={form.id_jaula_m}
-            onChange={(e) => setField('id_jaula_m', e.target.value)}
-          >
-            <option value="">Jaula destete M (opc.)</option>
-            {jaulas.map((j) => (
-              <option key={j.id} value={j.id}>
-                {etiquetaJaula(j)}
-              </option>
-            ))}
-          </select>
-          <select
-            style={s.select}
-            value={form.id_jaula_h}
-            onChange={(e) => setField('id_jaula_h', e.target.value)}
-          >
-            <option value="">Jaula destete H (opc.)</option>
-            {jaulas.map((j) => (
-              <option key={`h-${j.id}`} value={j.id}>
-                {etiquetaJaula(j)}
-              </option>
-            ))}
-          </select>
+        <div style={s.rowCampos}>
+          <Campo etiqueta="Jaula de los machos" ancho={200}>
+            <select
+              style={s.select}
+              value={form.id_jaula_m}
+              onChange={(e) => setField('id_jaula_m', e.target.value)}
+            >
+              <option value="">Sin jaula</option>
+              {jaulas.map((j) => (
+                <option key={j.id} value={j.id}>
+                  {etiquetaJaula(j)}
+                </option>
+              ))}
+            </select>
+          </Campo>
+          <Campo etiqueta="Jaula de las hembras" ancho={200}>
+            <select
+              style={s.select}
+              value={form.id_jaula_h}
+              onChange={(e) => setField('id_jaula_h', e.target.value)}
+            >
+              <option value="">Sin jaula</option>
+              {jaulas.map((j) => (
+                <option key={`h-${j.id}`} value={j.id}>
+                  {etiquetaJaula(j)}
+                </option>
+              ))}
+            </select>
+          </Campo>
           {previewPromedio != null && (
             <span style={{ color: theme.maroonDeep, fontWeight: 650 }}>
               Promedio al destete: {previewPromedio} g

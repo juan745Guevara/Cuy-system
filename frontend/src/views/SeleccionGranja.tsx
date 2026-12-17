@@ -156,10 +156,11 @@ const SeleccionGranja = () => {
 
         {!especieUnica && (
           <>
-            <label style={{ display: 'block', marginBottom: 6, color: theme.maroonDeep, fontWeight: 650 }}>
+            <label htmlFor="seleccion-especie" style={{ display: 'block', marginBottom: 6, color: theme.maroonDeep, fontWeight: 650 }}>
               Especie
             </label>
             <select
+              id="seleccion-especie"
               value={especieId}
               onChange={(e) => {
                 setEspecieId(e.target.value);
@@ -178,10 +179,11 @@ const SeleccionGranja = () => {
           </>
         )}
 
-        <label style={{ display: 'block', marginBottom: 6, color: theme.maroonDeep, fontWeight: 650 }}>
+        <label htmlFor="seleccion-granja" style={{ display: 'block', marginBottom: 6, color: theme.maroonDeep, fontWeight: 650 }}>
           Granja
         </label>
         <select
+          id="seleccion-granja"
           value={farmId}
           onChange={(e) => setGranjaId(e.target.value)}
           required

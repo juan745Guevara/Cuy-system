@@ -173,7 +173,9 @@ export class BreedingsRepository extends BreedingsRepositoryPort {
   async listBreedings(farmId) {
       const { rows } = await this.db.query(
         `SELECT e.*, m.codigo AS macho_codigo,
-                (SELECT COUNT(*)::int FROM empadre_hembras eh WHERE eh.id_empadre = e.id) AS cant_hembras
+                (SELECT COUNT(*)::int FROM empadre_hembras eh WHERE eh.id_empadre = e.id) AS cant_hembras,
+                COALESCE((SELECT array_agg(eh.id_hembra ORDER BY eh.id_hembra)
+                          FROM empadre_hembras eh WHERE eh.id_empadre = e.id), '{}') AS ids_hembras
          FROM empadres e
          LEFT JOIN animales m ON m.id = e.id_macho
          WHERE e.id_granja = $1

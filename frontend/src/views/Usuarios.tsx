@@ -430,8 +430,9 @@ const Usuarios = () => {
           <ModalSection step={1} title="Datos de acceso">
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(200px, 100%), 1fr))', gap: '0.75rem' }}>
               <div>
-                <label style={fieldLabel}>Nombre</label>
+                <label htmlFor="usuario-nombre" style={fieldLabel}>Nombre</label>
                 <input
+                  id="usuario-nombre"
                   style={fieldFull}
                   required
                   autoFocus
@@ -441,8 +442,9 @@ const Usuarios = () => {
                 />
               </div>
               <div>
-                <label style={fieldLabel}>Email</label>
+                <label htmlFor="usuario-email" style={fieldLabel}>Email</label>
                 <input
+                  id="usuario-email"
                   style={fieldFull}
                   required
                   type="email"
@@ -453,8 +455,9 @@ const Usuarios = () => {
               </div>
             </div>
             <div style={{ marginTop: '0.75rem' }}>
-              <label style={fieldLabel}>Contraseña</label>
+              <label htmlFor="usuario-contrasena" style={fieldLabel}>Contraseña</label>
               <input
+                id="usuario-contrasena"
                 style={fieldFull}
                 required
                 type="password"
@@ -513,8 +516,11 @@ const Usuarios = () => {
                 />
               </div>
             )}
-            <label style={fieldLabel}>{editandoSuper ? 'Nueva contraseña' : 'Nueva contraseña (opcional)'}</label>
+            <label htmlFor="usuario-nueva-contrasena" style={fieldLabel}>
+              {editandoSuper ? 'Nueva contraseña' : 'Nueva contraseña (opcional)'}
+            </label>
             <input
+              id="usuario-nueva-contrasena"
               style={fieldFull}
               type="password"
               placeholder={editandoSuper ? '' : 'Dejar vacío para no cambiar'}

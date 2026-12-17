@@ -141,10 +141,11 @@ const Login = () => {
           </div>
         )}
 
-        <label style={{ display: 'block', marginBottom: 6, color: theme.maroonDeep, fontWeight: 650 }}>
+        <label htmlFor="login-email" style={{ display: 'block', marginBottom: 6, color: theme.maroonDeep, fontWeight: 650 }}>
           Email
         </label>
         <input
+          id="login-email"
           type="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
@@ -153,10 +154,11 @@ const Login = () => {
           style={field}
         />
 
-        <label style={{ display: 'block', marginBottom: 6, color: theme.maroonDeep, fontWeight: 650 }}>
+        <label htmlFor="login-contrasena" style={{ display: 'block', marginBottom: 6, color: theme.maroonDeep, fontWeight: 650 }}>
           Contraseña
         </label>
         <input
+          id="login-contrasena"
           type="password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}

@@ -9,6 +9,7 @@ import ConteoInventario from './ConteoInventario';
 import { mensajeDeError } from '@/lib/errores';
 import { descargarArchivo } from '@/lib/descargas';
 import { nombreConProposito } from '@/lib/areas';
+import { Campo } from '@/components/Campo';
 
 /** Inventario: población, resumen, por área, consolidado y exportación Excel */
 const Inventario = () => {
@@ -149,21 +150,25 @@ const Inventario = () => {
       <p style={s.sub}>Población, consolidado multi-granja y Excel oficial</p>
       {error && <div style={s.error}>{error}</div>}
 
-      <div style={s.row}>
-        <input
-          style={s.input}
-          type="number"
-          value={anio}
-          onChange={(e) => setAnio(Number(e.target.value))}
-        />
-        <input
-          style={s.input}
-          type="number"
-          min="1"
-          max="12"
-          value={mes}
-          onChange={(e) => setMes(Number(e.target.value))}
-        />
+      <div style={s.rowCampos}>
+        <Campo etiqueta="Año" ancho={110} style={{ flexGrow: 0 }}>
+          <input
+            style={s.input}
+            type="number"
+            value={anio}
+            onChange={(e) => setAnio(Number(e.target.value))}
+          />
+        </Campo>
+        <Campo etiqueta="Mes" ancho={90} style={{ flexGrow: 0 }}>
+          <input
+            style={s.input}
+            type="number"
+            min="1"
+            max="12"
+            value={mes}
+            onChange={(e) => setMes(Number(e.target.value))}
+          />
+        </Campo>
         <button type="button" style={s.btnGhost} onClick={load}>
           Actualizar
         </button>
