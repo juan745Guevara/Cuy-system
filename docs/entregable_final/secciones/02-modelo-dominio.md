@@ -348,8 +348,8 @@ Los atributos de cada concepto figuran en los diagramas; la tabla resume su sign
 | CU-02 | Registrar empadre y seguimiento | Encargado | Formar el lote macho–hembras y proyectar el parto a 67 días. |
 | CU-03 | Gestionar y registrar venta | Encargado / Cliente | Vender con stock verificado, comprobante externo y baja del inventario. |
 | CU-04 | Registrar destete | Encargado | Pasar las crías a recría y a la jaula de su sexo. |
-| CU-05 | Registrar atención sanitaria | Encargado / Zootecnista | Registrar tratamientos preventivos o curativos. |
-| CU-06 | Conciliar inventario físico | Encargado / Supervisor | Contrastar el conteo en jaulas con las existencias del sistema. |
+| CU-05 | Registrar atención sanitaria | Encargado / Auxiliar | Registrar tratamientos preventivos o curativos. |
+| CU-06 | Conciliar inventario físico | Encargado (el supervisor consulta) | Contrastar el conteo en jaulas con las existencias del sistema. |
 | CU-07 | Registrar descarte o mortalidad | Encargado | Dar de baja definitiva a un animal de la población activa. |
 
 ```plantuml {caption="Diagrama general de casos de uso y actores"}
@@ -538,7 +538,7 @@ Las especificaciones describen el comportamiento implementado y siguen un mismo 
 
 | Elemento | Detalle |
 |--------------|--------------------------------------------------------|
-| Actor | Encargado del área de cuyes (también admin y auxiliar) |
+| Actor | Encargado del área de cuyes (también el admin) |
 | Precondiciones | La madre es una hembra activa de la granja; opcionalmente pertenece a un empadre. |
 | Postcondiciones | Parto registrado; si viene de un empadre, la hembra queda con resultado *preñez*; la madre pasa a la categoría reproductora; cada cría viva se da de alta como animal activo, categoría gazapo, con la raza y la jaula de la madre y vinculada al parto (genealogía); los pesos al nacer quedan como primer pesaje. |
 
@@ -558,7 +558,7 @@ Las especificaciones describen el comportamiento implementado y siguen un mismo 
 
 | Elemento | Detalle |
 |--------------|--------------------------------------------------------|
-| Actor | Encargado del área de cuyes (también admin y auxiliar) |
+| Actor | Encargado del área de cuyes (también el admin) |
 | Precondiciones | Macho y hembras activos de la granja. |
 | Postcondiciones | Empadre registrado con sus hembras en estado *abierto*. El panel muestra la alerta de parto próximo a los 67 días, la de preñez sin confirmar a los 30 días y la de hembra disponible para un nuevo empadre (plazos configurables). |
 
@@ -600,13 +600,13 @@ Las especificaciones describen el comportamiento implementado y siguen un mismo 
 - **FA-3.3** El comprobante ya se usó en otra venta no anulada (de cualquier granja): se rechaza (409) indicando la venta previa.
 - **FA-3.4** El animal fue vendido, murió o se descartó mientras tanto: se rechaza (409) y se elige otro.
 - **FA-3.5** En la venta de descartes, algún animal no está marcado como descarte: se rechaza toda la operación.
-- **FA-3.6** Venta registrada por error: un admin, supervisor o encargado la anula con motivo; el comprobante vuelve a quedar disponible.
+- **FA-3.6** Venta registrada por error: el admin la anula con motivo desde Auditoría; el comprobante vuelve a quedar disponible.
 
 ### CU-04. Registrar destete
 
 | Elemento | Detalle |
 |--------------|--------------------------------------------------------|
-| Actor | Encargado del área de cuyes (también admin y auxiliar) |
+| Actor | Encargado del área de cuyes (también el admin) |
 | Precondiciones | Existe el parto con crías vivas. |
 | Postcondiciones | Destete registrado; las crías pasan a la categoría recría y a la jaula de recría de su sexo; los pesos quedan como pesaje; las crías muertas antes del destete se dan de baja. |
 
@@ -626,7 +626,7 @@ Las especificaciones describen el comportamiento implementado y siguen un mismo 
 
 | Elemento | Detalle |
 |--------------|--------------------------------------------------------|
-| Actor | Encargado del área de cuyes, supervisor o zootecnista |
+| Actor | Encargado del área de cuyes o auxiliar (también el admin) |
 | Precondiciones | El destino del tratamiento existe: un animal, varios animales, una jaula o un área. |
 | Postcondiciones | Tratamiento registrado *en curso* con su fecha de término (inicio + duración); al finalizar se cierra con una observación. Queda en el historial clínico de cada animal. |
 
@@ -646,7 +646,7 @@ Las especificaciones describen el comportamiento implementado y siguen un mismo 
 
 | Elemento | Detalle |
 |--------------|--------------------------------------------------------|
-| Actor | Encargado del área de cuyes o supervisor |
+| Actor | Encargado del área de cuyes (también el admin); el supervisor consulta el resultado |
 | Precondiciones | La jaula está activa en la granja. |
 | Postcondiciones | Conteo registrado junto con lo que el sistema tenía en ese momento; la diferencia y el peso promedio de la muestra se calculan al consultar. |
 
@@ -666,7 +666,7 @@ Las especificaciones describen el comportamiento implementado y siguen un mismo 
 
 | Elemento | Detalle |
 |--------------|--------------------------------------------------------|
-| Actor | Encargado del área de cuyes (mortalidad); admin, supervisor o encargado (descarte desde el ranking) |
+| Actor | Encargado del área de cuyes (también el admin), tanto en mortalidad como en el descarte desde el ranking |
 | Precondiciones | El animal sigue en la población (activo o marcado como descarte). |
 | Postcondiciones | Mortalidad: registro con causa y animal en `baja_muerte`. Descarte: animal en estado `descarte`, listo para la venta de descartes (CU-03). |
 
@@ -684,7 +684,7 @@ Las especificaciones describen el comportamiento implementado y siguen un mismo 
 
 - **FA-7.1** El animal ya fue vendido o murió: se rechaza (409) para evitar una doble baja.
 - **FA-7.2** La cantidad de un lote supera la población de la categoría: se rechaza indicando cuántos hay.
-- **FA-7.3** Mortalidad registrada por error: se anula con motivo.
+- **FA-7.3** Mortalidad registrada por error: el admin la anula con motivo desde Auditoría.
 
 ## Glosario de términos del negocio
 

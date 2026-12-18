@@ -28,8 +28,39 @@ Toda escritura deja además una fila en `audit_log`, desde la que se puede anula
 | Capacidad de la jaula | `recintos.capacidad_maxima`. | 409 con `requiere_confirmacion: 'capacidad'` y la ocupación actual. | Diálogo de confirmación con la ocupación; el panel colorea cada jaula según su ocupación. |
 | Errores | Restricciones `CHECK`, `UNIQUE` y claves foráneas. | `ServiceResult` con `error` y `campo`; las violaciones de unicidad se traducen a 409. | Mensaje sobre el formulario y campo marcado con `aria-invalid` (`lib/campoConError.ts`). |
 | Salida de un animal | `venta_animales` y `mortalidad_animales` guardan cómo estaba cada animal. | `dischargeAnimals()` y `restoreAnimals()`: un solo lugar cambia el estado y permite anular. | Ventas y mortalidad usan el mismo selector de animales activos; la anulación se hace desde Auditoría. |
-| Permisos | `usuarios.rol` y `usuario_granjas`. | `@FarmScope()` y `RolesGuard` (el backend es la autoridad). | `RoleGate` y el menú ocultan lo que el rol no puede usar (5.2). |
+| Permisos | `usuarios.rol` (cinco valores) y `usuario_granjas`. | `@FarmScope()` y `@Roles(...PERMISOS.<acción>)` con `RolesGuard`; el backend es la autoridad. | La misma tabla `PERMISOS` decide qué rutas, tarjetas y botones ve cada rol (5.2). |
 | Estilo visual | — | — | Tema de `lib/ui.ts`, igual a las variables del archivo de Figma (5.3 y 5.4). |
+
+### Matriz de permisos por rol
+
+Los permisos se definen una sola vez por lado, en `backend/src/shared/auth/permisos.ts` y `frontend/src/lib/permisos.ts`, como una lista de acciones con los roles que pueden ejecutarlas. Cada endpoint declara su acción con `@Roles(...PERMISOS.<acción>)`, y la interfaz usa la misma tabla para mostrar u ocultar rutas, tarjetas, formularios y botones. Todo lo operativo se limita además a las granjas asignadas al usuario.
+
+Leyenda: **C** crear, **L** leer, **E** editar, **X** desactivar o anular, **–** sin acceso.
+
+| Funcionalidad | Superadmin | Admin | Encargado | Supervisor | Auxiliar |
+|-------------------------------|------|------|------|------|------|
+| Animales y reproductores | – | C L E X | C L E X | L | L |
+| Empadre, parto y destete | – | C L E X | C L E X | L | L |
+| Pesaje | – | C L E | C L E | L | C L |
+| Sanidad y tratamientos | – | C L E | C L E | L | C L |
+| Traslados entre jaulas | – | C L E | C L E | L | C L |
+| Transferencias entre granjas | – | C L | C L | C L | – |
+| Mortalidad | – | C L | C L | L | L |
+| Ventas | – | C L | C L | L | – |
+| Inventario y resumen mensual | – | L | L | L | L |
+| Conteo físico de inventario | – | C L | C L | L | L |
+| Consolidado institucional | – | L | – | L | – |
+| Exportación a Excel | – | L | L | L | – |
+| Alertas y ranking (ver y atender) | – | L E | L E | L | L |
+| Configuración de plazos, ranking y rangos | – | E | – | – | – |
+| Razas y categorías | – | C L E X | L | L | L |
+| Áreas y jaulas | – | C L E X | L | L | L |
+| Auditoría (ver y anular ventas o mortalidad) | – | L X | – | – | – |
+| Granjas | C L E X | L | – | – | – |
+| Cuentas de admin | C L E X | – | – | – | – |
+| Cuentas operativas y su alcance | C L E X | C L E X (las que administra) | – | – | – |
+
+El superadmin administra cuentas y granjas y no entra a la operación: el backend le responde 403 en cualquier otra ruta (`SuperadminScopeGuard`). Dos pruebas mantienen la matriz: `permisos.test.mjs` comprueba que la tabla del frontend es igual a la del backend, y `permisos.integration` llama a cada ruta de la API con los cinco roles y exige 403 exactamente donde el rol no tiene permiso.
 
 ### Una regla atravesando las tres capas
 
@@ -51,7 +82,7 @@ La evaluación sigue el modelo de calidad del producto de ISO/IEC 25010:2023. Pa
 | **Compatibilidad** | API REST con JSON y OpenAPI; reportes `.xlsx`. | Swagger en `/api-docs` (en desarrollo); el Anexo A se genera desde el OpenAPI real; los Excel abren en Excel y LibreOffice. | **Alta.** Otro cliente podría usar la misma API. |
 | **Capacidad de interacción** (usabilidad) | Gestalt y Nielsen aplicados (5.1), componentes únicos para campos, filtros y diálogos, WCAG 2.1 AA (5.5). | Los 7 hallazgos de la auditoría se corrigieron; contraste verificado por una prueba automática; formularios con etiqueta en todos los campos (prueba de #60). | **Alta.** Pendiente: pruebas con usuarios reales de la unidad. |
 | **Fiabilidad** | Transacciones ACID en el repositorio; bloqueo de filas en ventas y mortalidad; respaldo diario verificado. | Pruebas que comprueban que una operación fallida no deja nada guardado («si el parto falla, tampoco queda la mortalidad») y que dos ventas simultáneas del mismo animal no se guardan ambas. Respaldos diarios, semanales y mensuales con restauración documentada. | **Alta.** Pendiente: escribir la auditoría dentro de la misma transacción (3.5). |
-| **Seguridad** | JWT, bcrypt, roles, aislamiento por granja, Helmet, CORS, límite de intentos de inicio de sesión y SQL parametrizado. | La cadena de guards rechaza con 401 o 403 antes del controlador; prueba de ids de ruta (`ids-de-ruta.integration`); cada escritura queda en `audit_log` con valores anterior y nuevo. | **Media-alta.** Pendiente (#69): unificar la matriz de permisos entre backend, frontend y documentación, y probar el 403 de cada endpoint por rol. |
+| **Seguridad** | JWT, bcrypt, roles, aislamiento por granja, Helmet, CORS, límite de intentos de inicio de sesión y SQL parametrizado. | La cadena de guards rechaza con 401 o 403 antes del controlador; prueba de ids de ruta (`ids-de-ruta.integration`); cada escritura queda en `audit_log` con valores anterior y nuevo. | **Alta.** Una sola matriz de permisos, igual en backend y frontend (una prueba falla si difieren), y una prueba que llama a cada endpoint con los cinco roles y exige el 403 donde corresponde. Una cuenta desactivada o con el rol cambiado pierde el acceso en la siguiente petición, y la auditoría no guarda hashes de contraseña (`seguridad.integration`). |
 | **Mantenibilidad** | Monolito modular con Clean Architecture; un puerto por agregado. | La capa de aplicación no importa Prisma ni la infraestructura, y el dominio no depende de NestJS. `cuyes` usa de `platform` solo un módulo y una constante de dominio. Tamaño por capa: dominio 487 líneas, aplicación 4 526, infraestructura 3 669, presentación 2 014. CI ejecuta pruebas, tipos y Docker en cada PR. | **Alta.** Pendiente: tipar los puertos (hoy `any`) y dividir componentes grandes como `Layout.tsx` (962 líneas) y `Dashboard.tsx` (790). |
 | **Flexibilidad** (portabilidad) | Configuración por variables de entorno; esquema SQL idempotente; contenedores. | El mismo `docker compose up -d` levanta el sistema en Windows y Linux; la migración se aplicó varias veces sobre la misma base sin cambios (#72). Las reglas de área por especie se extienden sin modificar `platform`. | **Alta.** Pendiente: una segunda especie para validar en la práctica la extensión por módulo. |
 | **Protección** (*safety*) | No borra datos: bajas lógicas, anulaciones con motivo y confirmación explícita antes de superar la capacidad de una jaula. | Las salidas guardan cómo estaba cada animal para poder anularlas; las acciones destructivas usan un botón rojo y piden confirmación. | **Adecuada** para el riesgo del sistema, que no controla equipos ni pone en peligro a personas o animales. |

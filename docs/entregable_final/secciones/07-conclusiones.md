@@ -18,14 +18,13 @@
 
 - La evaluación de desempeño se hizo con datos de demostración, no con el volumen de un año de producción.
 - La interfaz no se evaluó todavía con usuarios reales de la unidad.
-- Los permisos están repartidos entre backend, frontend y documentación, y no coinciden del todo (issue #69).
 - El caso de uso de sanidad (CU-05) no tiene pruebas automatizadas.
 
 ## Trabajo futuro
 
 | Mejora | Motivo | Sección relacionada |
 |------------------|--------------------------------------------|----------------|
-| Una sola matriz de permisos por rol, usada por backend y frontend, con pruebas de 403 por endpoint. | Seguridad y coherencia entre lo que se muestra y lo que se permite. | 5.2, 6.2 (#69) |
+| Pantalla de auditoría para el superadmin. | Hoy los registros sin granja (inicios de sesión, cambios de granjas) solo se consultan en la base de datos. | 5.2, 6.1 |
 | Tipar los puertos de repositorio con los contratos del Anexo A. | Hoy aceptan `any`, y el compilador no verifica el contrato. | 3.1, 3.6 |
 | Mover reglas del empadre, la venta y la jaula a entidades del dominio. | Dar a cada entidad la responsabilidad de su propia validez (experto en información). | 3.6 |
 | Escribir la auditoría dentro de la transacción de la operación. | Que nunca quede una operación sin su registro. | 3.5 |
