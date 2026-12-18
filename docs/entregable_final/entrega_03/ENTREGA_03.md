@@ -57,31 +57,34 @@ flowchart LR
     login["Inicio de sesión"] --> rol{"Rol"}
     rol -- superadmin --> usuarios["Usuarios y cuentas"]
     usuarios <--> granjas["Granjas"]
-    rol -- "admin / encargado" --> selg{"¿Más de una<br/>granja?"}
+    rol -- "admin · encargado<br/>supervisor · auxiliar" --> selg{"¿Más de una<br/>granja?"}
     selg -- sí --> elegir["Seleccionar granja"] --> panel
     selg -- no --> panel["Panel"]
     panel --- menu(("Menú"))
     menu --> flujo["Flujo de procesos"]
     menu --> eventos["Hub Eventos"]
+    menu --> ventas["Ventas<br/>(sin auxiliar)"]
     menu --> registro["Hub Animales y manejo"]
     menu --> estructura["Hub Estructura"]
     menu --> inventario["Inventario"]
     menu --> buscar["Búsqueda global"]
     menu --> config["Hub Configuración"]
-    eventos --> ev1["Empadres · Partos · Destetes<br/>Mortalidad · Pesajes · Sanidad<br/>Alertas · Ranking · Ventas"]
+    eventos --> ev1["Empadres · Partos · Destetes<br/>Mortalidad · Pesajes · Sanidad<br/>Alertas · Ranking"]
     registro --> rg1["Registro de animales · Hembras y machos<br/>reproductores · Cambios de categoría · Traslados"]
     estructura --> es1["Áreas · Jaulas"]
     config --> cf1["Catálogos"]
     config --> cf2["Usuarios · Auditoría<br/>(solo admin)"]
 ```
 
-<!-- Pendiente de #69: la matriz definitiva de permisos puede cambiar qué ve el superadmin y el encargado. -->
+El menú, las tarjetas de los hubs y los pasos de *Flujo de procesos* muestran solo las pantallas que el rol puede abrir; si alguien escribe una ruta no permitida, vuelve a su pantalla de inicio. Dentro de cada pantalla, los formularios y los botones de registrar, editar, anular y exportar solo aparecen con el permiso correspondiente; sin él, la pantalla queda en modo consulta con un aviso. Las decisiones vienen de una sola tabla de permisos (`permisos.ts`), igual en el frontend y en el backend (sección 6).
 
-| Rol | Pantalla de inicio | Qué ve |
-|------------|------------------|--------------------------------------------------------|
-| Superadmin | Usuarios y cuentas | Solo la administración de cuentas y granjas. |
-| Admin | Panel de la granja elegida | Todas las secciones, incluidas Usuarios y Auditoría. |
-| Encargado | Panel de la granja elegida | Todas las secciones operativas; no ve Usuarios ni Auditoría. |
+| Rol | Pantalla de inicio | Qué ve | Qué registra |
+|------------|------------------|----------------------------------|----------------------------------|
+| Superadmin | Usuarios y cuentas | Usuarios y Granjas. No entra a la operación de las granjas. | Cuentas, granjas y su asignación. |
+| Admin | Panel de la granja elegida | Todas las secciones, incluidas Usuarios y Auditoría. | Todo lo operativo, estructura, catálogos, configuración y anulaciones. |
+| Encargado | Panel de la granja elegida | Todas las secciones operativas; Estructura y Catálogos en consulta. | Animales, reproducción, pesajes, sanidad, traslados, mortalidad, ventas y conteos. |
+| Supervisor | Panel de la granja elegida | Lo mismo que el encargado, en consulta, más el consolidado institucional. | Transferencias entre granjas. |
+| Auxiliar | Panel de la granja elegida | Lo mismo que el encargado, sin Ventas. | Pesajes, tratamientos y traslados entre jaulas. |
 
 ## Prototipos de alta resolución
 

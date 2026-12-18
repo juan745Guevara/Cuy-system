@@ -55,7 +55,7 @@ Cada petición protegida lleva el token (`Authorization: Bearer`) y el contexto 
 | Pocas entidades de dominio | Algunas reglas viven en los servicios. | Moverlas a entidades (por ejemplo, `Jaula.puedeRecibir(n)`). |
 | Servicios que devuelven códigos HTTP | La capa de aplicación conoce la web. | Errores de dominio y un filtro de excepciones en presentación. |
 | `cuyes` consulta tablas de `platform` | Acoplamiento a nivel de base de datos. | Consumir los servicios públicos de `platform`. |
-| Más pruebas de integración que unitarias (104 de 145) | Las de integración necesitan PostgreSQL y son más lentas; las unitarias (41) ya prueban servicios con repositorios falsos, pero no cubren todos los casos de uso. | Extender las pruebas unitarias con puertos falsos a todos los casos de uso. |
+| Más pruebas de integración que unitarias (114 de 161) | Las de integración necesitan PostgreSQL y son más lentas; las unitarias (47) ya prueban servicios con repositorios falsos, pero no cubren todos los casos de uso. | Extender las pruebas unitarias con puertos falsos a todos los casos de uso. |
 
 ## Diagrama de paquetes
 

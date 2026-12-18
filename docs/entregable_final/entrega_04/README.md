@@ -26,7 +26,7 @@ Entrega final del curso Diseño Detallado de Software (Unidad IV, semana 16). Re
 | 9 | Código fuente funcional (todas las capas) | `backend/` y `frontend/`; prueba de concepto CU-01 en la sección 6.3 |
 | 10 | README | `README.md` en la raíz del repositorio |
 | 11 | Documentación del código | Comentarios en español en servicios, repositorios, componentes y `lib/` |
-| 12 | Pruebas básicas | `backend/test/` (145) y `frontend/test/` (30); se ejecutan en cada pull request |
+| 12 | Pruebas básicas | `backend/test/` (161) y `frontend/test/` (36); se ejecutan en cada pull request |
 | 13 | Presentación | Pendiente |
 | 14 | Defensa oral | Semana 16 |
 
