@@ -12,6 +12,7 @@ import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { ApiJsonBody } from '../../../shared/http/api-json-body.decorator';
 import { RolesGuard } from '../../../shared/guards/roles.guard';
 import { Roles } from '../../../shared/decorators/roles.decorator';
+import { ADMINISTRAN } from '../../../shared/auth/roles';
 import { CurrentUser } from '../../../shared/decorators/current-user.decorator';
 import { FarmId } from '../../../shared/decorators/farm-id.decorator';
 import { SpeciesName } from '../../../shared/decorators/species-name.decorator';
@@ -41,7 +42,7 @@ export class AreasController {
 
   @Post()
   @UseGuards(RolesGuard)
-  @Roles('superadmin', 'admin', 'encargado')
+  @Roles(...ADMINISTRAN)
   @ApiOperation({
     summary: 'Crear área',
     description:
@@ -64,7 +65,7 @@ export class AreasController {
 
   @Patch(':id')
   @UseGuards(RolesGuard)
-  @Roles('superadmin', 'admin', 'encargado')
+  @Roles(...ADMINISTRAN)
   @ApiOperation({
     summary: 'Editar área',
     description:
@@ -88,7 +89,7 @@ export class AreasController {
 
   @Patch(':id/deactivate')
   @UseGuards(RolesGuard)
-  @Roles('superadmin', 'admin', 'encargado')
+  @Roles(...ADMINISTRAN)
   @ApiOperation({ summary: 'Eliminar área (borrado lógico; sus jaulas quedan sin área)' })
   async deactivate(
     @FarmId() farmId: number,

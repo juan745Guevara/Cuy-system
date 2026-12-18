@@ -12,6 +12,7 @@ import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { ApiJsonBody } from '../../../shared/http/api-json-body.decorator';
 import { RolesGuard } from '../../../shared/guards/roles.guard';
 import { Roles } from '../../../shared/decorators/roles.decorator';
+import { consultaSalidas, REGISTRAN_MANEJO, SUPERVISAN } from '../../../shared/auth/roles';
 import { CurrentUser } from '../../../shared/decorators/current-user.decorator';
 import { UserFarms } from '../../../shared/decorators/user-farms.decorator';
 import { FarmId } from '../../../shared/decorators/farm-id.decorator';
@@ -29,8 +30,8 @@ export class MovementsController {
 
   @Get()
   @ApiOperation({ summary: 'Listar movimientos' })
-  async list(@FarmId() farmId: number) {
-    return unwrapServiceResult(await this.service.list(farmId));
+  async list(@FarmId() farmId: number, @CurrentUser() user: AuthUser) {
+    return unwrapServiceResult(await this.service.list(farmId, consultaSalidas(user.rol)));
   }
 
   @Get('overcapacity')
@@ -47,7 +48,7 @@ export class MovementsController {
 
   @Get('destination-cages/:farm_id')
   @UseGuards(RolesGuard)
-  @Roles('superadmin', 'admin', 'supervisor')
+  @Roles(...SUPERVISAN)
   @ApiOperation({ summary: 'Jaulas disponibles en otra granja (para traslados)' })
   async destinationCages(
     @FarmId() farmId: number,
@@ -70,9 +71,10 @@ export class MovementsController {
   async animalHistory(
     @FarmId() farmId: number,
     @Param('id_animal', IdPipe) animalId: number,
+    @CurrentUser() user: AuthUser,
   ) {
     return unwrapServiceResult(
-      await this.service.animalHistory({ farmId, animalId }),
+      await this.service.animalHistory({ farmId, animalId, conTransferencias: consultaSalidas(user.rol) }),
     );
   }
 
@@ -82,19 +84,21 @@ export class MovementsController {
     @FarmId() farmId: number,
     @Param('cage_id', IdPipe) cageId: number,
     @Query() query: Record<string, string>,
+    @CurrentUser() user: AuthUser,
   ) {
     return unwrapServiceResult(
       await this.service.cageHistory({
         farmId,
         jaulaId: cageId,
         query,
+        conTransferencias: consultaSalidas(user.rol),
       }),
     );
   }
 
   @Post('relocate')
   @UseGuards(RolesGuard)
-  @Roles('superadmin', 'admin', 'encargado', 'auxiliar', 'supervisor')
+  @Roles(...REGISTRAN_MANEJO)
   @ApiOperation({
     summary: 'Reubicar animales dentro de la granja',
     description: 'Enviar `ids_animales` o `id_recinto_origen_completa` para mover toda una jaula.',
@@ -123,7 +127,7 @@ export class MovementsController {
 
   @Post('transfer')
   @UseGuards(RolesGuard)
-  @Roles('superadmin', 'admin', 'supervisor')
+  @Roles(...SUPERVISAN)
   @ApiOperation({ summary: 'Trasladar animales a otra granja de la misma especie' })
   @ApiJsonBody(
     {

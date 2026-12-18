@@ -13,6 +13,7 @@ import { ApiBody, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { ApiJsonBody } from '../../../shared/http/api-json-body.decorator';
 import { RolesGuard } from '../../../shared/guards/roles.guard';
 import { Roles } from '../../../shared/decorators/roles.decorator';
+import { ADMINISTRAN, REGISTRAN_MANEJO } from '../../../shared/auth/roles';
 import { CurrentUser } from '../../../shared/decorators/current-user.decorator';
 import { FarmId } from '../../../shared/decorators/farm-id.decorator';
 import { AuthUser } from '../../../shared/auth/auth-user.types';
@@ -57,7 +58,7 @@ export class WeighingsController {
 
   @Post('batch')
   @UseGuards(RolesGuard)
-  @Roles('superadmin', 'admin', 'encargado', 'auxiliar', 'supervisor')
+  @Roles(...REGISTRAN_MANEJO)
   @ApiOperation({ summary: 'Registrar pesajes por lote' })
   @ApiJsonBody(
     {
@@ -83,7 +84,7 @@ export class WeighingsController {
 
   @Post()
   @UseGuards(RolesGuard)
-  @Roles('superadmin', 'admin', 'encargado', 'auxiliar', 'supervisor')
+  @Roles(...REGISTRAN_MANEJO)
   @ApiOperation({ summary: 'Registrar pesaje individual' })
   @ApiJsonBody(
     {
@@ -106,7 +107,7 @@ export class WeighingsController {
 
   @Put('ranges')
   @UseGuards(RolesGuard)
-  @Roles('superadmin', 'admin', 'encargado')
+  @Roles(...ADMINISTRAN)
   @ApiOperation({
     summary: 'Actualizar rangos de peso',
     description: 'Objeto con una entrada por categoría: `{ "<categoria>": { "min": number, "max": number } }`.',

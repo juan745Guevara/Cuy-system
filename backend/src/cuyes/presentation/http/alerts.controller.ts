@@ -11,6 +11,7 @@ import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { ApiJsonBody } from '../../../shared/http/api-json-body.decorator';
 import { RolesGuard } from '../../../shared/guards/roles.guard';
 import { Roles } from '../../../shared/decorators/roles.decorator';
+import { ADMINISTRAN, OPERAN } from '../../../shared/auth/roles';
 import { CurrentUser } from '../../../shared/decorators/current-user.decorator';
 import { FarmId } from '../../../shared/decorators/farm-id.decorator';
 import { AuthUser } from '../../../shared/auth/auth-user.types';
@@ -38,7 +39,7 @@ export class AlertsController {
 
   @Put('config')
   @UseGuards(RolesGuard)
-  @Roles('superadmin', 'admin', 'supervisor')
+  @Roles(...ADMINISTRAN)
   @ApiOperation({
     summary: 'Guardar configuración de alertas',
     description: 'Acepta `{ items: [...] }` o directamente un arreglo de configuraciones.',
@@ -56,7 +57,7 @@ export class AlertsController {
 
   @Post('discard')
   @UseGuards(RolesGuard)
-  @Roles('superadmin', 'admin', 'encargado', 'supervisor', 'auxiliar')
+  @Roles(...OPERAN)
   @ApiOperation({ summary: 'Descartar una alerta' })
   @ApiJsonBody(
     { tipo: 'string', id_animal: 'integer', id_referencia: 'integer', motivo: 'string' },

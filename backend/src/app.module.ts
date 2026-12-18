@@ -6,7 +6,6 @@ import { SharedDepsModule } from './shared/deps/shared-deps.module';
 import { PlatformModule } from './platform/platform.module';
 import { CuyesModule } from './cuyes/cuyes.module';
 import { HealthController } from './health.controller';
-import { SuperadminScopeGuard } from './shared/guards/superadmin-scope.guard';
 
 @Module({
   imports: [
@@ -17,9 +16,6 @@ import { SuperadminScopeGuard } from './shared/guards/superadmin-scope.guard';
     CuyesModule,
   ],
   controllers: [HealthController],
-  providers: [
-    { provide: APP_GUARD, useClass: ThrottlerGuard },
-    { provide: APP_GUARD, useClass: SuperadminScopeGuard },
-  ],
+  providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })
 export class AppModule {}

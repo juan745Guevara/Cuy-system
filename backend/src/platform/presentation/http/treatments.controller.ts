@@ -13,6 +13,7 @@ import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { ApiJsonBody } from '../../../shared/http/api-json-body.decorator';
 import { RolesGuard } from '../../../shared/guards/roles.guard';
 import { Roles } from '../../../shared/decorators/roles.decorator';
+import { OPERAN, REGISTRAN_MANEJO } from '../../../shared/auth/roles';
 import { CurrentUser } from '../../../shared/decorators/current-user.decorator';
 import { FarmId } from '../../../shared/decorators/farm-id.decorator';
 import { AuthUser } from '../../../shared/auth/auth-user.types';
@@ -46,7 +47,7 @@ export class TreatmentsController {
 
   @Post()
   @UseGuards(RolesGuard)
-  @Roles('superadmin', 'admin', 'encargado', 'auxiliar', 'supervisor')
+  @Roles(...REGISTRAN_MANEJO)
   @ApiOperation({
     summary: 'Registrar tratamiento',
     description: 'Destino: un animal (`id_animal`), varios (`ids_animales`), una jaula (`id_recinto`) o un área (`id_area`).',
@@ -85,7 +86,7 @@ export class TreatmentsController {
 
   @Patch(':id/complete')
   @UseGuards(RolesGuard)
-  @Roles('superadmin', 'admin', 'encargado', 'auxiliar', 'supervisor')
+  @Roles(...OPERAN)
   @ApiOperation({ summary: 'Finalizar tratamiento' })
   @ApiJsonBody({ motivo_cierre: 'string' })
   async complete(

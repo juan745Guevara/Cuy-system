@@ -12,6 +12,7 @@ import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { ApiJsonBody } from '../../../shared/http/api-json-body.decorator';
 import { RolesGuard } from '../../../shared/guards/roles.guard';
 import { Roles } from '../../../shared/decorators/roles.decorator';
+import { OPERAN } from '../../../shared/auth/roles';
 import { CurrentUser } from '../../../shared/decorators/current-user.decorator';
 import { FarmId } from '../../../shared/decorators/farm-id.decorator';
 import { AuthUser } from '../../../shared/auth/auth-user.types';
@@ -73,7 +74,7 @@ export class BreedingsController {
 
   @Post('breeding-females')
   @UseGuards(RolesGuard)
-  @Roles('superadmin', 'admin', 'encargado', 'auxiliar')
+  @Roles(...OPERAN)
   @ApiOperation({ summary: 'Registrar hembra reproductora' })
   @BREEDER_BODY
   async createBreedingFemale(
@@ -92,7 +93,7 @@ export class BreedingsController {
 
   @Post('breeding-males')
   @UseGuards(RolesGuard)
-  @Roles('superadmin', 'admin', 'encargado', 'auxiliar')
+  @Roles(...OPERAN)
   @ApiOperation({ summary: 'Registrar macho reproductor' })
   @BREEDER_BODY
   async createBreedingMale(
@@ -111,7 +112,7 @@ export class BreedingsController {
 
   @Post()
   @UseGuards(RolesGuard)
-  @Roles('superadmin', 'admin', 'encargado', 'auxiliar')
+  @Roles(...OPERAN)
   @ApiOperation({ summary: 'Crear empadre' })
   @ApiJsonBody(
     {
@@ -138,7 +139,7 @@ export class BreedingsController {
 
   @Post(':id/close')
   @UseGuards(RolesGuard)
-  @Roles('superadmin', 'admin', 'encargado', 'auxiliar')
+  @Roles(...OPERAN)
   @ApiOperation({ summary: 'Cerrar empadre y devolver el macho a una jaula' })
   @ApiJsonBody({ id_recinto_retorno: 'integer', peso_despues: 'number', fecha: 'date' }, ['id_recinto_retorno'])
   async closeBreeding(
@@ -159,7 +160,7 @@ export class BreedingsController {
 
   @Patch(':id/females/:femaleId')
   @UseGuards(RolesGuard)
-  @Roles('superadmin', 'admin', 'encargado', 'auxiliar')
+  @Roles(...OPERAN)
   @ApiOperation({ summary: 'Registrar resultado de una hembra en el empadre' })
   @ApiJsonBody({ resultado: 'string', fecha: 'date' }, ['resultado', 'fecha'])
   async updateFemaleResult(

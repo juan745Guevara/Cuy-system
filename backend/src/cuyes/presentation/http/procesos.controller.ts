@@ -1,5 +1,8 @@
 import { Controller, Get, Inject } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
+import { consultaSalidas } from '../../../shared/auth/roles';
+import { AuthUser } from '../../../shared/auth/auth-user.types';
+import { CurrentUser } from '../../../shared/decorators/current-user.decorator';
 import { FarmId } from '../../../shared/decorators/farm-id.decorator';
 import { FarmScope } from '../../../shared/decorators/farm-scope.decorator';
 import { unwrapServiceResult } from '../../../shared/http/service-result';
@@ -14,8 +17,9 @@ export class ProcesosController {
   @Get('resumen')
   @ApiOperation({
     summary: 'Resumen por fase del flujo BPMN (Crianza → Reproducción → Ventas)',
+    description: 'La fase de ventas se omite para los roles sin acceso a ventas.',
   })
-  async resumen(@FarmId() farmId: number) {
-    return unwrapServiceResult(await this.service.resumen(farmId));
+  async resumen(@FarmId() farmId: number, @CurrentUser() user: AuthUser) {
+    return unwrapServiceResult(await this.service.resumen(farmId, consultaSalidas(user.rol)));
   }
 }

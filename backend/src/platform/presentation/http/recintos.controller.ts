@@ -13,6 +13,7 @@ import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { ApiJsonBody } from '../../../shared/http/api-json-body.decorator';
 import { RolesGuard } from '../../../shared/guards/roles.guard';
 import { Roles } from '../../../shared/decorators/roles.decorator';
+import { ADMINISTRAN } from '../../../shared/auth/roles';
 import { CurrentUser } from '../../../shared/decorators/current-user.decorator';
 import { FarmId } from '../../../shared/decorators/farm-id.decorator';
 import { FarmScope } from '../../../shared/decorators/farm-scope.decorator';
@@ -49,7 +50,7 @@ export class RecintosController {
 
   @Post()
   @UseGuards(RolesGuard)
-  @Roles('superadmin', 'admin', 'encargado')
+  @Roles(...ADMINISTRAN)
   @ApiOperation({ summary: 'Crear jaula', description: '`id_area` es opcional: la jaula puede quedar sin área.' })
   @ApiJsonBody(
     { codigo: 'string', id_area: 'integer', capacidad_maxima: 'integer' },
@@ -67,7 +68,7 @@ export class RecintosController {
 
   @Patch(':id/deactivate')
   @UseGuards(RolesGuard)
-  @Roles('superadmin', 'admin', 'encargado')
+  @Roles(...ADMINISTRAN)
   @ApiOperation({ summary: 'Eliminar jaula (borrado lógico; debe estar vacía)' })
   async deactivate(
     @FarmId() farmId: number,
@@ -85,7 +86,7 @@ export class RecintosController {
 
   @Patch(':id')
   @UseGuards(RolesGuard)
-  @Roles('superadmin', 'admin', 'encargado')
+  @Roles(...ADMINISTRAN)
   @ApiOperation({ summary: 'Editar jaula', description: '`id_area: null` quita la jaula de su área.' })
   @ApiJsonBody({ codigo: 'string', id_area: 'integer', capacidad_maxima: 'integer' })
   async update(

@@ -13,6 +13,7 @@ import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { ApiJsonBody } from '../../../shared/http/api-json-body.decorator';
 import { RolesGuard } from '../../../shared/guards/roles.guard';
 import { Roles } from '../../../shared/decorators/roles.decorator';
+import { consultaSalidas, OPERAN } from '../../../shared/auth/roles';
 import { CurrentUser } from '../../../shared/decorators/current-user.decorator';
 import { FarmId } from '../../../shared/decorators/farm-id.decorator';
 import { AuthUser } from '../../../shared/auth/auth-user.types';
@@ -41,15 +42,19 @@ export class AnimalsController {
 
   @Get('search/:codigo')
   @ApiOperation({ summary: 'Buscar animal por código' })
-  async findByCode(@FarmId() farmId: number, @Param('codigo') codigo: string) {
+  async findByCode(
+    @FarmId() farmId: number,
+    @Param('codigo') codigo: string,
+    @CurrentUser() user: AuthUser,
+  ) {
     return unwrapServiceResult(
-      await this.service.findByCode({ farmId, codigoRaw: codigo }),
+      await this.service.findByCode({ farmId, codigoRaw: codigo, conTransferencias: consultaSalidas(user.rol) }),
     );
   }
 
   @Post()
   @UseGuards(RolesGuard)
-  @Roles('superadmin', 'admin', 'encargado', 'auxiliar')
+  @Roles(...OPERAN)
   @ApiOperation({ summary: 'Registrar animal' })
   @ApiJsonBody(
     {
@@ -77,7 +82,7 @@ export class AnimalsController {
 
   @Patch(':id')
   @UseGuards(RolesGuard)
-  @Roles('superadmin', 'admin', 'encargado', 'auxiliar')
+  @Roles(...OPERAN)
   @ApiOperation({ summary: 'Editar o dar de baja un animal' })
   @ApiJsonBody({
     estado: { type: 'string', description: "'activo' o el estado de baja" },

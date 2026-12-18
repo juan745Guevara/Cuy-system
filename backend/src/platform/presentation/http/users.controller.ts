@@ -15,6 +15,7 @@ import { JwtAuthGuard } from '../../../shared/guards/jwt-auth.guard';
 import { LoadUserFarmsGuard } from '../../../shared/guards/load-user-farms.guard';
 import { RolesGuard } from '../../../shared/guards/roles.guard';
 import { Roles } from '../../../shared/decorators/roles.decorator';
+import { ADMINISTRAN } from '../../../shared/auth/roles';
 import { CurrentUser } from '../../../shared/decorators/current-user.decorator';
 import { AuthUser } from '../../../shared/auth/auth-user.types';
 import { unwrapServiceResult } from '../../../shared/http/service-result';
@@ -25,7 +26,7 @@ import { IdPipe } from '../../../shared/http/id.pipe';
 @ApiBearerAuth('jwt')
 @Controller('users')
 @UseGuards(JwtAuthGuard, RolesGuard)
-@Roles('superadmin', 'admin')
+@Roles(...ADMINISTRAN)
 export class UsersController {
   constructor(@Inject(USERS_SERVICE) private readonly usersService: any) {}
 

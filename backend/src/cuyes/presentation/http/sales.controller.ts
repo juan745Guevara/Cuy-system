@@ -10,6 +10,7 @@ import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { ApiJsonBody } from '../../../shared/http/api-json-body.decorator';
 import { RolesGuard } from '../../../shared/guards/roles.guard';
 import { Roles } from '../../../shared/decorators/roles.decorator';
+import { OPERAN, CONSULTAN_SALIDAS } from '../../../shared/auth/roles';
 import { CurrentUser } from '../../../shared/decorators/current-user.decorator';
 import { FarmId } from '../../../shared/decorators/farm-id.decorator';
 import { AuthUser } from '../../../shared/auth/auth-user.types';
@@ -24,12 +25,16 @@ export class SalesController {
   constructor(@Inject(SALES_SERVICE) private readonly service: any) {}
 
   @Get('discards')
+  @UseGuards(RolesGuard)
+  @Roles(...CONSULTAN_SALIDAS)
   @ApiOperation({ summary: 'Animales marcados para descarte (vendibles)' })
   async listDiscards(@FarmId() farmId: number) {
     return unwrapServiceResult(await this.service.listDiscards(farmId));
   }
 
   @Get()
+  @UseGuards(RolesGuard)
+  @Roles(...CONSULTAN_SALIDAS)
   @ApiOperation({ summary: 'Listar ventas' })
   async list(@FarmId() farmId: number) {
     return unwrapServiceResult(await this.service.list(farmId));
@@ -37,7 +42,7 @@ export class SalesController {
 
   @Post('discards')
   @UseGuards(RolesGuard)
-  @Roles('superadmin', 'admin', 'encargado', 'auxiliar')
+  @Roles(...OPERAN)
   @ApiOperation({ summary: 'Vender animales de descarte con un comprobante de la caja UNAS' })
   @ApiJsonBody(
     {
@@ -63,7 +68,7 @@ export class SalesController {
 
   @Post()
   @UseGuards(RolesGuard)
-  @Roles('superadmin', 'admin', 'encargado', 'auxiliar')
+  @Roles(...OPERAN)
   @ApiOperation({ summary: 'Registrar venta de uno o varios animales con un comprobante de la caja UNAS' })
   @ApiJsonBody(
     {

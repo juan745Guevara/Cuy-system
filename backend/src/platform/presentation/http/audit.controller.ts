@@ -15,6 +15,7 @@ import { LoadUserFarmsGuard } from '../../../shared/guards/load-user-farms.guard
 import { FarmAccessGuard } from '../../../shared/guards/farm-access.guard';
 import { RolesGuard } from '../../../shared/guards/roles.guard';
 import { Roles } from '../../../shared/decorators/roles.decorator';
+import { OPERAN, SUPERVISAN } from '../../../shared/auth/roles';
 import { CurrentUser } from '../../../shared/decorators/current-user.decorator';
 import { FarmId } from '../../../shared/decorators/farm-id.decorator';
 import { AuthUser } from '../../../shared/auth/auth-user.types';
@@ -27,17 +28,22 @@ import { IdPipe } from '../../../shared/http/id.pipe';
 @ApiHeader({ name: 'x-farm-id', description: 'ID de la granja activa', required: true })
 @Controller('audit')
 @UseGuards(JwtAuthGuard, LoadUserFarmsGuard, FarmAccessGuard, RolesGuard)
-@Roles('superadmin', 'admin', 'supervisor', 'encargado')
 export class AuditController {
   constructor(@Inject(AUDIT_SERVICE) private readonly auditService: any) {}
 
   @Get()
+  @Roles(...SUPERVISAN)
   @ApiOperation({ summary: 'Bitácora de auditoría de la granja' })
-  async list(@FarmId() farmId: number, @Query() query: Record<string, string>) {
-    return unwrapServiceResult(await this.auditService.list(farmId, query));
+  async list(
+    @FarmId() farmId: number,
+    @CurrentUser() user: AuthUser,
+    @Query() query: Record<string, string>,
+  ) {
+    return unwrapServiceResult(await this.auditService.list(farmId, query, user.rol));
   }
 
   @Post('void/mortality/:id')
+  @Roles(...OPERAN)
   @ApiOperation({ summary: 'Anular un registro de mortalidad' })
   @ApiJsonBody({ motivo: 'string' }, ['motivo'])
   async voidMortality(
@@ -57,6 +63,7 @@ export class AuditController {
   }
 
   @Post('void/sale/:id')
+  @Roles(...OPERAN)
   @ApiOperation({ summary: 'Anular una venta' })
   @ApiJsonBody({ motivo: 'string' }, ['motivo'])
   async voidSale(

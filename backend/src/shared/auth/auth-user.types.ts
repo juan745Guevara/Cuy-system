@@ -1,7 +1,9 @@
+import { Rol } from './roles';
+
 export type AuthUser = {
   id: number;
   email: string;
-  rol: string;
+  rol: Rol;
   nombre: string;
 };
 

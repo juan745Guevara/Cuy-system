@@ -3,6 +3,7 @@ import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { ApiJsonBody } from '../../../shared/http/api-json-body.decorator';
 import { RolesGuard } from '../../../shared/guards/roles.guard';
 import { Roles } from '../../../shared/decorators/roles.decorator';
+import { OPERAN, SUPERVISAN } from '../../../shared/auth/roles';
 import { CurrentUser } from '../../../shared/decorators/current-user.decorator';
 import { AuthUser } from '../../../shared/auth/auth-user.types';
 import { UserFarms } from '../../../shared/decorators/user-farms.decorator';
@@ -63,7 +64,7 @@ export class InventoryController {
 
   @Post('counts')
   @UseGuards(RolesGuard)
-  @Roles('superadmin', 'admin', 'encargado', 'supervisor', 'auxiliar')
+  @Roles(...OPERAN)
   @ApiOperation({ summary: 'Registrar conteo físico de una jaula y conciliarlo con el sistema' })
   @ApiJsonBody(
     {
@@ -87,6 +88,8 @@ export class InventoryController {
   }
 
   @Get('consolidated')
+  @UseGuards(RolesGuard)
+  @Roles(...SUPERVISAN)
   @ApiOperation({ summary: 'Inventario consolidado de todas las granjas del usuario' })
   async consolidated(
     @UserFarms() userFarms: UserFarm[],

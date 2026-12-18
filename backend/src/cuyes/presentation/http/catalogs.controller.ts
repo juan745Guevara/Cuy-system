@@ -12,6 +12,7 @@ import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { ApiJsonBody } from '../../../shared/http/api-json-body.decorator';
 import { RolesGuard } from '../../../shared/guards/roles.guard';
 import { Roles } from '../../../shared/decorators/roles.decorator';
+import { ADMINISTRAN, OPERAN } from '../../../shared/auth/roles';
 import { CurrentUser } from '../../../shared/decorators/current-user.decorator';
 import { FarmId } from '../../../shared/decorators/farm-id.decorator';
 import { AuthUser } from '../../../shared/auth/auth-user.types';
@@ -34,7 +35,7 @@ export class CatalogsController {
 
   @Post('breeds')
   @UseGuards(RolesGuard)
-  @Roles('superadmin', 'admin')
+  @Roles(...ADMINISTRAN)
   @ApiOperation({ summary: 'Crear raza' })
   @ApiJsonBody({ nombre: 'string' }, ['nombre'])
   async createBreed(
@@ -55,7 +56,7 @@ export class CatalogsController {
 
   @Post('categories')
   @UseGuards(RolesGuard)
-  @Roles('superadmin', 'admin')
+  @Roles(...ADMINISTRAN)
   @ApiOperation({ summary: 'Crear categoría' })
   @ApiJsonBody({ nombre: 'string', proposito_area: 'string' }, ['nombre'])
   async createCategory(
@@ -70,7 +71,7 @@ export class CatalogsController {
 
   @Patch('breeds/:id/deactivate')
   @UseGuards(RolesGuard)
-  @Roles('superadmin', 'admin')
+  @Roles(...ADMINISTRAN)
   @ApiOperation({ summary: 'Desactivar raza' })
   async deactivateBreed(
     @FarmId() farmId: number,
@@ -84,7 +85,7 @@ export class CatalogsController {
 
   @Patch('categories/:id/deactivate')
   @UseGuards(RolesGuard)
-  @Roles('superadmin', 'admin')
+  @Roles(...ADMINISTRAN)
   @ApiOperation({ summary: 'Desactivar categoría' })
   async deactivateCategory(
     @FarmId() farmId: number,
@@ -104,7 +105,7 @@ export class CatalogsController {
 
   @Post('transitions/apply')
   @UseGuards(RolesGuard)
-  @Roles('superadmin', 'admin', 'encargado')
+  @Roles(...OPERAN)
   @ApiOperation({ summary: 'Confirmar cambios de categoría por edad' })
   @ApiJsonBody({ ids_animales: 'integer[]' }, ['ids_animales'])
   async applyTransitions(

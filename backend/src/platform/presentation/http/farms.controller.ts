@@ -16,6 +16,7 @@ import { JwtAuthGuard } from '../../../shared/guards/jwt-auth.guard';
 import { LoadUserFarmsGuard } from '../../../shared/guards/load-user-farms.guard';
 import { RolesGuard } from '../../../shared/guards/roles.guard';
 import { Roles } from '../../../shared/decorators/roles.decorator';
+import { SOLO_SUPERADMIN, ADMINISTRAN } from '../../../shared/auth/roles';
 import { CurrentUser } from '../../../shared/decorators/current-user.decorator';
 import { UserFarms } from '../../../shared/decorators/user-farms.decorator';
 import { AuthUser, UserFarm } from '../../../shared/auth/auth-user.types';
@@ -30,7 +31,8 @@ export class FarmsController {
   constructor(@Inject(FARMS_SERVICE) private readonly farmsService: any) {}
 
   @Get()
-  @UseGuards(JwtAuthGuard, LoadUserFarmsGuard)
+  @UseGuards(JwtAuthGuard, LoadUserFarmsGuard, RolesGuard)
+  @Roles(...ADMINISTRAN)
   @ApiOperation({ summary: 'Granjas accesibles para el usuario' })
   list(@UserFarms() userFarms: UserFarm[]) {
     return unwrapServiceResult(this.farmsService.list(userFarms));
@@ -38,7 +40,7 @@ export class FarmsController {
 
   @Post()
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles('superadmin')
+  @Roles(...SOLO_SUPERADMIN)
   @ApiOperation({
     summary: 'Crear granja',
     description:
@@ -64,7 +66,7 @@ export class FarmsController {
 
   @Patch(':id')
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles('superadmin')
+  @Roles(...SOLO_SUPERADMIN)
   @ApiOperation({
     summary: 'Editar granja',
     description: 'Cambia nombre y ubicación. La especie no se puede cambiar.',
@@ -82,7 +84,7 @@ export class FarmsController {
 
   @Patch(':id/deactivate')
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles('superadmin')
+  @Roles(...SOLO_SUPERADMIN)
   @ApiOperation({ summary: 'Eliminar granja (borrado lógico: queda inactiva)' })
   async deactivate(@CurrentUser() user: AuthUser, @Param('id', IdPipe) id: number) {
     return unwrapServiceResult(
@@ -96,8 +98,11 @@ export class FarmsController {
 
   @Put(':id/users')
   @UseGuards(JwtAuthGuard, LoadUserFarmsGuard, RolesGuard)
-  @Roles('superadmin', 'admin')
-  @ApiOperation({ summary: 'Reemplazar los usuarios asignados a la granja' })
+  @Roles(...ADMINISTRAN)
+  @ApiOperation({
+    summary: 'Reemplazar los usuarios asignados a la granja',
+    description: 'El administrador solo puede agregar o quitar las cuentas que creó.',
+  })
   @ApiJsonBody({ usuario_ids: 'integer[]' }, ['usuario_ids'])
   async assignUsers(
     @CurrentUser() user: AuthUser,
