@@ -7,6 +7,7 @@ import { page as s, theme } from '@/lib/ui';
 import { propositoLabel } from '@/lib/areas';
 import { useAuth } from '../context/AuthContext';
 
+import { soles } from '@/lib/formato';
 const BusquedaGlobal = () => {
   const { user } = useAuth();
   // Solo el administrador puede listar usuarios; a los demás /users les responde 403.
@@ -241,7 +242,7 @@ const BusquedaGlobal = () => {
             { id: 'animales', label: 'Cuyes / Animales', count: resAnimales.length },
             { id: 'jaulas', label: 'Jaulas & Áreas', count: resJaulas.length + resAreas.length },
             { id: 'eventos', label: 'Eventos (Partos/Empadres/Bajas)', count: totalEventosCount },
-            { id: 'ventas', label: 'Ventas (S/.)', count: resVentas.length },
+            { id: 'ventas', label: 'Ventas (S/)', count: resVentas.length },
           ].map((tab) => {
             const active = activeTab === tab.id;
             return (
@@ -470,7 +471,7 @@ const BusquedaGlobal = () => {
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
                   <strong style={{ color: '#2E7D32', fontSize: '1.1rem' }}>
-                    S/. {v.precio != null ? Number(v.precio).toFixed(2) : '0.00'}
+                    {soles(v.precio ?? 0)}
                   </strong>
                   <span style={{ fontSize: '0.78rem', color: theme.muted }}>{v.fecha}</span>
                 </div>

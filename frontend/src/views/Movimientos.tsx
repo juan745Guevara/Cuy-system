@@ -6,7 +6,7 @@ import { page as s } from '@/lib/ui';
 import { listarAnimales } from '@/lib/animales';
 import SelectorAnimal from '@/components/SelectorAnimal';
 import { clearDraft, loadDraft, saveDraft } from '@/lib/draftForm';
-import { hoyLocal } from '@/lib/fechas';
+import { hoyLocal, fechaCorta } from '@/lib/fechas';
 import { mensajeDeError } from '@/lib/errores';
 import { nombreConProposito, propositoLabel } from '@/lib/areas';
 import { Campo } from '@/components/Campo';
@@ -437,7 +437,7 @@ const Movimientos = () => {
             <tbody>
               {history.map((h) => (
                 <tr key={h.id}>
-                  <td style={s.td}>{String(h.fecha).slice(0, 10)}</td>
+                  <td style={s.td}>{fechaCorta(h.fecha)}</td>
                   <td style={s.td}>{h.tipo}</td>
                   <td style={s.td}>
                     {h.granja_origen || ''} {h.jaula_origen || '—'}
@@ -522,7 +522,7 @@ const Movimientos = () => {
             <tbody>
               {recientes.map((m) => (
                 <tr key={m.id}>
-                  <td style={s.td}>{String(m.fecha).slice(0, 10)}</td>
+                  <td style={s.td}>{fechaCorta(m.fecha)}</td>
                   <td style={s.td}>{m.codigo}</td>
                   <td style={s.td}>{m.tipo}</td>
                   <td style={s.td}>

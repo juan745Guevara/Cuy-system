@@ -39,7 +39,7 @@ const Login = () => {
     width: '100%',
     padding: '0.8rem 1rem',
     marginBottom: '1rem',
-    border: `1px solid ${theme.border}`,
+    border: `1px solid ${theme.borderInput}`,
     borderRadius: theme.radiusSm,
     background: '#FFFEFB',
     color: theme.ink,

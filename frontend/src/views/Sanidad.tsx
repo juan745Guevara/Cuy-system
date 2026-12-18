@@ -6,7 +6,7 @@ import { page as s } from '@/lib/ui';
 import { listarAnimales } from '@/lib/animales';
 import SelectorAnimal from '@/components/SelectorAnimal';
 import { clearDraft, loadDraft, saveDraft } from '@/lib/draftForm';
-import { hoyLocal } from '@/lib/fechas';
+import { hoyLocal, fechaCorta } from '@/lib/fechas';
 import { mensajeDeError } from '@/lib/errores';
 import { pedirMotivo } from '@/components/Confirmaciones';
 import { Campo } from '@/components/Campo';
@@ -272,8 +272,8 @@ const Sanidad = () => {
                 <td style={s.td}>{t.producto}</td>
                 <td style={s.td}>{t.codigo || 'grupo'}</td>
                 <td style={s.td}>{t.area || '—'}</td>
-                <td style={s.td}>{String(t.fecha_inicio).slice(0, 10)}</td>
-                <td style={s.td}>{String(t.fecha_termino).slice(0, 10)}</td>
+                <td style={s.td}>{fechaCorta(t.fecha_inicio)}</td>
+                <td style={s.td}>{fechaCorta(t.fecha_termino) || '—'}</td>
                 <td style={s.td}>
                   <button type="button" style={s.btnDanger} onClick={() => complete(t.id)}>
                     Terminar
@@ -322,8 +322,8 @@ const Sanidad = () => {
               <td style={s.td}>{t.tipo}</td>
               <td style={s.td}>{t.producto}</td>
               <td style={s.td}>{t.estado}</td>
-              <td style={s.td}>{String(t.fecha_inicio).slice(0, 10)}</td>
-              <td style={s.td}>{String(t.fecha_termino).slice(0, 10)}</td>
+              <td style={s.td}>{fechaCorta(t.fecha_inicio)}</td>
+              <td style={s.td}>{fechaCorta(t.fecha_termino) || '—'}</td>
             </tr>
           ))}
         </tbody>

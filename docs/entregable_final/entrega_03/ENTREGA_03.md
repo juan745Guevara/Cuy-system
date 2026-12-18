@@ -162,11 +162,12 @@ La paleta toma los colores institucionales de la Facultad de Zootecnia: un grana
 | Fondo | `cream` | `#F4EDE2` | Fondo general de la aplicación. |
 | Superficie | `creamSoft` / `white` | `#FFFCFA` / `#FFFFFF` | Tarjetas, tablas y campos. |
 | Texto | `ink` | `#2C181A` | Texto principal. |
-| Texto secundario | `muted` | `#7A6358` | Descripciones, ayudas y contadores. |
+| Texto secundario | `muted` | `#705A4F` | Descripciones, ayudas y contadores. |
 | Borde | `border` | `#E0D3BF` | Separadores de tarjetas y tablas. |
+| Borde de campos | `borderInput` | `#96806E` | Contorno de campos, selectores y buscadores. |
 | Error | `danger` sobre `errorBg` | `#9B1C1F` / `#FBECEC` | Mensajes de error y acciones destructivas. |
-| Correcto | `success` | `#15803D` | Confirmaciones y ocupación normal. |
-| Advertencia | `warning` | `#B45309` | Plazos próximos y ocupación al límite. |
+| Correcto | `success` | `#166534` | Confirmaciones y ocupación normal. |
+| Advertencia | `warning` | `#9A4A0B` | Plazos próximos y ocupación al límite. |
 
 ### Tipografía
 
@@ -202,17 +203,17 @@ El objetivo es el nivel AA de WCAG 2.1. La tabla resume los criterios que más a
 |------------------|--------|--------------------------------------|--------------------------------------------------------|
 | 1.1.1 Contenido no textual | A | Los íconos decorativos llevan `aria-hidden`; los botones que solo tienen ícono llevan `aria-label`. | 43 `aria-label` y 17 `aria-hidden` en el frontend. |
 | 1.3.1 Información y relaciones | A | Etiquetas `<label>` asociadas a cada control (`Campo`), tablas con encabezados `<th>`, regiones con rol (`role="search"` en los filtros, `role="dialog"` o `"alertdialog"` en las ventanas). | Revisión del código de los componentes. |
-| 1.4.3 Contraste mínimo (texto) | AA | Texto principal sobre fondo: 14,4:1 a 16,8:1; texto secundario: 4,8:1 a 5,6:1; texto blanco en botones granates: 10,9:1; error sobre su fondo: 7,1:1. Todos superan 4,5:1. | Tabla de contrastes más abajo. |
+| 1.4.3 Contraste mínimo (texto) | AA | Todo color de texto del tema supera 4,5:1 sobre todos los fondos: texto principal 14,4:1 a 16,8:1; texto secundario 4,7:1 a 6,4:1; texto blanco en botones granates 10,9:1. | Tabla de contrastes y prueba automática `test/hallazgos-gui.test.mjs`. |
 | 1.4.4 Cambio de tamaño del texto | AA | Tamaños en `rem` y títulos fluidos; la página se puede ampliar al 200 % sin perder contenido. | Prueba con el zoom del navegador. |
 | 1.4.10 Reajuste del contenido | AA | Diseño adaptable hasta 320 px de ancho sin desplazamiento horizontal de la página (solo las tablas se desplazan dentro de su contenedor). | Capturas de la sección anterior. |
-| 1.4.11 Contraste de elementos no textuales | AA | El indicador de foco tiene 3,2:1 sobre el fondo crema. | Ver «Hallazgos». |
+| 1.4.11 Contraste de elementos no textuales | AA | El borde de los campos tiene 3,7:1 sobre blanco y 3,2:1 sobre crema; el indicador de foco, 3,2:1. | Tabla de contrastes y prueba automática. |
 | 2.1.1 Teclado | A | Todo se opera con teclado: menú, tarjetas, formularios y diálogos. | Recorrido con Tab, Enter y Esc. |
 | 2.1.2 Sin trampas para el foco | A | El diálogo retiene el foco mientras está abierto, pero Esc lo cierra y el foco vuelve al botón que lo abrió. | `Dialogo.tsx`. |
 | 2.3.3 Animación por interacciones | AAA (adoptado) | Con «reducir movimiento» activado en el sistema operativo, las animaciones y transiciones se anulan. | Regla `prefers-reduced-motion` en `globals.css`. |
 | 2.4.3 Orden del foco | A | El orden del foco sigue el orden visual; al abrir un diálogo, el foco va a su primer campo. | Recorrido con Tab. |
 | 2.4.7 Foco visible | AA | Contorno granate de 2 px en todo elemento enfocado con teclado (`:focus-visible`), y anillo y borde granate en los campos. | `globals.css`, `lib/ui.ts` y figura siguiente. |
 | 3.1.1 Idioma de la página | A | `<html lang="es">`. | `app/layout.tsx`. |
-| 3.3.1 Identificación de errores | A | El error se describe con texto y señala el campo; no depende solo del color. | Mensajes por campo del backend. |
+| 3.3.1 Identificación de errores | A | El error se describe con texto sobre el formulario; el campo que rechazó el servidor se marca con `aria-invalid`, borde rojo y recibe el foco. | `lib/campoConError.ts` y figura de la corrección. |
 | 3.3.2 Etiquetas o instrucciones | A | Todo campo tiene etiqueta visible; los obligatorios llevan asterisco y las ayudas van debajo. | Componente `Campo` (#60). |
 | 3.3.4 Prevención de errores (legales, financieros, datos) | AA | Las ventas piden comprobante y no admiten uno repetido; las bajas y las anulaciones piden confirmación y motivo, y se pueden revertir. | CU-03 y auditoría. |
 | 4.1.2 Nombre, función y valor | A | Controles nativos de HTML; los diálogos declaran `role`, `aria-modal` y su título. | `Dialogo.tsx`. |
@@ -222,32 +223,36 @@ El objetivo es el nivel AA de WCAG 2.1. La tabla resume los criterios que más a
 
 ### Contraste de la paleta
 
-| Texto | Fondo | Contraste | Resultado (AA: 4,5:1 texto normal, 3:1 texto grande) |
+| Texto | Fondo | Contraste | Resultado (AA: 4,5:1 texto, 3:1 bordes) |
 |------------------|------------------|-----------|--------------------------------------------------------|
 | `ink` | blanco / crema | 16,8:1 / 14,4:1 | Cumple |
-| `muted` | blanco / crema | 5,6:1 / 4,8:1 | Cumple |
+| `muted` | blanco / crema / crema oscuro | 6,4:1 / 5,5:1 / 4,7:1 | Cumple |
 | `maroonDeep` | crema | 13,0:1 | Cumple |
 | blanco | `maroon` (botón) | 10,9:1 | Cumple |
 | `danger` | `errorBg` | 7,1:1 | Cumple |
-| `success` | blanco | 5,0:1 | Cumple |
-| `warning` | blanco | 5,0:1 | Cumple |
-| `warning` | crema | 4,3:1 | Solo texto grande |
-| `success` | `okBg` | 4,1:1 | Solo texto grande |
-| `muted` | `creamDeep` | 4,1:1 | Solo texto grande |
+| `success` | blanco / `okBg` | 7,1:1 / 5,8:1 | Cumple |
+| `warning` | blanco / crema | 6,3:1 / 5,4:1 | Cumple |
+| `borderInput` (borde de campo) | blanco / crema | 3,7:1 / 3,2:1 | Cumple |
 
 ### Hallazgos de la auditoría
 
-La revisión del código y de las capturas encontró los siguientes problemas. Todos se corrigen en la rama de correcciones de la issue #68.
+La revisión del código y de las capturas encontró siete problemas. Los siete se corrigieron en la rama `fix/hallazgos-gui-68` de la issue #68, y la prueba `frontend/test/hallazgos-gui.test.mjs` impide que vuelvan a aparecer.
 
-| # | Hallazgo | Criterio | Corrección |
+| # | Hallazgo | Criterio | Corrección aplicada |
 |---|------------------------------------------|----------------|--------------------------------------------|
-| 1 | El borde de los campos (`#E0D3BF` sobre blanco) tiene un contraste de 1,47:1, y el criterio pide 3:1 para el borde de un control. | WCAG 1.4.11 | Oscurecer el borde de los campos y selectores hasta al menos 3:1. |
-| 2 | Tres combinaciones de color quedan por debajo de 4,5:1 (verde sobre `okBg`, ámbar sobre crema y gris sobre crema oscuro). | WCAG 1.4.3 | Usarlas solo en texto grande o elementos no textuales, u oscurecer el color del texto. |
-| 3 | En el teléfono, el botón para cerrar el menú se superpone al nombre del sistema. | Heurística 8 | Reservar espacio para el botón en la cabecera del menú. |
-| 4 | El registro de animales no deja confirmar el ingreso a una jaula llena: el backend pide confirmación, pero la pantalla solo muestra el error (Traslados y Destetes sí lo permiten). | Heurísticas 3 y 5 | Pedir la confirmación con `confirmar()` y reenviar con `confirmar_capacidad`. |
-| 5 | Los errores del servidor se muestran sobre el formulario, pero no marcan el campo que falló (`aria-invalid`) ni le llevan el foco. | WCAG 3.3.1 (mejora) | Marcar el campo indicado por el backend y enfocarlo. |
-| 6 | Algunas tablas (por ejemplo, la de partos) muestran la fecha como aaaa-mm-dd. | Heurística 4 y localización | Usar `fechaCorta()` en todas las tablas. |
-| 7 | El panel formatea los números con `toLocaleString()` sin indicar la configuración regional, y la moneda aparece como «S/» y como «S/.». | Localización | Pasar `'es-PE'` siempre y unificar en «S/». |
+| 1 | El borde de los campos (`#E0D3BF` sobre blanco) tiene un contraste de 1,47:1, y el criterio pide 3:1 para el borde de un control. | WCAG 1.4.11 | Nuevo color `borderInput` (`#96806E`) en campos, selectores y buscadores. |
+| 2 | Tres combinaciones de color quedan por debajo de 4,5:1 (verde sobre `okBg`, ámbar sobre crema y gris sobre crema oscuro). | WCAG 1.4.3 | Se oscurecieron `muted`, `success` y `warning` hasta superar 4,5:1 en todos los fondos. |
+| 3 | En el teléfono, el botón para cerrar el menú se superpone al nombre del sistema. | Heurística 8 | El nombre ocupa el espacio libre y se parte en dos líneas en el teléfono. |
+| 4 | El registro de animales no deja confirmar el ingreso a una jaula llena: el backend pide confirmación, pero la pantalla solo muestra el error (Traslados y Destetes sí lo permiten). | Heurísticas 3 y 5 | Se pide la confirmación con `confirmar()` y se reenvía con `confirmar_capacidad`; si se cancela, se marca la jaula. |
+| 5 | Los errores del servidor se muestran sobre el formulario, pero no marcan el campo que falló (`aria-invalid`) ni le llevan el foco. | WCAG 3.3.1 (mejora) | `lib/campoConError.ts` marca con `aria-invalid` y enfoca el campo en partos, animales y ventas. |
+| 6 | Algunas tablas (por ejemplo, la de partos) muestran la fecha como aaaa-mm-dd. | Heurística 4 y localización | `fechaCorta()` en las 20 fechas mostradas de 12 pantallas. |
+| 7 | El panel formatea los números con `toLocaleString()` sin indicar la configuración regional, y la moneda aparece como «S/» y como «S/.». | Localización | `lib/formato.ts` (`numero()` y `soles()`) con es-PE en todo el sistema. |
+
+![Corrección 4: la jaula llena pide confirmación antes de registrar el animal](entrega_03/capturas/verif-animales-jaula-llena.png)
+
+![Corrección 5: el campo que rechazó el servidor queda marcado y con el foco; las fechas de la tabla ya están en dd/mm/aaaa](entrega_03/capturas/verif-partos-campo.png)
+
+![Corrección 3: en el teléfono el nombre del sistema ya no queda bajo el botón de cerrar](entrega_03/capturas/verif-menu-telefono.png)
 
 
 ## Localización e internacionalización
@@ -262,12 +267,12 @@ Lo que sí se localiza son los formatos:
 
 | Elemento | Formato | Ejemplo | Implementación |
 |------------------|----------------|----------------|--------------------------------------------------------|
-| Fecha mostrada | dd/mm/aaaa | 17/12/2026 | `fechaCorta()` en `lib/fechas.ts` y campos de fecha del navegador (ver «Hallazgos»: algunas tablas todavía muestran aaaa-mm-dd) |
+| Fecha mostrada | dd/mm/aaaa | 17/12/2026 | `fechaCorta()` en `lib/fechas.ts` |
 | Fecha guardada y enviada a la API | aaaa-mm-dd (ISO 8601) | 2026-12-17 | `<input type="date">` y `hoyLocal()` |
 | Mes y año | nombre del mes en español | diciembre de 2026 | `Intl.DateTimeFormat('es-PE', { month: 'long', year: 'numeric' })` |
 | Zona horaria | America/Lima (UTC−5) | — | El día se calcula en la hora local, no en UTC: después de las 19:00 la fecha en UTC ya es la de mañana. |
-| Moneda | soles | S/ 25.00 | `Intl.NumberFormat('es-PE', { style: 'currency', currency: 'PEN' })` |
-| Números | coma para miles y punto decimal, como se usa en el Perú | 1,250.5 | `toLocaleString('es-PE')` |
+| Moneda | soles | S/ 25.00 | `soles()` en `lib/formato.ts` (`Intl.NumberFormat('es-PE', { style: 'currency', currency: 'PEN' })`) |
+| Números | coma para miles y punto decimal, como se usa en el Perú | 1,250.5 | `numero()` en `lib/formato.ts` |
 | Peso | gramos, sin decimales | 1250 g | Rango validado por especie en el backend. |
 
 La aplicación queda preparada para incorporar otro idioma: los textos viven en los componentes y en `lib/rutas.ts`, el idioma está declarado en `<html lang="es">` y los formatos usan `Intl`, que acepta cualquier configuración regional. Agregarlo requeriría extraer los textos a archivos de mensajes (por ejemplo, con `next-intl`) y traducir los reportes.

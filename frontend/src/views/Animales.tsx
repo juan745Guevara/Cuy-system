@@ -1,11 +1,11 @@
 ﻿'use client';
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import api from '@/lib/api';
 import { page as s } from '@/lib/ui';
 import { clearDraft, loadDraft, saveDraft } from '@/lib/draftForm';
 import CodigoAsignado from '@/components/CodigoAsignado';
-import { hoyLocal } from '@/lib/fechas';
+import { hoyLocal, fechaCorta } from '@/lib/fechas';
 import { mensajeDeError } from '@/lib/errores';
 import { descargarArchivo } from '@/lib/descargas';
 import { FormModal, fieldFull, fieldLabel } from '@/components/FormModal';
@@ -13,6 +13,8 @@ import { Campo } from '@/components/Campo';
 import { BarraFiltros } from '@/components/BarraFiltros';
 import { useFiltros, useRetardado } from '@/lib/useFiltros';
 
+import { campoDelError, limpiarCampos, marcarCampo } from '@/lib/campoConError';
+import { confirmar } from '@/components/Confirmaciones';
 const DRAFT_KEY = 'draft:animales';
 
 const emptyForm = () => ({
@@ -60,6 +62,7 @@ const Animales = () => {
   const [bajaModal, setBajaModal] = useState(null);
   const [bajaFecha, setBajaFecha] = useState(hoyLocal());
   const [bajaMotivo, setBajaMotivo] = useState('');
+  const formAlta = useRef<HTMLFormElement>(null);
   const [form, setForm] = useState(() => ({ ...emptyForm(), ...loadDraft(DRAFT_KEY) }));
 
   const buildParams = useCallback(() => {
@@ -141,8 +144,10 @@ const Animales = () => {
     }
   };
 
-  const registrar = async (e) => {
-    e.preventDefault();
+  const registrar = async (e, confirmarCapacidad = false) => {
+    e?.preventDefault?.();
+    const formEl = (e?.currentTarget as HTMLFormElement) || formAlta.current;
+    limpiarCampos(formEl);
     setError('');
     setOk('');
     try {
@@ -154,6 +159,7 @@ const Animales = () => {
         id_recinto: form.id_recinto || null,
         fecha_nacimiento: form.fecha_nacimiento || null,
         particularidad: form.particularidad || null,
+        confirmar_capacidad: confirmarCapacidad,
       };
       const { data } = await api.post('/animals', body);
       setOk(`Animal ${data.codigo} registrado`);
@@ -164,6 +170,19 @@ const Animales = () => {
       load();
     } catch (err) {
       const data = err.response?.data;
+      // La jaula está llena: el backend pide confirmación antes de superar su capacidad.
+      if (err.response?.status === 409 && data?.requiere_confirmacion === 'capacidad' && !confirmarCapacidad) {
+        const si = await confirmar({
+          titulo: 'La jaula está llena',
+          mensaje: `Tiene ${data.ocupacion_actual} de ${data.capacidad_maxima} animales. ¿Registrar el animal de todos modos?`,
+          aceptar: 'Registrar de todos modos',
+        });
+        if (si) return registrar(null, true);
+        marcarCampo(formEl, 'id_recinto');
+        setError('No se registró: elija otra jaula o confirme que supera la capacidad.');
+        return;
+      }
+      marcarCampo(formEl, campoDelError(err));
       if (err.response?.status === 409 && data?.animal) {
         setError(
           `${data.error || 'Código en conflicto'}. Animal existente: ${data.animal.codigo || ''} (${data.animal.estado || ''})`
@@ -309,13 +328,14 @@ const Animales = () => {
       </BarraFiltros>
 
       {showForm && (
-        <form onSubmit={registrar} style={s.card}>
+        <form ref={formAlta} onSubmit={(e) => registrar(e)} style={s.card}>
           <h3 style={{ marginTop: 0 }}>Nuevo animal</h3>
           <div style={s.rowCampos}>
             <Campo etiqueta="Sexo" obligatorio ancho={120}>
               <select
                 style={s.select}
                 required
+                name="sexo"
                 value={form.sexo}
                 onChange={(e) => setForm({ ...form, sexo: e.target.value })}
               >
@@ -327,6 +347,7 @@ const Animales = () => {
             <Campo etiqueta="Raza">
               <select
                 style={s.select}
+                name="id_raza"
                 value={form.id_raza}
                 onChange={(e) => setForm({ ...form, id_raza: e.target.value })}
               >
@@ -341,6 +362,7 @@ const Animales = () => {
             <Campo etiqueta="Categoría">
               <select
                 style={s.select}
+                name="id_categoria"
                 value={form.id_categoria}
                 onChange={(e) => setForm({ ...form, id_categoria: e.target.value })}
               >
@@ -355,6 +377,7 @@ const Animales = () => {
             <Campo etiqueta="Jaula">
               <select
                 style={s.select}
+                name="id_recinto"
                 value={form.id_recinto}
                 onChange={(e) => setForm({ ...form, id_recinto: e.target.value })}
               >
@@ -371,6 +394,7 @@ const Animales = () => {
               <input
                 style={s.input}
                 type="date"
+                name="fecha_nacimiento"
                 value={form.fecha_nacimiento}
                 onChange={(e) => setForm({ ...form, fecha_nacimiento: e.target.value })}
               />
@@ -379,6 +403,7 @@ const Animales = () => {
               <input
                 style={s.input}
                 placeholder="Ej. mancha blanca en la frente"
+                name="particularidad"
                 value={form.particularidad}
                 onChange={(e) => setForm({ ...form, particularidad: e.target.value })}
               />
@@ -412,8 +437,8 @@ const Animales = () => {
               <ul>
                 {detalle.tratamientos.map((t) => (
                   <li key={t.id}>
-                    {t.tipo} · {t.producto} · {t.estado} · {String(t.fecha_inicio).slice(0, 10)} →{' '}
-                    {String(t.fecha_termino).slice(0, 10)}
+                    {t.tipo} · {t.producto} · {t.estado} · {fechaCorta(t.fecha_inicio)} →{' '}
+                    {fechaCorta(t.fecha_termino) || '—'}
                   </li>
                 ))}
               </ul>

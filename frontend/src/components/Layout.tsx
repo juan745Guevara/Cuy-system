@@ -481,7 +481,7 @@ const Layout = ({ children }) => {
             }}
           />
           {showLabel && (
-            <div style={{ minWidth: 0 }}>
+            <div style={{ minWidth: 0, flex: '1 1 auto' }}>
               <div
                 style={{
                   fontFamily: theme.fontDisplay,
@@ -489,7 +489,9 @@ const Layout = ({ children }) => {
                   lineHeight: 1.15,
                   color: theme.creamSoft,
                   fontWeight: 700,
-                  whiteSpace: 'nowrap',
+                  // En el cajón del teléfono el nombre comparte la fila con el botón de cerrar:
+                  // se parte en dos líneas en lugar de quedar debajo del botón.
+                  whiteSpace: isMobile ? 'normal' : 'nowrap',
                 }}
               >
                 Control Animales

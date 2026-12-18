@@ -14,6 +14,7 @@ import { BarraFiltros, FiltroFechas, FiltroTexto, SinResultados } from '@/compon
 import { useFiltros } from '@/lib/useFiltros';
 import { contieneTexto, enRango } from '@/lib/filtros';
 
+import { campoDelError, limpiarCampos, marcarCampo } from '@/lib/campoConError';
 const DRAFT_KEY = 'draft:partos';
 
 const emptyForm = () => ({
@@ -77,6 +78,8 @@ const Partos = () => {
 
   const crear = async (e) => {
     e.preventDefault();
+    const formEl = e.currentTarget as HTMLFormElement;
+    limpiarCampos(formEl);
     setError('');
     setOk('');
     const vivosM = Number(form.vivos_m) || 0;
@@ -103,6 +106,7 @@ const Partos = () => {
       load();
     } catch (err) {
       setError(mensajeDeError(err, 'No se pudo registrar el parto'));
+      marcarCampo(formEl, campoDelError(err));
     }
   };
 
@@ -132,6 +136,7 @@ const Partos = () => {
               style={s.input}
               type="date"
               required
+              name="fecha"
               value={form.fecha}
               onChange={(e) => setField('fecha', e.target.value)}
             />
@@ -144,6 +149,7 @@ const Partos = () => {
             <select
               style={s.select}
               disabled={!form.id_hembra}
+              name="id_empadre"
               value={form.id_empadre}
               onChange={(e) => setField('id_empadre', e.target.value)}
             >
@@ -161,6 +167,7 @@ const Partos = () => {
               type="number"
               min="0"
               placeholder="0"
+              name="vivos_m"
               value={form.vivos_m}
               onChange={(e) => setField('vivos_m', e.target.value)}
             />
@@ -171,6 +178,7 @@ const Partos = () => {
               type="number"
               min="0"
               placeholder="0"
+              name="vivos_h"
               value={form.vivos_h}
               onChange={(e) => setField('vivos_h', e.target.value)}
             />
@@ -181,6 +189,7 @@ const Partos = () => {
               type="number"
               min="0"
               placeholder="0"
+              name="muertos"
               value={form.muertos}
               onChange={(e) => setField('muertos', e.target.value)}
             />
@@ -197,6 +206,7 @@ const Partos = () => {
                 min="0"
                 placeholder="g"
                 value={peso}
+                name="pesos_m"
                 onChange={(e) => setPeso('pesos_m', i, e.target.value)}
               />
             </Campo>
@@ -213,6 +223,7 @@ const Partos = () => {
                 min="0"
                 placeholder="g"
                 value={peso}
+                name="pesos_h"
                 onChange={(e) => setPeso('pesos_h', i, e.target.value)}
               />
             </Campo>
@@ -249,7 +260,7 @@ const Partos = () => {
             const prom = p.peso_promedio_nacimiento;
             return (
               <tr key={p.id}>
-                <td style={s.td}>{String(p.fecha).slice(0, 10)}</td>
+                <td style={s.td}>{fechaCorta(p.fecha)}</td>
                 <td style={s.td}>{p.hembra_codigo}</td>
                 <td style={s.td}>
                   {p.vivos_m}/{p.vivos_h}

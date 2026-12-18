@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import api, { clearApiCache } from '@/lib/api';
 import { page as s, theme } from '@/lib/ui';
 import { clearDraft, loadDraft, promedioPesos, saveDraft } from '@/lib/draftForm';
-import { hoyLocal } from '@/lib/fechas';
+import { hoyLocal, fechaCorta } from '@/lib/fechas';
 import { mensajeDeError } from '@/lib/errores';
 import { Campo } from '@/components/Campo';
 import { BarraFiltros, FiltroFechas, FiltroTexto, SinResultados } from '@/components/BarraFiltros';
@@ -202,7 +202,7 @@ const Destetes = () => {
               <option value="">{partos.length ? 'Elija un parto' : 'No hay partos pendientes'}</option>
               {partos.map((p) => (
                 <option key={p.id} value={p.id}>
-                  #{p.id} {p.hembra_codigo} ({String(p.fecha).slice(0, 10)})
+                  #{p.id} {p.hembra_codigo} ({fechaCorta(p.fecha)})
                 </option>
               ))}
             </select>
@@ -369,9 +369,9 @@ const Destetes = () => {
             const prom = d.peso_promedio_destete;
             return (
               <tr key={d.id}>
-                <td style={s.td}>{String(d.fecha).slice(0, 10)}</td>
+                <td style={s.td}>{fechaCorta(d.fecha)}</td>
                 <td style={s.td}>{d.hembra_codigo}</td>
-                <td style={s.td}>{String(d.fecha_parto).slice(0, 10)}</td>
+                <td style={s.td}>{fechaCorta(d.fecha_parto)}</td>
                 <td style={s.td}>
                   {d.destetados_m}/{d.destetados_h}
                 </td>
