@@ -9,9 +9,10 @@ entregable_final/
 ├── README.md                ← este mapa
 ├── ENTREGABLE_FINAL.docx    ← documento generado (no editar a mano)
 ├── ENTREGABLE_FINAL.md      ← misma versión en Markdown, para revisión rápida
-├── secciones/               ← texto del documento (versión resumida de la Entrega 1, referencias y anexos)
+├── secciones/               ← texto del documento: secciones 1–3 (versión resumida de la Entrega 1), 6–8 y anexos
 ├── entrega_01/              ← Entrega 1 tal como se entregó (archivo histórico; no se edita)
 ├── entrega_02/              ← Entrega 2: ENTREGA_02.md (fuente de la sección 4)
+├── entrega_03/              ← Entrega 3: ENTREGA_03.md (fuente de la sección 5)
 └── tools/                   ← build.mjs, caratula.json, make_reference.py (formato), diccionario.mjs, anexo-api.mjs
 ```
 
@@ -32,17 +33,21 @@ Requiere Node.js, Pandoc, Java (PlantUML) y conexión para `npx @mermaid-js/merm
 
 ## Mapa de ensamblaje
 
-El documento contiene **solo lo entregado hasta ahora (Entregas 1 y 2)**. Las secciones de las Entregas 3 y 4 se agregan cuando se trabajen (nuevo archivo en `secciones/` y una línea en `ORDEN` de `tools/build.mjs`); la numeración se ajusta sola.
+El documento sigue la estructura mínima oficial completa (secciones 1 a 8 y anexos). Las secciones de las Entregas 3 y 4 ya tienen su archivo y su lugar en `ORDEN` de `tools/build.mjs`; se completan en las ramas de la issue #68. La numeración se ajusta sola.
 
 | Sección del documento | Fuente | Estado |
 |---|---|---|
 | Carátula e índice | `tools/caratula.json` (índice automático) | ✅ |
 | 1. Introducción (caso de negocio, objetivos, alcance) | `secciones/01-introduccion.md` | ✅ |
 | 2. Modelo del dominio (conceptual, casos de uso, glosario) | `secciones/02-modelo-dominio.md` | ✅ |
-| 3. Diseño de aplicación (arquitectura + ISO 25010, paquetes, componentes, SOLID) | `secciones/03-diseno-aplicacion.md` | ✅ |
+| 3. Diseño de aplicación: 3.1 arquitectura + ISO 25010, 3.2 paquetes, 3.3 componentes, 3.7 SOLID | `secciones/03-diseno-aplicacion.md` | ✅ |
+| 3. Diseño de aplicación: 3.4 clases, 3.5 secuencias, 3.6 GRASP, 3.8 patrones | `secciones/03-diseno-aplicacion.md` | ⏳ |
 | 4. Diseño de datos | `entrega_02/ENTREGA_02.md` (reordenada por el script) | ✅ |
-| Referencias bibliográficas (APA) | `secciones/05-referencias.md` | ✅ |
-| Anexo A (API REST) y B (puertos) | `secciones/06-anexos.md` | ✅ |
+| 5. Diseño de interfaz gráfica de usuario | `entrega_03/ENTREGA_03.md` | ⏳ |
+| 6. Integración y calidad | `secciones/06-integracion-calidad.md` | ⏳ |
+| 7. Conclusiones y trabajo futuro | `secciones/07-conclusiones.md` | ⏳ |
+| 8. Referencias bibliográficas (APA 7) | `secciones/08-referencias.md` | ✅ (se amplía con 3, 5 y 6) |
+| Anexo A (API REST) y B (puertos) | `secciones/09-anexos.md` | ✅ |
 
 Correspondencia de la sección 4 con la Entrega 2: 4.1 ← §1 + §2 (ciclo de vida) + §9 (justificación) · 4.2 ← §3 + §4 (normalización) · 4.3 ← §5 · 4.4 ← §6 · 4.5 ← §7 · 4.6 ← §8.
 
@@ -58,4 +63,4 @@ Si el Word está abierto, el script no puede sobrescribirlo: ciérrelo o use `no
 - Las líneas que empiezan con `>` (notas internas y `Fuente:`) no pasan al documento final.
 - Evitar referencias como "§9": en el documento final esa sección es otra (4.1.6). Mejor citar por nombre.
 - El diccionario de datos (4.4.2) se genera desde la base de datos real: con PostgreSQL migrado (`npm run db:migrate` en `backend/`), ejecutar `node tools/diccionario.mjs`. Reescribe solo el bloque entre `<!-- diccionario:inicio -->` y `<!-- diccionario:fin -->`; las descripciones de cada atributo están en ese script.
-- El Anexo A (API REST) se genera desde el OpenAPI del backend: con `npm run dev` corriendo en `backend/`, ejecutar `node tools/anexo-api.mjs`. Reescribe solo el bloque entre `<!-- api:inicio -->` y `<!-- api:fin -->` de `secciones/06-anexos.md`.
+- El Anexo A (API REST) se genera desde el OpenAPI del backend: con `npm run dev` corriendo en `backend/`, ejecutar `node tools/anexo-api.mjs`. Reescribe solo el bloque entre `<!-- api:inicio -->` y `<!-- api:fin -->` de `secciones/09-anexos.md`.

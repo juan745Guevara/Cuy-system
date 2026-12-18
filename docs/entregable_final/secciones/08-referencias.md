@@ -1,4 +1,4 @@
-# Referencias bibliográficas {.unnumbered}
+# Referencias bibliográficas
 
 ::: {custom-style="Bibliography"}
 Bass, L., Clements, P., & Kazman, R. (2021). *Software architecture in practice* (4th ed.). Addison-Wesley.

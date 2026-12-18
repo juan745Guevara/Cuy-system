@@ -2,8 +2,9 @@
  * build.mjs — Ensambla el Documento de Diseño Detallado (entregable final) y lo convierte a Word.
  *
  * Fuentes (ver README.md, "Mapa de ensamblaje"):
- *   - secciones/*.md            Secciones 1–3 y 5–8 y anexos del documento final.
+ *   - secciones/*.md            Secciones 1–3, 6–8 y anexos del documento final.
  *   - entrega_02/ENTREGA_02.md  Sección 4 (Diseño de datos), reordenada según la estructura oficial.
+ *   - entrega_03/ENTREGA_03.md  Sección 5 (Diseño de GUI), ya escrita con la estructura oficial.
  *
  * Salidas:
  *   - ENTREGABLE_FINAL.md    Markdown consolidado (legible, con las figuras como imágenes).
@@ -44,8 +45,11 @@ const ORDEN = [
   'secciones/02-modelo-dominio.md',
   'secciones/03-diseno-aplicacion.md',
   SECCION_4,
-  'secciones/05-referencias.md',
-  'secciones/06-anexos.md',
+  'entrega_03/ENTREGA_03.md',
+  'secciones/06-integracion-calidad.md',
+  'secciones/07-conclusiones.md',
+  'secciones/08-referencias.md',
+  'secciones/09-anexos.md',
 ];
 
 /** Límites de una figura en la hoja A4 (pulgadas). */
