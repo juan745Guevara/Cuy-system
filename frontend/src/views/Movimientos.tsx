@@ -14,6 +14,7 @@ import { BarraFiltros, FiltroFechas, FiltroTexto, SinResultados } from '@/compon
 import { useFiltros } from '@/lib/useFiltros';
 import { contieneTexto, enRango } from '@/lib/filtros';
 
+import { SoloSi } from '@/components/SoloSi';
 const DRAFT_KEY = 'draft:movimientos';
 
 const emptyForm = () => ({
@@ -239,175 +240,179 @@ const Movimientos = () => {
       </div>
 
       {tab === 'relocate' && (
-        <form onSubmit={submitTraslado} style={s.card}>
-          <p style={s.sub}>Elija área y luego jaula de destino</p>
-          <div style={s.rowCampos}>
-            <Campo etiqueta="Fecha" obligatorio ancho={150}>
-              <input
-                style={s.input}
-                type="date"
-                required
-                value={form.fecha}
-                onChange={(e) => setForm({ ...form, fecha: e.target.value })}
-              />
-            </Campo>
-            <Campo etiqueta="Área de destino">
-              <select
-                style={s.select}
-                value={form.id_area_destino}
-                onChange={(e) =>
-                  setForm({
-                    ...form,
-                    id_area_destino: e.target.value,
-                    id_recinto_destino: '',
-                  })
-                }
-              >
-                <option value="">Todas las áreas</option>
-                {areas.map((a) => (
-                  <option key={a.id} value={a.id}>
-                    {nombreConProposito(a.nombre, a.proposito)}
-                  </option>
-                ))}
-              </select>
-            </Campo>
-            <Campo etiqueta="Jaula de destino" obligatorio>
-              <select
-                style={s.select}
-                required
-                value={form.id_recinto_destino}
-                onChange={(e) => setForm({ ...form, id_recinto_destino: e.target.value })}
-              >
-                <option value="">Elija una jaula</option>
-                {cagesForDest.map((j) => (
-                  <option key={j.id} value={j.id}>
-                    {j.area} · {j.codigo} ({j.ocupacion}/{j.capacidad_maxima ?? '∞'})
-                  </option>
-                ))}
-              </select>
-            </Campo>
-            <Campo etiqueta="O mover una jaula completa">
-              <select
-                style={s.select}
-                value={form.id_recinto_origen_completa}
-                onChange={(e) => setForm({ ...form, id_recinto_origen_completa: e.target.value })}
-              >
-                <option value="">No, elegir animales</option>
-                {cages.map((j) => (
-                  <option key={j.id} value={j.id}>
-                    {j.area} · {j.codigo}
-                  </option>
-                ))}
-              </select>
-            </Campo>
-            <Campo etiqueta="Motivo" obligatorio={!!form.confirmar_area} ancho={200}>
-              <input
-                style={s.input}
-                required={!!form.confirmar_area}
-                placeholder="Ej. separación por peso"
-                value={form.motivo}
-                onChange={(e) => setForm({ ...form, motivo: e.target.value })}
-              />
-            </Campo>
-          </div>
-          <div style={{ maxHeight: 180, overflow: 'auto', marginBottom: '0.75rem' }}>
-            {animals.map((a) => (
-              <label key={a.id} style={{ display: 'block', fontSize: '0.9rem' }}>
+        <SoloSi permiso="traslados_registrar">
+          <form onSubmit={submitTraslado} style={s.card}>
+            <p style={s.sub}>Elija área y luego jaula de destino</p>
+            <div style={s.rowCampos}>
+              <Campo etiqueta="Fecha" obligatorio ancho={150}>
                 <input
-                  type="checkbox"
-                  checked={form.ids_animales.includes(a.id)}
-                  onChange={() => toggleAnimal(a.id)}
-                />{' '}
-                {a.codigo} ({a.sexo}) · {a.jaula || '—'}
-              </label>
-            ))}
-          </div>
-          {(form.confirmar_capacidad || form.confirmar_area) && (
-            <p style={s.sub}>
-              Confirme{form.confirmar_capacidad ? ' capacidad' : ''}
-              {form.confirmar_area ? ' área (indique motivo)' : ''} y reintente.
-            </p>
-          )}
-          <button type="submit" style={s.btn}>
-            Registrar traslado
-          </button>
-        </form>
+                  style={s.input}
+                  type="date"
+                  required
+                  value={form.fecha}
+                  onChange={(e) => setForm({ ...form, fecha: e.target.value })}
+                />
+              </Campo>
+              <Campo etiqueta="Área de destino">
+                <select
+                  style={s.select}
+                  value={form.id_area_destino}
+                  onChange={(e) =>
+                    setForm({
+                      ...form,
+                      id_area_destino: e.target.value,
+                      id_recinto_destino: '',
+                    })
+                  }
+                >
+                  <option value="">Todas las áreas</option>
+                  {areas.map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {nombreConProposito(a.nombre, a.proposito)}
+                    </option>
+                  ))}
+                </select>
+              </Campo>
+              <Campo etiqueta="Jaula de destino" obligatorio>
+                <select
+                  style={s.select}
+                  required
+                  value={form.id_recinto_destino}
+                  onChange={(e) => setForm({ ...form, id_recinto_destino: e.target.value })}
+                >
+                  <option value="">Elija una jaula</option>
+                  {cagesForDest.map((j) => (
+                    <option key={j.id} value={j.id}>
+                      {j.area} · {j.codigo} ({j.ocupacion}/{j.capacidad_maxima ?? '∞'})
+                    </option>
+                  ))}
+                </select>
+              </Campo>
+              <Campo etiqueta="O mover una jaula completa">
+                <select
+                  style={s.select}
+                  value={form.id_recinto_origen_completa}
+                  onChange={(e) => setForm({ ...form, id_recinto_origen_completa: e.target.value })}
+                >
+                  <option value="">No, elegir animales</option>
+                  {cages.map((j) => (
+                    <option key={j.id} value={j.id}>
+                      {j.area} · {j.codigo}
+                    </option>
+                  ))}
+                </select>
+              </Campo>
+              <Campo etiqueta="Motivo" obligatorio={!!form.confirmar_area} ancho={200}>
+                <input
+                  style={s.input}
+                  required={!!form.confirmar_area}
+                  placeholder="Ej. separación por peso"
+                  value={form.motivo}
+                  onChange={(e) => setForm({ ...form, motivo: e.target.value })}
+                />
+              </Campo>
+            </div>
+            <div style={{ maxHeight: 180, overflow: 'auto', marginBottom: '0.75rem' }}>
+              {animals.map((a) => (
+                <label key={a.id} style={{ display: 'block', fontSize: '0.9rem' }}>
+                  <input
+                    type="checkbox"
+                    checked={form.ids_animales.includes(a.id)}
+                    onChange={() => toggleAnimal(a.id)}
+                  />{' '}
+                  {a.codigo} ({a.sexo}) · {a.jaula || '—'}
+                </label>
+              ))}
+            </div>
+            {(form.confirmar_capacidad || form.confirmar_area) && (
+              <p style={s.sub}>
+                Confirme{form.confirmar_capacidad ? ' capacidad' : ''}
+                {form.confirmar_area ? ' área (indique motivo)' : ''} y reintente.
+              </p>
+            )}
+            <button type="submit" style={s.btn}>
+              Registrar traslado
+            </button>
+          </form>
+        </SoloSi>
       )}
 
       {tab === 'transfer' && (
-        <form onSubmit={submitTransferencia} style={s.card}>
-          <p style={s.sub}>Misma especie · supervisor/admin</p>
-          <div style={s.rowCampos}>
-            <Campo etiqueta="Fecha" obligatorio ancho={150}>
-              <input
-                style={s.input}
-                type="date"
-                required
-                value={form.fecha}
-                onChange={(e) => setForm({ ...form, fecha: e.target.value })}
-              />
-            </Campo>
-            <Campo etiqueta="Granja de destino" obligatorio>
-              <select
-                style={s.select}
-                required
-                value={form.id_granja_destino}
-                onChange={(e) => onDestFarm(e.target.value)}
-              >
-                <option value="">Elija una granja</option>
-                {farms
-                  .filter((g) => String(g.id) !== String(activeFarm))
-                  .map((g) => (
-                    <option key={g.id} value={g.id}>
-                      {g.especie || ''} · {g.nombre}
+        <SoloSi permiso="transferencias_registrar">
+          <form onSubmit={submitTransferencia} style={s.card}>
+            <p style={s.sub}>Misma especie · supervisor/admin</p>
+            <div style={s.rowCampos}>
+              <Campo etiqueta="Fecha" obligatorio ancho={150}>
+                <input
+                  style={s.input}
+                  type="date"
+                  required
+                  value={form.fecha}
+                  onChange={(e) => setForm({ ...form, fecha: e.target.value })}
+                />
+              </Campo>
+              <Campo etiqueta="Granja de destino" obligatorio>
+                <select
+                  style={s.select}
+                  required
+                  value={form.id_granja_destino}
+                  onChange={(e) => onDestFarm(e.target.value)}
+                >
+                  <option value="">Elija una granja</option>
+                  {farms
+                    .filter((g) => String(g.id) !== String(activeFarm))
+                    .map((g) => (
+                      <option key={g.id} value={g.id}>
+                        {g.especie || ''} · {g.nombre}
+                      </option>
+                    ))}
+                </select>
+              </Campo>
+              <Campo etiqueta="Jaula de destino" obligatorio>
+                <select
+                  style={s.select}
+                  required
+                  value={form.id_recinto_destino}
+                  onChange={(e) => setForm({ ...form, id_recinto_destino: e.target.value })}
+                >
+                  <option value="">Elija una jaula</option>
+                  {destCages.map((j) => (
+                    <option key={j.id} value={j.id}>
+                      {j.area} · {j.codigo} ({j.ocupacion}/{j.capacidad_maxima ?? '∞'})
                     </option>
                   ))}
-              </select>
-            </Campo>
-            <Campo etiqueta="Jaula de destino" obligatorio>
-              <select
-                style={s.select}
-                required
-                value={form.id_recinto_destino}
-                onChange={(e) => setForm({ ...form, id_recinto_destino: e.target.value })}
-              >
-                <option value="">Elija una jaula</option>
-                {destCages.map((j) => (
-                  <option key={j.id} value={j.id}>
-                    {j.area} · {j.codigo} ({j.ocupacion}/{j.capacidad_maxima ?? '∞'})
-                  </option>
-                ))}
-              </select>
-            </Campo>
-            <Campo etiqueta="Motivo" obligatorio ancho={200}>
-              <input
-                style={s.input}
-                required
-                placeholder="Ej. préstamo a la granja 2"
-                value={form.motivo}
-                onChange={(e) => setForm({ ...form, motivo: e.target.value })}
-              />
-            </Campo>
-          </div>
-          <div style={{ maxHeight: 180, overflow: 'auto', marginBottom: '0.75rem' }}>
-            {animals.map((a) => (
-              <label key={a.id} style={{ display: 'block', fontSize: '0.9rem' }}>
+                </select>
+              </Campo>
+              <Campo etiqueta="Motivo" obligatorio ancho={200}>
                 <input
-                  type="checkbox"
-                  checked={form.ids_animales.includes(a.id)}
-                  onChange={() => toggleAnimal(a.id)}
-                />{' '}
-                {a.codigo}
-              </label>
-            ))}
-          </div>
-          {form.confirmar_capacidad && (
-            <p style={s.sub}>Capacidad excedida: confirme reenviando el formulario.</p>
-          )}
-          <button type="submit" style={s.btn}>
-            Transferir
-          </button>
-        </form>
+                  style={s.input}
+                  required
+                  placeholder="Ej. préstamo a la granja 2"
+                  value={form.motivo}
+                  onChange={(e) => setForm({ ...form, motivo: e.target.value })}
+                />
+              </Campo>
+            </div>
+            <div style={{ maxHeight: 180, overflow: 'auto', marginBottom: '0.75rem' }}>
+              {animals.map((a) => (
+                <label key={a.id} style={{ display: 'block', fontSize: '0.9rem' }}>
+                  <input
+                    type="checkbox"
+                    checked={form.ids_animales.includes(a.id)}
+                    onChange={() => toggleAnimal(a.id)}
+                  />{' '}
+                  {a.codigo}
+                </label>
+              ))}
+            </div>
+            {form.confirmar_capacidad && (
+              <p style={s.sub}>Capacidad excedida: confirme reenviando el formulario.</p>
+            )}
+            <button type="submit" style={s.btn}>
+              Transferir
+            </button>
+          </form>
+        </SoloSi>
       )}
 
       {tab === 'historial' && (

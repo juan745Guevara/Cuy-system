@@ -7,6 +7,7 @@ import { page as s, theme } from '@/lib/ui';
 import { useAuth } from '../context/AuthContext';
 import { mensajeDeError } from '@/lib/errores';
 
+import { puede } from '@/lib/permisos';
 type Propuesta = {
   id_animal: number;
   codigo: string;
@@ -18,13 +19,12 @@ type Propuesta = {
   plazo_dias: number;
 };
 
-const ROLES_CONFIRMAN = ['superadmin', 'admin', 'encargado'];
 const capital = (t: string | null) => (t ? t.charAt(0).toUpperCase() + t.slice(1) : 'Sin categoría');
 
 /** Propuestas de cambio de categoría por edad (CUY-02): el encargado las revisa y confirma. */
 const CambiosCategoria = () => {
   const { user } = useAuth();
-  const puedeConfirmar = ROLES_CONFIRMAN.includes(String(user?.rol));
+  const puedeConfirmar = puede(user?.rol, 'animales_registrar');
   const [datos, setDatos] = useState<{ plazos: Record<string, number>; propuestas: Propuesta[] } | null>(null);
   const [elegidos, setElegidos] = useState<Set<number>>(new Set());
   const [guardando, setGuardando] = useState(false);

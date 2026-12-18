@@ -15,6 +15,8 @@ import { useFiltros, useRetardado } from '@/lib/useFiltros';
 
 import { campoDelError, limpiarCampos, marcarCampo } from '@/lib/campoConError';
 import { confirmar } from '@/components/Confirmaciones';
+import { SoloSi } from '@/components/SoloSi';
+import { usePuede } from '@/components/SoloSi';
 const DRAFT_KEY = 'draft:animales';
 
 const emptyForm = () => ({
@@ -41,6 +43,7 @@ const FILTROS = {
 };
 
 const Animales = () => {
+  const p = usePuede();
   const [items, setItems] = useState([]);
   const [total, setTotal] = useState(0);
   const { filtros, poner, setFiltros, limpiar, activos } = useFiltros(FILTROS, 'animales');
@@ -249,12 +252,16 @@ const Animales = () => {
       {ok && <div style={s.ok}>{ok}</div>}
 
       <div style={s.row}>
-        <button type="button" style={s.btn} onClick={() => setShowForm((v) => !v)}>
-          {showForm ? 'Cerrar formulario' : '+ Registrar animal'}
-        </button>
-        <button type="button" style={s.btnGhost} onClick={exportar}>
-          Exportar filtrados
-        </button>
+        {p('animales_registrar') && (
+          <button type="button" style={s.btn} onClick={() => setShowForm((v) => !v)}>
+            {showForm ? 'Cerrar formulario' : '+ Registrar animal'}
+          </button>
+        )}
+        {p('reportes_exportar') && (
+          <button type="button" style={s.btnGhost} onClick={exportar}>
+            Exportar filtrados
+          </button>
+        )}
       </div>
 
       <BarraFiltros activos={activos} onLimpiar={limpiar} resultados={total}>
@@ -328,91 +335,93 @@ const Animales = () => {
       </BarraFiltros>
 
       {showForm && (
-        <form ref={formAlta} onSubmit={(e) => registrar(e)} style={s.card}>
-          <h3 style={{ marginTop: 0 }}>Nuevo animal</h3>
-          <div style={s.rowCampos}>
-            <Campo etiqueta="Sexo" obligatorio ancho={120}>
-              <select
-                style={s.select}
-                required
-                name="sexo"
-                value={form.sexo}
-                onChange={(e) => setForm({ ...form, sexo: e.target.value })}
-              >
-                <option value="H">Hembra</option>
-                <option value="M">Macho</option>
-              </select>
-            </Campo>
-            <CodigoAsignado sexo={form.sexo === 'M' ? 'M' : 'H'} version={altas} />
-            <Campo etiqueta="Raza">
-              <select
-                style={s.select}
-                name="id_raza"
-                value={form.id_raza}
-                onChange={(e) => setForm({ ...form, id_raza: e.target.value })}
-              >
-                <option value="">Sin raza</option>
-                {razas.map((r) => (
-                  <option key={r.id} value={r.id}>
-                    {r.nombre}
-                  </option>
-                ))}
-              </select>
-            </Campo>
-            <Campo etiqueta="Categoría">
-              <select
-                style={s.select}
-                name="id_categoria"
-                value={form.id_categoria}
-                onChange={(e) => setForm({ ...form, id_categoria: e.target.value })}
-              >
-                <option value="">Sin categoría</option>
-                {categorias.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.nombre}
-                  </option>
-                ))}
-              </select>
-            </Campo>
-            <Campo etiqueta="Jaula">
-              <select
-                style={s.select}
-                name="id_recinto"
-                value={form.id_recinto}
-                onChange={(e) => setForm({ ...form, id_recinto: e.target.value })}
-              >
-                <option value="">Sin jaula</option>
-                {jaulas.map((j) => (
-                  <option key={j.id} value={j.id}>
-                    {j.area ? `${j.area} / ` : ''}
-                    {j.codigo}
-                  </option>
-                ))}
-              </select>
-            </Campo>
-            <Campo etiqueta="Fecha de nacimiento">
-              <input
-                style={s.input}
-                type="date"
-                name="fecha_nacimiento"
-                value={form.fecha_nacimiento}
-                onChange={(e) => setForm({ ...form, fecha_nacimiento: e.target.value })}
-              />
-            </Campo>
-            <Campo etiqueta="Particularidad" ancho={220}>
-              <input
-                style={s.input}
-                placeholder="Ej. mancha blanca en la frente"
-                name="particularidad"
-                value={form.particularidad}
-                onChange={(e) => setForm({ ...form, particularidad: e.target.value })}
-              />
-            </Campo>
-            <button type="submit" style={s.btn}>
-              Guardar
-            </button>
-          </div>
-        </form>
+        <SoloSi permiso="animales_registrar">
+          <form ref={formAlta} onSubmit={(e) => registrar(e)} style={s.card}>
+            <h3 style={{ marginTop: 0 }}>Nuevo animal</h3>
+            <div style={s.rowCampos}>
+              <Campo etiqueta="Sexo" obligatorio ancho={120}>
+                <select
+                  style={s.select}
+                  required
+                  name="sexo"
+                  value={form.sexo}
+                  onChange={(e) => setForm({ ...form, sexo: e.target.value })}
+                >
+                  <option value="H">Hembra</option>
+                  <option value="M">Macho</option>
+                </select>
+              </Campo>
+              <CodigoAsignado sexo={form.sexo === 'M' ? 'M' : 'H'} version={altas} />
+              <Campo etiqueta="Raza">
+                <select
+                  style={s.select}
+                  name="id_raza"
+                  value={form.id_raza}
+                  onChange={(e) => setForm({ ...form, id_raza: e.target.value })}
+                >
+                  <option value="">Sin raza</option>
+                  {razas.map((r) => (
+                    <option key={r.id} value={r.id}>
+                      {r.nombre}
+                    </option>
+                  ))}
+                </select>
+              </Campo>
+              <Campo etiqueta="Categoría">
+                <select
+                  style={s.select}
+                  name="id_categoria"
+                  value={form.id_categoria}
+                  onChange={(e) => setForm({ ...form, id_categoria: e.target.value })}
+                >
+                  <option value="">Sin categoría</option>
+                  {categorias.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.nombre}
+                    </option>
+                  ))}
+                </select>
+              </Campo>
+              <Campo etiqueta="Jaula">
+                <select
+                  style={s.select}
+                  name="id_recinto"
+                  value={form.id_recinto}
+                  onChange={(e) => setForm({ ...form, id_recinto: e.target.value })}
+                >
+                  <option value="">Sin jaula</option>
+                  {jaulas.map((j) => (
+                    <option key={j.id} value={j.id}>
+                      {j.area ? `${j.area} / ` : ''}
+                      {j.codigo}
+                    </option>
+                  ))}
+                </select>
+              </Campo>
+              <Campo etiqueta="Fecha de nacimiento">
+                <input
+                  style={s.input}
+                  type="date"
+                  name="fecha_nacimiento"
+                  value={form.fecha_nacimiento}
+                  onChange={(e) => setForm({ ...form, fecha_nacimiento: e.target.value })}
+                />
+              </Campo>
+              <Campo etiqueta="Particularidad" ancho={220}>
+                <input
+                  style={s.input}
+                  placeholder="Ej. mancha blanca en la frente"
+                  name="particularidad"
+                  value={form.particularidad}
+                  onChange={(e) => setForm({ ...form, particularidad: e.target.value })}
+                />
+              </Campo>
+              <button type="submit" style={s.btn}>
+                Guardar
+              </button>
+            </div>
+          </form>
+        </SoloSi>
       )}
 
       {detalle && (
@@ -454,9 +463,11 @@ const Animales = () => {
                   onChange={(e) => setPartTexto(e.target.value)}
                 />
               </Campo>
-              <button type="button" style={s.btnGhost} onClick={agregarParticularidad}>
-                Agregar particularidad
-              </button>
+              {p('animales_registrar') && (
+                <button type="button" style={s.btnGhost} onClick={agregarParticularidad}>
+                  Agregar particularidad
+                </button>
+              )}
             </div>
           )}
         </div>
@@ -538,30 +549,34 @@ const Animales = () => {
                 <td style={s.td}>
                   {a.estado === 'activo' && (
                     <>
-                      <button
-                        type="button"
-                        style={{ ...s.btnDanger, marginRight: 6 }}
-                        onClick={() => {
-                          setError('');
-                          setBajaModal({ id: a.id, codigo: a.codigo, estado: 'descarte' });
-                          setBajaFecha(hoyLocal());
-                          setBajaMotivo('Descarte');
-                        }}
-                      >
-                        Descarte
-                      </button>
-                      <button
-                        type="button"
-                        style={{ ...s.btnGhost, marginRight: 6 }}
-                        onClick={() => {
-                          setError('');
-                          setBajaModal({ id: a.id, codigo: a.codigo, estado: 'baja_muerte' });
-                          setBajaFecha(hoyLocal());
-                          setBajaMotivo('');
-                        }}
-                      >
-                        Baja
-                      </button>
+                      {p('animales_registrar') && (
+                        <button
+                          type="button"
+                          style={{ ...s.btnDanger, marginRight: 6 }}
+                          onClick={() => {
+                            setError('');
+                            setBajaModal({ id: a.id, codigo: a.codigo, estado: 'descarte' });
+                            setBajaFecha(hoyLocal());
+                            setBajaMotivo('Descarte');
+                          }}
+                        >
+                          Descarte
+                        </button>
+                      )}
+                      {p('animales_registrar') && (
+                        <button
+                          type="button"
+                          style={{ ...s.btnGhost, marginRight: 6 }}
+                          onClick={() => {
+                            setError('');
+                            setBajaModal({ id: a.id, codigo: a.codigo, estado: 'baja_muerte' });
+                            setBajaFecha(hoyLocal());
+                            setBajaMotivo('');
+                          }}
+                        >
+                          Baja
+                        </button>
+                      )}
                       <button
                         type="button"
                         style={s.btnGhost}

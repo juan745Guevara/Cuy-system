@@ -18,6 +18,7 @@ import { unwrapServiceResult } from '../../../shared/http/service-result';
 import { FarmScope } from '../../../shared/decorators/farm-scope.decorator';
 import { WEANINGS_SERVICE } from '../../cuyes.tokens';
 import { IdPipe } from '../../../shared/http/id.pipe';
+import { PERMISOS } from '../../../shared/auth/permisos';
 
 @ApiTags('Cuyes · Destetes')
 @Controller('cuyes/weanings')
@@ -39,7 +40,7 @@ export class WeaningsController {
 
   @Post()
   @UseGuards(RolesGuard)
-  @Roles('superadmin', 'admin', 'encargado', 'auxiliar')
+  @Roles(...PERMISOS.reproduccion_registrar)
   @ApiOperation({ summary: 'Registrar destete de un parto' })
   @ApiJsonBody(
     {

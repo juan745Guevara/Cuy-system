@@ -16,6 +16,7 @@ import { AuthUser } from '../../../shared/auth/auth-user.types';
 import { unwrapServiceResult } from '../../../shared/http/service-result';
 import { FarmScope } from '../../../shared/decorators/farm-scope.decorator';
 import { BIRTHS_SERVICE } from '../../cuyes.tokens';
+import { PERMISOS } from '../../../shared/auth/permisos';
 
 @ApiTags('Cuyes · Partos')
 @Controller('cuyes/births')
@@ -31,7 +32,7 @@ export class BirthsController {
 
   @Post()
   @UseGuards(RolesGuard)
-  @Roles('superadmin', 'admin', 'encargado', 'auxiliar')
+  @Roles(...PERMISOS.reproduccion_registrar)
   @ApiOperation({ summary: 'Registrar parto' })
   @ApiJsonBody(
     {

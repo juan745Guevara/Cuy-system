@@ -20,16 +20,17 @@ import { AuthUser } from '../../../shared/auth/auth-user.types';
 import { unwrapServiceResult } from '../../../shared/http/service-result';
 import { USERS_SERVICE } from '../../platform.tokens';
 import { IdPipe } from '../../../shared/http/id.pipe';
+import { PERMISOS } from '../../../shared/auth/permisos';
 
 @ApiTags('Usuarios')
 @ApiBearerAuth('jwt')
 @Controller('users')
 @UseGuards(JwtAuthGuard, RolesGuard)
-@Roles('superadmin', 'admin')
 export class UsersController {
   constructor(@Inject(USERS_SERVICE) private readonly usersService: any) {}
 
   @Post()
+  @Roles(...PERMISOS.usuarios_administrar)
   @UseGuards(LoadUserFarmsGuard)
   @ApiOperation({
     summary: 'Crear usuario',
@@ -59,12 +60,14 @@ export class UsersController {
   }
 
   @Get()
+  @Roles(...PERMISOS.usuarios_administrar)
   @ApiOperation({ summary: 'Listar usuarios visibles para el rol actual' })
   async list(@CurrentUser() user: AuthUser) {
     return unwrapServiceResult(await this.usersService.list(user));
   }
 
   @Patch(':id')
+  @Roles(...PERMISOS.usuarios_administrar)
   @UseGuards(LoadUserFarmsGuard)
   @ApiOperation({
     summary: 'Editar usuario',

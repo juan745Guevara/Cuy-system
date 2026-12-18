@@ -10,6 +10,8 @@ import { SECCIONES } from '@/lib/rutas';
 import IconoRuta from '@/components/IconoRuta';
 
 import { soles } from '@/lib/formato';
+import { useAuth } from '@/context/AuthContext';
+import { puedeVerRuta } from '@/lib/permisos';
 type Resumen = { mes?: string } & Record<string, Record<string, number> | string | undefined>;
 
 const DESDE = '/flujo';
@@ -29,6 +31,7 @@ function valor(c: Contador, fase: unknown): string {
 /** Vista de flujo de procesos: las tres fases, sus números y dónde se registra cada paso (#12). */
 const Flujo = () => {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [datos, setDatos] = useState<Resumen | null>(null);
   const [vencidas, setVencidas] = useState(0);
   const [error, setError] = useState('');
@@ -97,7 +100,7 @@ const Flujo = () => {
 
             <h3 style={est.subtitulo}>Pasos</h3>
             <ul style={est.pasos}>
-              {fase.pasos.map((p) => {
+              {fase.pasos.filter((paso) => puedeVerRuta(user?.rol, paso.path)).map((p) => {
                 const pantalla = PANTALLAS[p.path];
                 return (
                   <li key={p.path}>

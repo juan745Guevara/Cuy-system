@@ -11,9 +11,12 @@ import { descargarArchivo } from '@/lib/descargas';
 import { nombreConProposito } from '@/lib/areas';
 import { Campo } from '@/components/Campo';
 
+import { usePuede } from '@/components/SoloSi';
 /** Inventario: población, resumen, por área, consolidado y exportación Excel */
 const Inventario = () => {
   const now = new Date();
+  const p = usePuede();
+  const verConsolidado = p('consolidado_consultar');
   const [poblacion, setPoblacion] = useState(null);
   const [resumen, setResumen] = useState(null);
   const [porArea, setPorArea] = useState([]);
@@ -39,9 +42,11 @@ const Inventario = () => {
         api.get('/cuyes/inventory/population'),
         api.get('/cuyes/inventory/monthly-summary', { params: { anio, mes } }),
         api.get('/cuyes/inventory/by-area'),
-        api.get('/cuyes/inventory/consolidated', {
-          params: { anio, mes, ...(especieCons ? { id_especie: especieCons } : {}) },
-        }),
+        verConsolidado
+          ? api.get('/cuyes/inventory/consolidated', {
+              params: { anio, mes, ...(especieCons ? { id_especie: especieCons } : {}) },
+            })
+          : Promise.resolve({ data: null }),
       ]);
       setPoblacion(p.data);
       setResumen(r.data);
@@ -50,7 +55,7 @@ const Inventario = () => {
     } catch (err) {
       setError(mensajeDeError(err, 'No se pudo cargar inventario'));
     }
-  }, [anio, mes, especieCons]);
+  }, [anio, mes, especieCons, verConsolidado]);
 
   useEffect(() => {
     load();
@@ -340,32 +345,38 @@ const Inventario = () => {
           consolidado usan el periodo elegido arriba ({mes}/{anio}).
         </p>
         <div style={s.row}>
-          <button
-            type="button"
-            style={s.btn}
-            onClick={() => descargar('/cuyes/reports/females', 'registro-hembras.xlsx')}
-          >
-            Hembras (todas)
-          </button>
-          <button
-            type="button"
-            style={s.btn}
-            onClick={() => descargar('/cuyes/reports/males', 'registro-machos.xlsx')}
-          >
-            Machos (todos)
-          </button>
-          <button
-            type="button"
-            style={s.btn}
-            onClick={() =>
-              descargar('/cuyes/reports/monthly-inventory', `inventario-${anio}-${mes}.xlsx`, {
-                anio,
-                mes,
-              })
-            }
-          >
-            Inventario de {mes}/{anio}
-          </button>
+          {p('reportes_exportar') && (
+            <button
+              type="button"
+              style={s.btn}
+              onClick={() => descargar('/cuyes/reports/females', 'registro-hembras.xlsx')}
+            >
+              Hembras (todas)
+            </button>
+          )}
+          {p('reportes_exportar') && (
+            <button
+              type="button"
+              style={s.btn}
+              onClick={() => descargar('/cuyes/reports/males', 'registro-machos.xlsx')}
+            >
+              Machos (todos)
+            </button>
+          )}
+          {p('reportes_exportar') && (
+            <button
+              type="button"
+              style={s.btn}
+              onClick={() =>
+                descargar('/cuyes/reports/monthly-inventory', `inventario-${anio}-${mes}.xlsx`, {
+                  anio,
+                  mes,
+                })
+              }
+            >
+              Inventario de {mes}/{anio}
+            </button>
+          )}
           <button
             type="button"
             style={s.btn}
@@ -377,19 +388,21 @@ const Inventario = () => {
           >
             Inventario del año {anio} (12 hojas)
           </button>
-          <button
-            type="button"
-            style={s.btnGhost}
-            onClick={() =>
-              descargar('/cuyes/reports/consolidated', `consolidado-${anio}-${mes}.xlsx`, {
-                anio,
-                mes,
-                ...filtroEspecie,
-              })
-            }
-          >
-            Consolidado de granjas
-          </button>
+          {p('consolidado_consultar') && (
+            <button
+              type="button"
+              style={s.btnGhost}
+              onClick={() =>
+                descargar('/cuyes/reports/consolidated', `consolidado-${anio}-${mes}.xlsx`, {
+                  anio,
+                  mes,
+                  ...filtroEspecie,
+                })
+              }
+            >
+              Consolidado de granjas
+            </button>
+          )}
           <button
             type="button"
             style={s.btnGhost}

@@ -20,6 +20,7 @@ import { unwrapServiceResult } from '../../../shared/http/service-result';
 import { FarmScope } from '../../../shared/decorators/farm-scope.decorator';
 import { ANIMALS_SERVICE } from '../../platform.tokens';
 import { IdPipe } from '../../../shared/http/id.pipe';
+import { PERMISOS } from '../../../shared/auth/permisos';
 
 @ApiTags('Animales')
 @Controller('animals')
@@ -49,7 +50,7 @@ export class AnimalsController {
 
   @Post()
   @UseGuards(RolesGuard)
-  @Roles('superadmin', 'admin', 'encargado', 'auxiliar')
+  @Roles(...PERMISOS.animales_registrar)
   @ApiOperation({ summary: 'Registrar animal' })
   @ApiJsonBody(
     {
@@ -77,7 +78,7 @@ export class AnimalsController {
 
   @Patch(':id')
   @UseGuards(RolesGuard)
-  @Roles('superadmin', 'admin', 'encargado', 'auxiliar')
+  @Roles(...PERMISOS.animales_registrar)
   @ApiOperation({ summary: 'Editar o dar de baja un animal' })
   @ApiJsonBody({
     estado: { type: 'string', description: "'activo' o el estado de baja" },

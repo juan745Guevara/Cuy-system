@@ -6,6 +6,7 @@ import { page as s, theme } from '@/lib/ui';
 import { hoyLocal, fechaCorta } from '@/lib/fechas';
 import { mensajeDeError } from '@/lib/errores';
 
+import { SoloSi } from '@/components/SoloSi';
 /** Mensaje en español según el campo que el backend rechazó. */
 const MENSAJES: Record<string, string> = {
   fecha: 'La fecha no es válida o es futura.',
@@ -140,83 +141,85 @@ const ConteoInventario = () => {
       {error && <div style={s.error}>{error}</div>}
       {ok && <div style={s.ok}>{ok}</div>}
 
-      <form onSubmit={guardar}>
-        <div style={s.row}>
-          <label>
-            Fecha
-            <br />
-            <input type="date" style={s.input} value={fecha} max={hoyLocal()} onChange={(e) => setFecha(e.target.value)} required />
-          </label>
-          <label>
-            Jaula
-            <br />
-            <select style={s.select} value={form.id_recinto} onChange={set('id_recinto')} required>
-              <option value="">Seleccione…</option>
-              {jaulas.map((j) => (
-                <option key={j.id} value={j.id}>
-                  {j.codigo}
-                  {j.area ? ` · ${j.area}` : ''}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Machos contados
-            <br />
-            <input type="number" min="0" step="1" style={s.input} value={form.contados_m} onChange={set('contados_m')} required />
-          </label>
-          <label>
-            Hembras contadas
-            <br />
-            <input type="number" min="0" step="1" style={s.input} value={form.contados_h} onChange={set('contados_h')} required />
-          </label>
-        </div>
+      <SoloSi permiso="inventario_contar" aviso="Su rol solo permite consultar esta información.">
+        <form onSubmit={guardar}>
+          <div style={s.row}>
+            <label>
+              Fecha
+              <br />
+              <input type="date" style={s.input} value={fecha} max={hoyLocal()} onChange={(e) => setFecha(e.target.value)} required />
+            </label>
+            <label>
+              Jaula
+              <br />
+              <select style={s.select} value={form.id_recinto} onChange={set('id_recinto')} required>
+                <option value="">Seleccione…</option>
+                {jaulas.map((j) => (
+                  <option key={j.id} value={j.id}>
+                    {j.codigo}
+                    {j.area ? ` · ${j.area}` : ''}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Machos contados
+              <br />
+              <input type="number" min="0" step="1" style={s.input} value={form.contados_m} onChange={set('contados_m')} required />
+            </label>
+            <label>
+              Hembras contadas
+              <br />
+              <input type="number" min="0" step="1" style={s.input} value={form.contados_h} onChange={set('contados_h')} required />
+            </label>
+          </div>
 
-        {registrado && (
-          <p style={{ margin: '0 0 1rem', color: theme.muted }}>
-            Registrado en el sistema: <strong>{registrado.machos}</strong> machos y{' '}
-            <strong>{registrado.hembras}</strong> hembras ({registrado.machos + registrado.hembras} en total).
-            {diferencia !== null && (
-              <strong style={{ marginLeft: 8, color: colorDiferencia(diferencia) }}>{textoDiferencia(diferencia)}</strong>
-            )}
-          </p>
-        )}
+          {registrado && (
+            <p style={{ margin: '0 0 1rem', color: theme.muted }}>
+              Registrado en el sistema: <strong>{registrado.machos}</strong> machos y{' '}
+              <strong>{registrado.hembras}</strong> hembras ({registrado.machos + registrado.hembras} en total).
+              {diferencia !== null && (
+                <strong style={{ marginLeft: 8, color: colorDiferencia(diferencia) }}>{textoDiferencia(diferencia)}</strong>
+              )}
+            </p>
+          )}
 
-        <div style={s.row}>
-          {form.pesos_muestra.map((peso, i) => (
-            <label key={i}>
-              Peso muestra {i + 1} (g, opcional)
+          <div style={s.row}>
+            {form.pesos_muestra.map((peso, i) => (
+              <label key={i}>
+                Peso muestra {i + 1} (g, opcional)
+                <br />
+                <input
+                  type="number"
+                  min="0"
+                  step="0.1"
+                  style={s.input}
+                  value={peso}
+                  onChange={setPeso(i)}
+                />
+              </label>
+            ))}
+          </div>
+
+          <div style={s.row}>
+            <label style={{ flex: 1, minWidth: 'min(320px, 100%)' }}>
+              Observaciones {diferencia !== null && diferencia < 0 ? '(obligatorio: faltan animales)' : '(opcional)'}
               <br />
               <input
-                type="number"
-                min="0"
-                step="0.1"
-                style={s.input}
-                value={peso}
-                onChange={setPeso(i)}
+                type="text"
+                style={{ ...s.input, width: '100%' }}
+                placeholder="Ej.: muerte no reportada, fuga, error de conteo"
+                value={form.observaciones}
+                onChange={set('observaciones')}
               />
             </label>
-          ))}
-        </div>
+          </div>
 
-        <div style={s.row}>
-          <label style={{ flex: 1, minWidth: 'min(320px, 100%)' }}>
-            Observaciones {diferencia !== null && diferencia < 0 ? '(obligatorio: faltan animales)' : '(opcional)'}
-            <br />
-            <input
-              type="text"
-              style={{ ...s.input, width: '100%' }}
-              placeholder="Ej.: muerte no reportada, fuga, error de conteo"
-              value={form.observaciones}
-              onChange={set('observaciones')}
-            />
-          </label>
-        </div>
-
-        <button type="submit" style={s.btn} disabled={guardando}>
-          {guardando ? 'Guardando…' : 'Registrar conteo'}
-        </button>
-      </form>
+          <button type="submit" style={s.btn} disabled={guardando}>
+            {guardando ? 'Guardando…' : 'Registrar conteo'}
+          </button>
+        </form>
+      </SoloSi>
 
       <h4 style={{ margin: '1.5rem 0 0.5rem' }}>Últimos conteos</h4>
       {conteos.length === 0 ? (

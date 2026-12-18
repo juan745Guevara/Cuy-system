@@ -14,10 +14,13 @@ import { BarraFiltros, FiltroTexto, SinResultados } from '@/components/BarraFilt
 import { useFiltros } from '@/lib/useFiltros';
 import { contieneTexto } from '@/lib/filtros';
 
+import { SoloSi } from '@/components/SoloSi';
+import { usePuede } from '@/components/SoloSi';
 /** Alta de hembras, resultado de ciclo y ficha individual */
 const FILTROS = { texto: '' };
 
 const Reproductoras = () => {
+  const p = usePuede();
   const [razas, setRazas] = useState([]);
   const [jaulas, setJaulas] = useState([]);
   const [lista, setLista] = useState([]);
@@ -150,60 +153,62 @@ const Reproductoras = () => {
       {error && <div style={s.error}>{error}</div>}
       {ok && <div style={s.ok}>{ok}</div>}
 
-      <form onSubmit={crear} style={{ ...s.cardRow, alignItems: 'flex-end' }}>
-        <CodigoAsignado sexo="H" version={altas} />
-        <Campo etiqueta="Raza">
-          <select
-            style={s.select}
-            value={form.id_raza}
-            onChange={(e) => setForm({ ...form, id_raza: e.target.value })}
-          >
-            <option value="">Sin raza</option>
-            {razas.map((r) => (
-              <option key={r.id} value={r.id}>
-                {r.nombre}
-              </option>
-            ))}
-          </select>
-        </Campo>
-        <span style={{ padding: '0.66rem 0', color: theme.muted }} title="La asigna el sistema al guardar">
-          Categoría: <strong>Reproductora</strong>
-        </span>
-        <Campo etiqueta="Jaula" obligatorio>
-          <select
-            style={s.select}
-            required
-            value={form.id_recinto}
-            onChange={(e) => setForm({ ...form, id_recinto: e.target.value })}
-          >
-            <option value="">Elija una jaula</option>
-            {jaulas.map((j) => (
-              <option key={j.id} value={j.id}>
-                {j.codigo}
-              </option>
-            ))}
-          </select>
-        </Campo>
-        <Campo etiqueta="Fecha de nacimiento" ancho={150} ayuda="Si no se conoce, el empadre pedirá confirmar la edad.">
-          <input
-            style={s.input}
-            type="date"
-            value={form.fecha_nacimiento}
-            onChange={(e) => setForm({ ...form, fecha_nacimiento: e.target.value })}
-          />
-        </Campo>
-        <Campo etiqueta="Particularidad" ancho={180}>
-          <input
-            style={s.input}
-            placeholder="Opcional"
-            value={form.particularidad}
-            onChange={(e) => setForm({ ...form, particularidad: e.target.value })}
-          />
-        </Campo>
-        <button type="submit" style={s.btn}>
-          Registrar hembra
-        </button>
-      </form>
+      <SoloSi permiso="animales_registrar" aviso="Su rol solo permite consultar esta información.">
+        <form onSubmit={crear} style={{ ...s.cardRow, alignItems: 'flex-end' }}>
+          <CodigoAsignado sexo="H" version={altas} />
+          <Campo etiqueta="Raza">
+            <select
+              style={s.select}
+              value={form.id_raza}
+              onChange={(e) => setForm({ ...form, id_raza: e.target.value })}
+            >
+              <option value="">Sin raza</option>
+              {razas.map((r) => (
+                <option key={r.id} value={r.id}>
+                  {r.nombre}
+                </option>
+              ))}
+            </select>
+          </Campo>
+          <span style={{ padding: '0.66rem 0', color: theme.muted }} title="La asigna el sistema al guardar">
+            Categoría: <strong>Reproductora</strong>
+          </span>
+          <Campo etiqueta="Jaula" obligatorio>
+            <select
+              style={s.select}
+              required
+              value={form.id_recinto}
+              onChange={(e) => setForm({ ...form, id_recinto: e.target.value })}
+            >
+              <option value="">Elija una jaula</option>
+              {jaulas.map((j) => (
+                <option key={j.id} value={j.id}>
+                  {j.codigo}
+                </option>
+              ))}
+            </select>
+          </Campo>
+          <Campo etiqueta="Fecha de nacimiento" ancho={150} ayuda="Si no se conoce, el empadre pedirá confirmar la edad.">
+            <input
+              style={s.input}
+              type="date"
+              value={form.fecha_nacimiento}
+              onChange={(e) => setForm({ ...form, fecha_nacimiento: e.target.value })}
+            />
+          </Campo>
+          <Campo etiqueta="Particularidad" ancho={180}>
+            <input
+              style={s.input}
+              placeholder="Opcional"
+              value={form.particularidad}
+              onChange={(e) => setForm({ ...form, particularidad: e.target.value })}
+            />
+          </Campo>
+          <button type="submit" style={s.btn}>
+            Registrar hembra
+          </button>
+        </form>
+      </SoloSi>
 
       <div style={s.card}>
         <h3 style={{ marginTop: 0 }}>Hembras activas</h3>
@@ -239,9 +244,11 @@ const Reproductoras = () => {
         <div style={s.card}>
           <div style={{ ...s.row, justifyContent: 'space-between' }}>
             <h3 style={{ marginTop: 0, marginBottom: 0 }}>Ficha {ficha.animal?.codigo}</h3>
-            <button type="button" style={s.btnGhost} onClick={() => exportarHembra(ficha.animal)}>
-              Exportar Excel
-            </button>
+            {p('reportes_exportar') && (
+              <button type="button" style={s.btnGhost} onClick={() => exportarHembra(ficha.animal)}>
+                Exportar Excel
+              </button>
+            )}
           </div>
           <p style={s.sub}>
             Nacimiento: {ficha.animal?.fecha_nacimiento || '—'} · Estado: {ficha.animal?.estado} ·
@@ -295,17 +302,18 @@ const Reproductoras = () => {
                       onChange={(e) => setFechaResultado(e.target.value)}
                     />
                   </label>
-                  {['vacia', 'aborto', 'murio', 'prenez'].map((r) => (
-                    <button
-                      key={r}
-                      type="button"
-                      style={r === 'murio' ? s.btnDanger : s.btnGhost}
-                      disabled={!fechaResultado}
-                      onClick={() => setResultado(c.id, ficha.animal.id, r)}
-                    >
-                      {r}
-                    </button>
-                  ))}
+                  {p('reproduccion_registrar') &&
+                    ['vacia', 'aborto', 'murio', 'prenez'].map((r) => (
+                      <button
+                        key={r}
+                        type="button"
+                        style={r === 'murio' ? s.btnDanger : s.btnGhost}
+                        disabled={!fechaResultado}
+                        onClick={() => setResultado(c.id, ficha.animal.id, r)}
+                      >
+                        {r}
+                      </button>
+                    ))}
                 </div>
               )}
             </div>

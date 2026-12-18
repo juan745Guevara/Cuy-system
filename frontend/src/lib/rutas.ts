@@ -14,8 +14,6 @@ export type Tarjeta = {
   icono: string;
   /** Palabras que encuentra el buscador del hub, además del título y la descripción. */
   palabras: string[];
-  /** Solo la ven el administrador y el superadministrador. */
-  soloAdmin?: boolean;
 };
 
 export type Seccion = {
@@ -202,7 +200,6 @@ export const SECCIONES: Seccion[] = [
         categoria: 'Seguridad',
         color: '#1565C0',
         desc: 'Usuarios, roles y granjas asignadas.',
-        soloAdmin: true,
         icono: 'usuarios',
         palabras: ['usuarios', 'cuentas', 'roles', 'permisos', 'personal', 'operadores', 'granjas asignadas'],
       },
@@ -230,7 +227,6 @@ export const SECCIONES: Seccion[] = [
         categoria: 'Seguridad',
         color: '#455A64',
         desc: 'Historial de cambios y anulaciones.',
-        soloAdmin: true,
         icono: 'auditoria',
         palabras: ['auditoria', 'logs', 'historial', 'trazabilidad', 'quien modifico', 'seguridad'],
       },

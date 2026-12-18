@@ -20,6 +20,7 @@ import { unwrapServiceResult } from '../../../shared/http/service-result';
 import { FarmScope } from '../../../shared/decorators/farm-scope.decorator';
 import { MOVEMENTS_SERVICE } from '../../cuyes.tokens';
 import { IdPipe } from '../../../shared/http/id.pipe';
+import { PERMISOS } from '../../../shared/auth/permisos';
 
 @ApiTags('Cuyes · Movimientos')
 @Controller('cuyes/movements')
@@ -47,7 +48,7 @@ export class MovementsController {
 
   @Get('destination-cages/:farm_id')
   @UseGuards(RolesGuard)
-  @Roles('superadmin', 'admin', 'supervisor')
+  @Roles(...PERMISOS.transferencias_registrar)
   @ApiOperation({ summary: 'Jaulas disponibles en otra granja (para traslados)' })
   async destinationCages(
     @FarmId() farmId: number,
@@ -94,7 +95,7 @@ export class MovementsController {
 
   @Post('relocate')
   @UseGuards(RolesGuard)
-  @Roles('superadmin', 'admin', 'encargado', 'auxiliar', 'supervisor')
+  @Roles(...PERMISOS.traslados_registrar)
   @ApiOperation({
     summary: 'Reubicar animales dentro de la granja',
     description: 'Enviar `ids_animales` o `id_recinto_origen_completa` para mover toda una jaula.',
@@ -123,7 +124,7 @@ export class MovementsController {
 
   @Post('transfer')
   @UseGuards(RolesGuard)
-  @Roles('superadmin', 'admin', 'supervisor')
+  @Roles(...PERMISOS.transferencias_registrar)
   @ApiOperation({ summary: 'Trasladar animales a otra granja de la misma especie' })
   @ApiJsonBody(
     {

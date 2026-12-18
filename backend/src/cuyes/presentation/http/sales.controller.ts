@@ -16,6 +16,7 @@ import { AuthUser } from '../../../shared/auth/auth-user.types';
 import { unwrapServiceResult } from '../../../shared/http/service-result';
 import { FarmScope } from '../../../shared/decorators/farm-scope.decorator';
 import { SALES_SERVICE } from '../../cuyes.tokens';
+import { PERMISOS } from '../../../shared/auth/permisos';
 
 @ApiTags('Cuyes · Ventas')
 @Controller('cuyes/sales')
@@ -24,12 +25,16 @@ export class SalesController {
   constructor(@Inject(SALES_SERVICE) private readonly service: any) {}
 
   @Get('discards')
+  @UseGuards(RolesGuard)
+  @Roles(...PERMISOS.ventas_consultar)
   @ApiOperation({ summary: 'Animales marcados para descarte (vendibles)' })
   async listDiscards(@FarmId() farmId: number) {
     return unwrapServiceResult(await this.service.listDiscards(farmId));
   }
 
   @Get()
+  @UseGuards(RolesGuard)
+  @Roles(...PERMISOS.ventas_consultar)
   @ApiOperation({ summary: 'Listar ventas' })
   async list(@FarmId() farmId: number) {
     return unwrapServiceResult(await this.service.list(farmId));
@@ -37,7 +42,7 @@ export class SalesController {
 
   @Post('discards')
   @UseGuards(RolesGuard)
-  @Roles('superadmin', 'admin', 'encargado', 'auxiliar')
+  @Roles(...PERMISOS.ventas_registrar)
   @ApiOperation({ summary: 'Vender animales de descarte con un comprobante de la caja UNAS' })
   @ApiJsonBody(
     {
@@ -63,7 +68,7 @@ export class SalesController {
 
   @Post()
   @UseGuards(RolesGuard)
-  @Roles('superadmin', 'admin', 'encargado', 'auxiliar')
+  @Roles(...PERMISOS.ventas_registrar)
   @ApiOperation({ summary: 'Registrar venta de uno o varios animales con un comprobante de la caja UNAS' })
   @ApiJsonBody(
     {

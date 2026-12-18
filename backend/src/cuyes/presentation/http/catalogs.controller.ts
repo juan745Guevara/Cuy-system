@@ -19,6 +19,7 @@ import { unwrapServiceResult } from '../../../shared/http/service-result';
 import { FarmScope } from '../../../shared/decorators/farm-scope.decorator';
 import { CATALOGS_SERVICE } from '../../cuyes.tokens';
 import { IdPipe } from '../../../shared/http/id.pipe';
+import { PERMISOS } from '../../../shared/auth/permisos';
 
 @ApiTags('Cuyes · Catálogos')
 @Controller('cuyes/catalogs')
@@ -34,7 +35,7 @@ export class CatalogsController {
 
   @Post('breeds')
   @UseGuards(RolesGuard)
-  @Roles('superadmin', 'admin')
+  @Roles(...PERMISOS.catalogos_administrar)
   @ApiOperation({ summary: 'Crear raza' })
   @ApiJsonBody({ nombre: 'string' }, ['nombre'])
   async createBreed(
@@ -55,7 +56,7 @@ export class CatalogsController {
 
   @Post('categories')
   @UseGuards(RolesGuard)
-  @Roles('superadmin', 'admin')
+  @Roles(...PERMISOS.catalogos_administrar)
   @ApiOperation({ summary: 'Crear categoría' })
   @ApiJsonBody({ nombre: 'string', proposito_area: 'string' }, ['nombre'])
   async createCategory(
@@ -70,7 +71,7 @@ export class CatalogsController {
 
   @Patch('breeds/:id/deactivate')
   @UseGuards(RolesGuard)
-  @Roles('superadmin', 'admin')
+  @Roles(...PERMISOS.catalogos_administrar)
   @ApiOperation({ summary: 'Desactivar raza' })
   async deactivateBreed(
     @FarmId() farmId: number,
@@ -84,7 +85,7 @@ export class CatalogsController {
 
   @Patch('categories/:id/deactivate')
   @UseGuards(RolesGuard)
-  @Roles('superadmin', 'admin')
+  @Roles(...PERMISOS.catalogos_administrar)
   @ApiOperation({ summary: 'Desactivar categoría' })
   async deactivateCategory(
     @FarmId() farmId: number,
@@ -104,7 +105,7 @@ export class CatalogsController {
 
   @Post('transitions/apply')
   @UseGuards(RolesGuard)
-  @Roles('superadmin', 'admin', 'encargado')
+  @Roles(...PERMISOS.animales_registrar)
   @ApiOperation({ summary: 'Confirmar cambios de categoría por edad' })
   @ApiJsonBody({ ids_animales: 'integer[]' }, ['ids_animales'])
   async applyTransitions(

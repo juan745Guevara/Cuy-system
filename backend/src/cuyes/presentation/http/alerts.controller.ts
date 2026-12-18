@@ -17,6 +17,7 @@ import { AuthUser } from '../../../shared/auth/auth-user.types';
 import { unwrapServiceResult } from '../../../shared/http/service-result';
 import { FarmScope } from '../../../shared/decorators/farm-scope.decorator';
 import { ALERTS_SERVICE } from '../../cuyes.tokens';
+import { PERMISOS } from '../../../shared/auth/permisos';
 
 @ApiTags('Cuyes · Alertas')
 @Controller('cuyes/alerts')
@@ -38,7 +39,7 @@ export class AlertsController {
 
   @Put('config')
   @UseGuards(RolesGuard)
-  @Roles('superadmin', 'admin', 'supervisor')
+  @Roles(...PERMISOS.configurar)
   @ApiOperation({
     summary: 'Guardar configuración de alertas',
     description: 'Acepta `{ items: [...] }` o directamente un arreglo de configuraciones.',
@@ -56,7 +57,7 @@ export class AlertsController {
 
   @Post('discard')
   @UseGuards(RolesGuard)
-  @Roles('superadmin', 'admin', 'encargado', 'supervisor', 'auxiliar')
+  @Roles(...PERMISOS.alertas_atender)
   @ApiOperation({ summary: 'Descartar una alerta' })
   @ApiJsonBody(
     { tipo: 'string', id_animal: 'integer', id_referencia: 'integer', motivo: 'string' },
