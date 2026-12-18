@@ -24,7 +24,17 @@ cd docs/entregable_final
 node tools/build.mjs
 ```
 
-Requiere Node.js, Pandoc, Java (PlantUML) y conexión para `npx @mermaid-js/mermaid-cli` la primera vez. Los diagramas se escriben como bloques ` ```plantuml {caption="…"} ` o ` ```mermaid {caption="…"} `; el script los convierte en figuras numeradas y solo vuelve a dibujar los que cambian. Al abrir el Word, si el índice aparece vacío: **Ctrl + E** y **F9**.
+Requiere Node.js, Pandoc, Java (PlantUML), Python 3 con `lxml` (`pip install lxml`) y conexión para `npx @mermaid-js/mermaid-cli` la primera vez.
+
+Un solo comando genera los tres documentos con el formato de la UNAS:
+
+| Archivo | Contenido |
+|---|---|
+| `ENTREGABLE_FINAL.docx` | Documento completo (capítulos I a VIII y anexos) |
+| `entrega_03/ENTREGABLE3_CuySystem.docx` | Entregable 3: capítulo V (diseño de GUI), enlaces al prototipo y referencias |
+| `entrega_04/ENTREGABLE4_CuySystem.docx` | Entregable 4: subcapítulos 3.4 a 3.8, capítulos VI a VIII, repositorio y requisitos |
+
+Ningún `.docx` se edita a mano: se corrige el Markdown de `secciones/` o de las entregas y se vuelve a ejecutar el script. Los diagramas se escriben como bloques ` ```plantuml {caption="…"} ` o ` ```mermaid {caption="…"} `; el script los convierte en figuras numeradas y solo vuelve a dibujar los que cambian. Al abrir el Word, si el índice aparece vacío: **Ctrl + E** y **F9**.
 
 ## Regla de trabajo
 
@@ -54,14 +64,14 @@ Correspondencia de la sección 4 con la Entrega 2: 4.1 ← §1 + §2 (ciclo de v
 
 ## Formato
 
-El estilo del Word (azul institucional de Ingeniería en Informática y Sistemas, logotipo `tools/logo-fiis.png`, tipografía Cambria/Calibri, tablas, encabezado y numeración de páginas) se define en `tools/make_reference.py`, que genera `tools/reference.docx`. Para cambiar el formato: editar ese script, ejecutar `python tools/make_reference.py` y luego `node tools/build.mjs`.
+Los tres documentos siguen las *Normas de redacción y presentación de documentos científicos* de la UNAS (Resolución N.º 067-2021-CU-R-UNAS). `build.mjs` arma el documento con pandoc y, al final, `tools/formato_unas.py` aplica el formato:
+
+- Times New Roman 12 (texto de tablas en 10), interlineado 1,5 sin espacio anterior y sangría de 1,27 cm.
+- Hoja A4 con márgenes de 3 cm (superior e izquierdo) y 2 cm (derecho e inferior).
+- Capítulos en página nueva, centrados, en negrita, en mayúsculas y numerados en romanos («I. INTRODUCCIÓN»); subcapítulos «1.1.».
+- Número de página arriba a la derecha desde la Introducción, sin imprimirlo en la primera página de cada capítulo.
+- Título de cada tabla encima («**Tabla N.** …») y de cada figura debajo («**Figura N.** …»), con índices de contenido, tablas y figuras.
+
+Para cambiar el formato: editar `tools/formato_unas.py`. Datos de la carátula: `tools/caratula.json`. Títulos de las tablas: `tools/titulos_tablas.json`, por apartado y en orden de aparición; una tabla nueva también puede llevar su título en el Markdown con `Table: título`. Al abrir el Word, acepte **actualizar los campos** para que se llenen los índices.
 
 Si el Word está abierto, el script no puede sobrescribirlo: ciérrelo o use `node tools/build.mjs --out otra-ruta.docx`.
-
-## Notas para la Entrega 2
-
-- El script toma `ENTREGA_02.md` por sus títulos `## N.`: **mantener los 9 números** del enunciado; los subtítulos `### N.M.` se renumeran solos.
-- Las líneas que empiezan con `>` (notas internas y `Fuente:`) no pasan al documento final.
-- Evitar referencias como "§9": en el documento final esa sección es otra (4.1.6). Mejor citar por nombre.
-- El diccionario de datos (4.4.2) se genera desde la base de datos real: con PostgreSQL migrado (`npm run db:migrate` en `backend/`), ejecutar `node tools/diccionario.mjs`. Reescribe solo el bloque entre `<!-- diccionario:inicio -->` y `<!-- diccionario:fin -->`; las descripciones de cada atributo están en ese script.
-- El Anexo A (API REST) se genera desde el OpenAPI del backend: con `npm run dev` corriendo en `backend/`, ejecutar `node tools/anexo-api.mjs`. Reescribe solo el bloque entre `<!-- api:inicio -->` y `<!-- api:fin -->` de `secciones/09-anexos.md`.
