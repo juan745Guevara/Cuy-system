@@ -395,7 +395,7 @@ Cada petición protegida lleva el token (`Authorization: Bearer`) y el contexto 
 | Pocas entidades de dominio | Algunas reglas viven en los servicios. | Moverlas a entidades (por ejemplo, `Jaula.puedeRecibir(n)`). |
 | Servicios que devuelven códigos HTTP | La capa de aplicación conoce la web. | Errores de dominio y un filtro de excepciones en presentación. |
 | `cuyes` consulta tablas de `platform` | Acoplamiento a nivel de base de datos. | Consumir los servicios públicos de `platform`. |
-| Sin pruebas automatizadas | No se aprovecha la capacidad de prueba del diseño. | Pruebas unitarias de casos de uso con puertos falsos. |
+| Más pruebas de integración que unitarias (106 de 153) | Las de integración necesitan PostgreSQL y son más lentas; las unitarias (47) ya prueban servicios con repositorios falsos, pero no cubren todos los casos de uso. | Extender las pruebas unitarias con puertos falsos a todos los casos de uso. |
 
 ## Diagrama de paquetes
 
@@ -439,6 +439,64 @@ Las flechas indican "depende de".
 
 **Despliegue:** frontend (Node.js, puerto 3000), API (Node.js, puerto 3001) y PostgreSQL (puerto 5432), en una o varias máquinas, configurados por variables de entorno (`DATABASE_URL`, `JWT_SECRET`, `JWT_EXPIRES_IN`, `CORS_ORIGIN`, `NEXT_PUBLIC_API_URL`). La especificación completa de la API está en el Anexo A.
 
+## Diagrama de clases de diseño
+
+El primer diagrama muestra las clases que participan en los tres casos de uso principales (CU-01 parto, CU-02 empadre y CU-03 venta). El segundo, las clases del dominio y del núcleo compartido que usan: servicios y repositorios reciben `CuyesDepsService` para acceder a la base de datos, la auditoría y las reglas de área, dependencia que se omite en el primero para que se lea. Todos los casos de uso del backend siguen la misma estructura, así que las demás clases (destetes, movimientos, inventario, etc.) se omiten por legibilidad; el Anexo B lista todos los puertos con su implementación. Los métodos son los del código; se omiten los auxiliares privados que solo validan.
+
+Convenciones: `<<abstract>>` es el puerto (clase abstracta del dominio); la flecha con triángulo hueco indica herencia; la línea discontinua con triángulo, implementación de una interfaz; la línea discontinua con punta abierta, dependencia; el rombo, que un objeto contiene a otro.
+
+![Figura 18. Clases de diseño de los casos de uso CU-01 a CU-03](img/68628d6be5a8.png){ width=6.2in }
+
+![Figura 19. Clases del dominio y del núcleo compartido](img/f5f23f8cdbc2.png){ width=6.2in }
+
+| Clase o grupo | Capa | Responsabilidad |
+|------------------|--------------|--------------------------------------------------------|
+| `*Controller` | Presentación | Recibir la petición HTTP ya autorizada, leer la granja (`@FarmId()`) y el usuario (`@CurrentUser()`), delegar en el servicio y traducir su `ServiceResult` a una respuesta o a un error HTTP (`unwrapServiceResult`). |
+| `*Service` | Aplicación | Un caso de uso por método: validar la entrada, aplicar las reglas del negocio, pedir los datos al puerto y registrar la auditoría. |
+| `*RepositoryPort` | Dominio | Contrato de acceso a datos del agregado. Es una clase abstracta para que NestJS la use como token de inyección. |
+| `*Repository` | Infraestructura | Implementa el puerto con SQL parametrizado sobre `SqlBridge` o con Prisma, dentro de una transacción cuando la operación toca varias tablas. |
+| `NewAnimal`, `NormalizedCode`, `PastDate` | Dominio | Objetos que solo pueden crearse válidos: si un dato no cumple la regla, el método de creación lanza `DomainValidationError` con el campo afectado. |
+| `AreaRulesPort` y sus implementaciones | Dominio compartido | Reglas de qué animal puede estar en qué área; cada especie aporta las suyas. |
+| `SharedDepsService`, `CuyesDepsService` | Núcleo compartido | Entregar a servicios y repositorios las dependencias comunes: base de datos, auditoría y reglas de área. |
+| `AuditLogService` | Núcleo compartido | Escribir en `audit_log` quién hizo qué, sobre qué registro y con qué valores antes y después. |
+| `ServiceResult` | Núcleo compartido | Resultado de un caso de uso: éxito con datos o error con mensaje, código y el campo que lo causó. |
+
+## Diagramas de secuencia
+
+Se presentan los tres casos de uso principales de la sección 2.2. En los tres, la petición pasa primero por la cadena de guards de `@FarmScope()` (sesión, especie, granjas del usuario y acceso a la granja) y por `RolesGuard`; si alguno falla, la API responde 401 o 403 y la petición no llega al controlador. Para no repetir, esa cadena aparece como un solo participante.
+
+![Figura 20. Secuencia de CU-01: registrar parto y generar la camada](img/642269af0f79.png){ width=6.2in }
+
+![Figura 21. Secuencia de CU-02: registrar empadre](img/816cae63d9bc.png){ width=6.2in }
+
+![Figura 22. Secuencia de CU-03: registrar venta](img/c08a7773913e.png){ width=6.2in }
+
+Tres decisiones se repiten en las secuencias:
+
+- **La transacción vive en el repositorio.** El servicio decide qué hacer; el repositorio garantiza que el parto con sus crías, el empadre con sus hembras o la venta con la baja de cada animal se guarden completos o no se guarde nada.
+- **Las reglas que dependen de otros usuarios se comprueban dentro de la transacción.** Dos encargados podrían vender el mismo animal a la vez; por eso la venta bloquea las filas (`FOR UPDATE`) y vuelve a comprobar que siguen activas antes de darlas de baja.
+- **La auditoría se escribe después del `COMMIT`.** Así nunca queda constancia de algo que no se guardó. El costo es que, si la escritura en `audit_log` fallara, la operación quedaría hecha sin su registro; se acepta porque la tabla está en la misma base y ese fallo implicaría una caída de la base, visible en los registros del servidor.
+
+## Asignación de responsabilidades (GRASP)
+
+| Patrón GRASP | Dónde se aplica | Justificación |
+|------------------|--------------------------------------|--------------------------------------------------------|
+| **Controlador** | Un controlador por agregado (`BirthsController`, `BreedingsController`, `SalesController`…) que recibe los eventos del sistema y los pasa a un servicio. | Los eventos del sistema (registrar parto, vender) no los atiende la interfaz ni un controlador único: cada controlador agrupa los de un caso de uso y no contiene reglas, así que la misma lógica podría exponerse por otro medio sin tocar los servicios. |
+| **Experto en información** | `NormalizedCode` sabe si un código es válido; `PastDate`, si una fecha puede registrarse; `BreedingsService` conoce las reglas del empadre; `animal-discharge.ts` sabe cómo sacar animales de la población y cómo devolverlos si se anula. | La responsabilidad se da a quien tiene los datos para cumplirla. Dar de baja un animal requiere conocer su estado, su jaula y la tabla de detalle de cada tipo de salida: por eso la venta y la mortalidad usan la misma función en lugar de repetir la lógica. |
+| **Creador** | `BirthsRepository` crea las crías porque registra el parto que las contiene; `NewAnimal.register()` crea el animal a partir de los datos del formulario. | Quien agrega o registra a los objetos creados es quien los crea. Las crías se crean en la misma transacción que el parto, con el código siguiente de `secuencias_codigo`, la raza y la jaula de la madre. |
+| **Bajo acoplamiento** | Los servicios dependen de puertos abstractos y no de Prisma ni de SQL; los controladores reciben el servicio por token (`@Inject(BIRTHS_SERVICE)`). | Cambiar la persistencia no toca los casos de uso: la migración de consultas SQL a Prisma solo cambió repositorios. |
+| **Alta cohesión** | Un servicio por agregado, con métodos que solo tratan ese agregado; los guards verifican una sola condición cada uno. | Cada clase se puede explicar en una frase y cambia por un solo motivo. |
+| **Polimorfismo** | `AreaRulesPort`: las reglas de área de cuyes y la implementación neutra responden al mismo contrato. | `MovementsService` advierte si un animal queda fuera de su área sin preguntar la especie con `if`; otra especie aporta sus reglas sin cambiar el servicio. |
+| **Fabricación pura** | `AuditLogService`, `SqlBridge`, `CuyesDepsService` y `ServiceResult`. | No representan conceptos del negocio; se crearon para no cargar a las clases del dominio con auditoría, acceso a datos o formato de respuesta. |
+| **Indirección** | Los puertos entre servicio y repositorio; `*.providers.ts`, que une cada puerto con su implementación. | La unión entre una abstracción y su implementación está en un solo archivo por módulo, y los servicios no saben qué clase concreta reciben. |
+| **Variaciones protegidas** | Los puntos que pueden cambiar se esconden tras una interfaz estable: la base de datos (puertos), la especie (`AreaRulesPort`) y el formato de respuesta HTTP (`ServiceResult` + `unwrapServiceResult`). | Un cambio en esos puntos queda contenido en una clase. |
+
+Puntos en que la asignación todavía es débil, y su mejora prevista (ver también "Compromisos aceptados" en 3.1):
+
+- Varias reglas del empadre y la venta viven en los servicios y no en entidades. Moverlas a `Empadre` y `Venta` haría a esas entidades las expertas de su propia validez.
+- Los puertos declaran sus métodos con argumentos `any`, de modo que el compilador no verifica el contrato entre servicio y repositorio.
+- Los servicios devuelven códigos HTTP dentro de `ServiceResult`, una responsabilidad de presentación.
+
 ## Aplicación de principios SOLID
 
 | Principio | Aplicación en Cuy-System |
@@ -448,6 +506,53 @@ Las flechas indican "depende de".
 | **L** — Sustitución de Liskov | Cada repositorio extiende la clase abstracta de su puerto; una implementación con Prisma, con SQL o falsa para pruebas es intercambiable sin que el servicio lo note. |
 | **I** — Segregación de interfaces | Un puerto por agregado (`AreasRepositoryPort`, `AnimalsRepositoryPort`, …) en lugar de un repositorio general; decoradores granulares (`@CurrentUser()`, `@FarmId()`, `@Roles()`); `platform` solo exporta `RECINTOS_SERVICE`. |
 | **D** — Inversión de dependencias | Los servicios dependen de puertos; la unión con la implementación se hace en `*.providers.ts` y los controladores reciben servicios por token (`@Inject(AREAS_SERVICE)`). |
+
+## Patrones de diseño aplicados
+
+Los patrones se aplicaron cuando resolvían un problema concreto del sistema, no por completar un catálogo. Para cada uno se indica dónde está en el código y qué problema resuelve.
+
+### Patrones creacionales
+
+| Patrón | Dónde | Problema que resuelve |
+|------------------|--------------------------------------|--------------------------------------------------------|
+| **Método de fábrica** (constructor privado y método estático de creación) | `NewAnimal.register()`, `NormalizedCode.create()`, `PastDate.createOptional()` | Impide crear objetos del dominio inválidos: el constructor es privado y el método de fábrica valida antes de construir. Un `NewAnimal` siempre tiene sexo, jaula y fechas válidas, y el servicio ya no repite esos `if`. |
+| **Singleton** (gestionado por el contenedor) | Servicios, repositorios y guards de NestJS (alcance por defecto); la instancia `api` de axios en el frontend. | Una sola instancia compartida y sin estado por petición, sin implementar el Singleton a mano: el contenedor de inyección controla el ciclo de vida, lo que evita el estado global y permite reemplazar la instancia en las pruebas. |
+| **Inyección de dependencias** | `*.providers.ts` une cada puerto con su repositorio y cada token con su servicio (`{ provide: BirthsRepositoryPort, useExisting: BirthsRepository }`). | Los servicios reciben lo que necesitan en lugar de crearlo. Es la base de la inversión de dependencias (sección 3.7). |
+
+### Patrones estructurales
+
+| Patrón | Dónde | Problema que resuelve |
+|------------------|--------------------------------------|--------------------------------------------------------|
+| **Adaptador** | `createSqlBridge()` adapta `PrismaClient` a la interfaz de un cliente `pg` (`query`, `connect`, `release`) y traduce sus errores al código de PostgreSQL. Cada `*Repository` adapta su puerto a la base. | Los repositorios escritos con SQL siguieron funcionando cuando el acceso a datos pasó a Prisma, sin reescribir sus consultas. |
+| **Fachada** | `SharedDepsService.toDeps()` y `CuyesDepsService.toDeps()` reúnen base de datos, SQL, auditoría y reglas de área; el decorador `@FarmScope()` reúne en una línea los cuatro guards de una ruta de granja y su documentación OpenAPI. | Un servicio no necesita conocer ni inyectar cinco dependencias, y un controlador no puede olvidar uno de los guards. |
+| **Proxy (de caché)** | `api.get` en `frontend/src/lib/api.ts` envuelve la llamada real: sirve desde caché las lecturas de los últimos 30 s, reutiliza la petición en curso si dos pantallas piden lo mismo y vacía la caché tras cualquier escritura. | Al navegar entre pantallas no se repiten las mismas consultas, y las pantallas siguen llamando a `api.get` sin saber que hay caché. |
+| **Objeto de valor** | `NormalizedCode` y `PastDate`: inmutables y comparables por su valor. | El código "um 001" y "UM001" son el mismo animal; la regla de normalización está en un solo lugar. |
+
+### Patrones de comportamiento
+
+| Patrón | Dónde | Problema que resuelve |
+|------------------|--------------------------------------|--------------------------------------------------------|
+| **Estrategia** | `AreaRulesPort` con dos implementaciones: `cuyesAreaRules` (qué categoría y sexo van en cada tipo de área) y la neutra de `platform`. `MovementsService` usa la que le entrega `CuyesDepsService`. | Las reglas de alojamiento cambian según la especie; el servicio de traslados no cambia. |
+| **Objeto nulo** | `createNoOpAreaRules()`: acepta cualquier animal en cualquier área. | Una especie sin reglas propias no obliga a preguntar `if (reglas)` en cada traslado. |
+| **Cadena de responsabilidad** | Guards de NestJS en orden: `JwtAuthGuard` → `SpeciesGuard` → `LoadUserFarmsGuard` → `FarmAccessGuard` → `RolesGuard`. | Cada eslabón comprueba una condición y corta la petición con 401 o 403; el controlador recibe solo peticiones autorizadas y cada comprobación se puede cambiar sin tocar las otras. |
+| **Resultado** (en lugar de excepciones) | `ServiceResult` con `ok()` y `fail()`; `unwrapServiceResult()` lo convierte en respuesta HTTP. | Los errores esperados del negocio (fecha futura, comprobante repetido) llegan al cliente con el campo afectado y datos extra, como la venta que ya usó el comprobante o la confirmación que falta. |
+| **Promesa de confirmación** | `confirmar()` y `pedirMotivo()` en `Confirmaciones.tsx` devuelven una promesa que resuelve el diálogo montado una sola vez en la aplicación. | Reemplaza `window.confirm` y `window.prompt` con el estilo del sistema, sin cambiar el flujo del código que pregunta: `if (!(await confirmar(...))) return;`. |
+
+### Patrones de arquitectura empresarial
+
+| Patrón | Dónde | Problema que resuelve |
+|------------------|--------------------------------------|--------------------------------------------------------|
+| **Repositorio** | Un puerto y un repositorio por agregado. | Los casos de uso piden y guardan objetos del negocio sin escribir SQL. |
+| **Unidad de trabajo** | `BEGIN`/`COMMIT`/`ROLLBACK` en el repositorio, sobre el cliente transaccional de `SqlBridge.connect()`. | Un parto con sus crías, un empadre con sus hembras y una venta con sus bajas se guardan completos o no se guardan. |
+| **Registro** | `AreaRulesRegistry`: cada módulo de especie registra sus reglas al iniciar (`CuyesModule.onModuleInit`). | Deja preparado el punto de extensión para una segunda especie. Hoy hay una sola, y los servicios toman las reglas de `CuyesDepsService`. |
+
+### Patrones considerados y descartados
+
+| Patrón | Motivo |
+|------------------|--------------------------------------------------------|
+| Observador o bus de eventos para la auditoría | Cada caso de uso llama a `AuditLogService.write()` de forma explícita. Un bus desacoplaría más, pero ocultaría qué operaciones se auditan y con qué detalle, algo que el sistema necesita mostrar con claridad. |
+| CQRS (modelos separados de lectura y escritura) | El volumen de una granja universitaria (sección 4.5) no lo justifica. Las lecturas pesadas, como inventario y reportes, ya tienen consultas propias en su repositorio. |
+| Mediador entre módulos | `cuyes` y `platform` se comunican por tokens de servicio exportados (`RECINTOS_SERVICE`); con dos módulos, un mediador solo añadiría una capa. |
 
 # Diseño de datos
 
@@ -485,7 +590,7 @@ El esquema se define en un único archivo SQL (`backend/database/schema.sql`) es
 
 Todo dato del sistema recorre el mismo camino: se captura en un formulario, se valida en tres capas, se guarda dentro de una transacción junto con su registro de auditoría, se consulta en pantallas y reportes y, si deja de ser válido, se anula o desactiva en lugar de borrarse.
 
-![Figura 18. Ciclo de vida de un dato en Cuy-System](img/cfb978aab7dc.png){ width=4.84in }
+![Figura 23. Ciclo de vida de un dato en Cuy-System](img/cfb978aab7dc.png){ width=4.84in }
 
 #### Creación
 
@@ -502,7 +607,7 @@ Las consultas siempre se limitan a la granja activa. Los mismos datos alimentan 
 
 Las ediciones guardan en la bitácora el estado anterior y el nuevo del registro. El cambio más importante es el **estado del animal**, que sigue el ciclo mostrado en la figura: todo animal nace o ingresa como `activo` y sale de la población por una de tres vías, registrando `fecha_baja` y el motivo.
 
-![Figura 19. Estados de un animal en la base de datos](img/83df877dfb25.png){ width=6.2in }
+![Figura 24. Estados de un animal en la base de datos](img/83df877dfb25.png){ width=6.2in }
 
 #### Eliminación
 
@@ -564,13 +669,13 @@ Se elige el **modelo relacional en PostgreSQL**, usando `JSONB` solo para la bit
 
 El modelo físico tiene **31 tablas**. Para que sea legible se presenta en cuatro vistas que coinciden con la organización lógica descrita en la estrategia de persistencia. En cada vista, las tablas de otras vistas aparecen reducidas a su clave. Por claridad se omiten las columnas de control (`created_by`, `created_at`, `updated_at`) y la relación de cada tabla operativa con `granjas` mediante `id_granja`; todas figuran en el diccionario de datos. Notación: `||` uno, `o|` cero o uno, `o{` cero o muchos.
 
-![Figura 20. MER — Seguridad y estructura](img/95de6a6e181b.png){ width=6.2in }
+![Figura 25. MER — Seguridad y estructura](img/95de6a6e181b.png){ width=6.2in }
 
-![Figura 21. MER — Animal y reproducción](img/9e4df5bfaa8b.png){ width=4.53in }
+![Figura 26. MER — Animal y reproducción](img/9e4df5bfaa8b.png){ width=4.53in }
 
-![Figura 22. MER — Eventos y salidas](img/06b5db3452a3.png){ width=6.2in }
+![Figura 27. MER — Eventos y salidas](img/06b5db3452a3.png){ width=6.2in }
 
-![Figura 23. MER — Configuración y auditoría](img/0190229e36a3.png){ width=6.2in }
+![Figura 28. MER — Configuración y auditoría](img/0190229e36a3.png){ width=6.2in }
 
 ### Del modelo conceptual al modelo físico
 
@@ -1252,24 +1357,445 @@ La restauración se hace con `npm run db:restore -- <archivo> --yes`; sin `--yes
 
 La tabla `audit_log` registra cada inicio y cierre de sesión, cada creación, edición, anulación y desactivación, y los intentos de un usuario de darse más permisos de los que tiene. La aplicación no ofrece ninguna operación para editar o borrar la bitácora, de modo que siempre puede responderse quién cambió un dato, cuándo y qué valor tenía antes.
 
-# Referencias bibliográficas {.unnumbered}
+# Diseño de interfaz gráfica de usuario
+
+<!--
+Entrega 3 (Unidad III). Fuente de la sección 5 del documento final: tools/build.mjs la integra tal cual.
+Las capturas van en entrega_03/capturas/ y se citan como imagen Markdown con la ruta
+entrega_03/capturas/<archivo>.png; el script las numera junto con los diagramas.
+-->
+
+La interfaz es una aplicación web (Next.js 15 y React 18) que se usa en la oficina de la unidad y junto a las pozas, desde una computadora, una tableta o un teléfono. Sus usuarios son personal técnico y administrativo de la Facultad de Zootecnia, que conoce bien el manejo de cuyes pero no necesariamente la informática. Por eso las decisiones de diseño persiguen tres objetivos: usar el vocabulario de la granja, evitar que se registre un dato imposible y que cada pantalla se entienda sin capacitación.
+
+## Principios de usabilidad aplicados
+
+### Leyes de la Gestalt
+
+| Ley | Aplicación en Cuy-System | Efecto buscado |
+|------------------|--------------------------------------|--------------------------------------------------------|
+| **Proximidad** | Cada etiqueta va pegada encima de su campo (`Campo`), y los campos de un mismo dato se agrupan en una fila (por ejemplo, vivos machos, vivos hembras y muertos en el parto). Los filtros de una lista van juntos en una sola barra (`BarraFiltros`). | Se lee qué etiqueta corresponde a qué campo y qué controles actúan sobre la misma lista. |
+| **Semejanza** | Las tarjetas de los hubs comparten forma, y su color de acento indica la categoría: reproducción en granate, sanidad en rojo, manejo en verde. Todos los botones principales son granates y los secundarios, contorneados. | El usuario reconoce una acción del mismo tipo en cualquier pantalla. |
+| **Región común** | Indicadores del panel en tarjetas con borde y fondo propios; formularios dentro de una tarjeta; diálogos en una caja sobre un fondo oscurecido. | Separa bloques de información sin necesidad de líneas o títulos adicionales. |
+| **Figura y fondo** | Los diálogos oscurecen y bloquean la página de atrás (`Dialogo`), y el foco queda dentro de la caja. | Queda claro que hay que terminar o cancelar la tarea antes de seguir. |
+| **Continuidad** | El panel muestra el ciclo biológico como una fila de pasos numerados unidos por flechas (empadre, gestación, parto, destete, recría y venta); el asistente de empadre avanza en tres pasos numerados (selección, confirmación y resultado). | El usuario sigue el orden real del proceso productivo. |
+| **Cierre y simplicidad (Prägnanz)** | Tema de dos colores (crema y granate), íconos de línea simples y un solo tipo de tarjeta para todo el sistema. | Pocas formas distintas, fáciles de reconocer. |
+
+![Figura 29. Hub de Eventos: tarjetas con la misma forma, color de acento por categoría y filtro por categoría (semejanza y proximidad)](entrega_03/capturas/hub-eventos.png){ width=6.2in }
+
+![Figura 30. Panel: indicadores en tarjetas (región común), ciclo biológico en pasos continuos y ocupación de jaulas con color según el estado](entrega_03/capturas/panel.png){ width=6.2in }
+
+![Figura 31. Registro de partos: cada etiqueta sobre su campo y los pesos de las crías agrupados por sexo (proximidad)](entrega_03/capturas/partos.png){ width=6.2in }
+
+### Heurísticas de Nielsen
+
+| Heurística | Aplicación en Cuy-System |
+|------------------|--------------------------------------------------------|
+| 1. Visibilidad del estado del sistema | Mensajes de carga y bloques animados mientras llegan los datos; el número de resultados de cada lista se actualiza al filtrar y se anuncia al lector de pantalla (`aria-live`); el menú marca la sección actual (`aria-current`); el asistente de empadre indica el paso en curso; el panel muestra alertas de destete, partos próximos y jaulas llenas. |
+| 2. Coincidencia con el mundo real | Términos de la unidad: empadre, poza y jaula, gazapo, recría, destete, descarte; códigos UM y UH como en los registros en papel; los reportes Excel conservan el formato de las plantillas oficiales. |
+| 3. Control y libertad del usuario | Todo diálogo se cierra con Esc o con Cancelar; «Limpiar filtros» vuelve la lista a su estado inicial; «Volver a…» regresa al hub de la sección; una venta o mortalidad registrada por error se anula desde la auditoría, con motivo, y los animales vuelven a estar activos. |
+| 4. Consistencia y estándares | Un solo componente por tipo de elemento: `Campo` para cada campo, `BarraFiltros` para los filtros, `Dialogo` y `Confirmaciones` para todas las ventanas (se eliminaron las ventanas nativas del navegador); los estilos salen de un único tema (`lib/ui.ts`). |
+| 5. Prevención de errores | No se aceptan fechas futuras; los selectores solo ofrecen animales activos del sexo y la categoría que corresponden; antes de exceder la capacidad de una jaula o empadrar un animal sin fecha de nacimiento se pide confirmación explícita; el formulario muestra el código que recibirá el animal antes de guardarlo. |
+| 6. Reconocer antes que recordar | Selector de animales con búsqueda por código; tarjetas de cada hub con descripción y buscador por palabras clave; búsqueda global de animales, ventas y eventos; el código asignado se muestra en lugar de pedir que se recuerde la numeración. |
+| 7. Flexibilidad y eficiencia de uso | Registro por lote (pesajes, ventas y mortalidad de varios animales a la vez); los filtros de cada lista se recuerdan durante la sesión; Enter envía el diálogo; los borradores de formularios largos se conservan si se cambia de pantalla. |
+| 8. Diseño estético y minimalista | Cada pantalla muestra solo lo necesario para su tarea; las opciones de administración no aparecen para quien no puede usarlas; la jerarquía se marca con tamaño y peso de letra, no con colores adicionales. |
+| 9. Ayudar a reconocer, diagnosticar y recuperarse de errores | Los errores se muestran sobre el formulario, en lenguaje de la granja y diciendo qué hacer («Indica cuántas crías nacieron, vivas o muertas», «La fecha de empadre no puede ser anterior al último parto de la hembra»); el backend indica además el campo que falló, y las pantallas de ventas, mortalidad, destetes y conteos lo usan para dar un mensaje preciso; si se pierde la conexión, el mensaje lo dice en lugar de un código técnico. |
+| 10. Ayuda y documentación | Notas de ayuda debajo de los campos que lo requieren; la vista *Flujo de procesos* explica el ciclo productivo; los plazos (destete a 15 días, gestación de 67 días) se explican junto a las alertas; el manual de instalación está en el README del repositorio. |
+
+![Figura 32. Mensaje de error en lenguaje del usuario, que indica qué corregir (heurística 9)](entrega_03/capturas/error-parto.png){ width=6.2in }
+
+![Figura 33. Confirmación antes de una acción destructiva: el fondo se oscurece, el botón peligroso va en rojo y Cancelar tiene el foco (heurísticas 3 y 5; figura y fondo)](entrega_03/capturas/confirmacion.png){ width=6.2in }
+
+![Figura 34. Lista de animales con un filtro activo: «Limpiar filtros (1)» y el número de resultados (heurísticas 1 y 3)](entrega_03/capturas/filtros-activos.png){ width=6.2in }
+
+## Diagrama de navegación
+
+Al iniciar sesión, el sistema dirige a cada usuario según su rol. Quien tiene acceso a varias granjas elige primero con cuál trabajar; luego llega al panel. El menú lateral lleva a las secciones, y cada sección (hub) agrupa sus pantallas en tarjetas. El control de acceso se aplica en dos lugares: el frontend oculta y bloquea las rutas no permitidas (`RoleGate`) y el backend rechaza con 403 cualquier petición fuera del rol.
+
+![Figura 35. Diagrama de navegación entre pantallas](img/2be55a1071e2.png){ width=6.2in }
+
+<!-- Pendiente de #69: la matriz definitiva de permisos puede cambiar qué ve el superadmin y el encargado. -->
+
+| Rol | Pantalla de inicio | Qué ve |
+|------------|------------------|--------------------------------------------------------|
+| Superadmin | Usuarios y cuentas | Solo la administración de cuentas y granjas. |
+| Admin | Panel de la granja elegida | Todas las secciones, incluidas Usuarios y Auditoría. |
+| Encargado | Panel de la granja elegida | Todas las secciones operativas; no ve Usuarios ni Auditoría. |
+
+## Prototipos de alta resolución
+
+### Bocetos de baja resolución
+
+Antes de construir las pantallas se dibujaron bocetos en escala de grises de los cuatro tipos de pantalla que se repiten en el sistema: el panel, el hub de una sección, un formulario de registro y una lista con filtros. Los bocetos fijan qué va en cada zona y en qué orden se lee, sin decidir todavía colores ni tipografía. Todas las demás pantallas siguen una de estas cuatro plantillas.
+
+![Figura 36. Boceto del panel: indicadores, ciclo productivo y mapa de jaulas](entrega_03/capturas/boceto-panel.png){ width=6.2in }
+
+![Figura 37. Boceto del hub de una sección: buscador, categorías, aviso y tarjetas](entrega_03/capturas/boceto-hub.png){ width=6.2in }
+
+![Figura 38. Boceto del formulario de parto: zona de mensajes, campos con etiqueta, pesos por sexo y lista debajo](entrega_03/capturas/boceto-parto.png){ width=6.2in }
+
+![Figura 39. Boceto de una lista con filtros: acciones, barra de filtros con contador y tabla con acciones por fila](entrega_03/capturas/boceto-lista.png){ width=6.2in }
+
+### Prototipo interactivo
+
+El prototipo interactivo está en Figma:
+
+- Archivo de diseño: <https://www.figma.com/design/cMLTMaUL7Gae391lrUI8w2>
+- Modo presentación (prototipo navegable): <https://www.figma.com/proto/cMLTMaUL7Gae391lrUI8w2>
+
+El archivo tiene tres páginas. **Guía de estilo y componentes** contiene las variables de color del tema y los componentes reutilizables (botón con sus variantes, campo, ítem de menú, barra lateral y tarjetas), con los mismos nombres y valores que el código. **Bocetos (baja resolución)** contiene los cuatro bocetos anteriores. **Prototipo (alta resolución)** contiene siete pantallas construidas con esos componentes, con texto y capas editables:
+
+| Pantalla | Interacciones |
+|------------------|--------------------------------------------------------|
+| Inicio de sesión | «Iniciar sesión» lleva al panel. |
+| Panel | El menú lleva a Eventos; «Cerrar sesión» vuelve al inicio. |
+| Hub de Eventos | La tarjeta «Partos y Camadas» abre el registro de partos. |
+| Partos | «Registrar parto» sin crías muestra el error; «Volver a Eventos» regresa al hub. |
+| Partos con error | Mismo formulario con el mensaje de error sobre los campos. |
+| Panel (teléfono) | El botón de menú abre el cajón lateral. |
+| Menú (teléfono) | El botón × y la opción Panel cierran el cajón. |
+
+El prototipo tiene dos flujos de inicio: *Escritorio: del inicio de sesión al registro de un parto* y *Teléfono: panel y menú*. En el menú del teléfono ya se aplica la corrección del hallazgo 3 de la sección 5.5: el botón para cerrar tiene su propio espacio y no se superpone al nombre del sistema.
+
+Las capturas siguientes son de la aplicación construida, con datos de demostración, y muestran que el producto sigue el prototipo. Además de las mostradas en 5.1, estas son las pantallas principales del ciclo productivo:
+
+![Figura 40. Inicio de sesión](entrega_03/capturas/login.png){ width=6.2in }
+
+![Figura 41. Flujo de procesos: las tres fases de la granja con sus indicadores del mes y los pasos que llevan a cada pantalla](entrega_03/capturas/flujo.png){ width=6.2in }
+
+![Figura 42. Asistente de empadre en tres pasos](entrega_03/capturas/empadres.png){ width=6.2in }
+
+![Figura 43. Registro de venta: selección de animales con filtros y comprobante obligatorio](entrega_03/capturas/ventas.png){ width=6.2in }
+
+### Adaptación a dispositivos
+
+La interfaz es adaptable (*responsive*) y no tiene una versión aparte para móviles. Se diseñó para tres anchos:
+
+| Dispositivo | Ancho | Cambios de la interfaz |
+|------------------|------------|--------------------------------------------------------|
+| Escritorio | 1024 px o más | Menú lateral desplegado con nombres de sección, formularios en varias columnas y tablas completas. |
+| Tableta | 768 a 1023 px | Por debajo de 960 px el menú lateral empieza plegado (solo íconos) y se despliega con un botón; los encabezados de las tablas no se parten y la tabla se desplaza en horizontal dentro de su contenedor. |
+| Teléfono | Menos de 768 px | El menú lateral se convierte en un cajón que se abre desde una barra superior; los campos ocupan todo el ancho y usan letra de 16 px (evita el zoom automático de iOS al escribir); las celdas reducen su margen; los botones y tarjetas se apilan. |
+
+Los títulos usan tamaños fluidos (`clamp()`) que crecen con el ancho de la pantalla, y las imágenes nunca superan el ancho de su contenedor.
+
+![Figura 44. Panel en tableta (820 px): menú plegado en íconos e indicadores en dos columnas](entrega_03/capturas/panel-tableta.png){ width=5.21in }
+
+![Figura 45. Panel en teléfono (390 px): barra superior con botón de menú y tarjetas apiladas](entrega_03/capturas/panel-telefono.png){ width=3.47in }
+
+![Figura 46. Menú en teléfono: cajón lateral con la sección actual marcada](entrega_03/capturas/menu-telefono.png){ width=3.47in }
+
+## Guía de estilo
+
+La guía de estilo está implementada en código: los colores, tipografías y estilos comunes salen de `frontend/src/lib/ui.ts` y `app/globals.css`, y los componentes reutilizables viven en `frontend/src/components/`. Así, la guía no puede desviarse de lo que el usuario ve.
+
+### Colores
+
+La paleta toma los colores institucionales de la Facultad de Zootecnia: un granate como color de marca y una base crema que cansa menos la vista que el blanco puro en jornadas largas.
+
+| Uso | Nombre en el tema | Color | Dónde se usa |
+|------------------|----------------|-----------|--------------------------------------------------------|
+| Marca | `maroon` | `#7A1216` | Botones principales, enlaces, foco y elementos activos. |
+| Marca oscuro | `maroonDeep` | `#4F0C10` | Títulos, etiquetas de los campos y menú. |
+| Marca suave | `maroonSoft` | `#A33A3E` | Estados intermedios y decoración. |
+| Fondo | `cream` | `#F4EDE2` | Fondo general de la aplicación. |
+| Superficie | `creamSoft` / `white` | `#FFFCFA` / `#FFFFFF` | Tarjetas, tablas y campos. |
+| Texto | `ink` | `#2C181A` | Texto principal. |
+| Texto secundario | `muted` | `#705A4F` | Descripciones, ayudas y contadores. |
+| Borde | `border` | `#E0D3BF` | Separadores de tarjetas y tablas. |
+| Borde de campos | `borderInput` | `#96806E` | Contorno de campos, selectores y buscadores. |
+| Error | `danger` sobre `errorBg` | `#9B1C1F` / `#FBECEC` | Mensajes de error y acciones destructivas. |
+| Correcto | `success` | `#166534` | Confirmaciones y ocupación normal. |
+| Advertencia | `warning` | `#9A4A0B` | Plazos próximos y ocupación al límite. |
+
+### Tipografía
+
+| Uso | Fuente | Tamaño | Motivo |
+|------------------|----------------|-----------|--------------------------------------------------------|
+| Títulos | Fraunces (serif), con Libre Baskerville y Georgia de respaldo | 1,5 a 2 rem, fluido | Tono institucional y académico, distinto del cuerpo. |
+| Cuerpo y formularios | Source Sans 3 (sans serif), con Segoe UI de respaldo | 1 rem; 16 px mínimo en teléfonos | Muy legible en pantallas pequeñas y con números tabulares en las tablas. |
+| Etiquetas | Source Sans 3, seminegrita | 0,8 rem | Se distinguen del valor del campo sin ocupar espacio. |
+
+Ambas fuentes se cargan con `next/font` desde el propio servidor de la aplicación, de modo que no dependen de servicios externos al mostrarse.
+
+### Componentes reutilizables
+
+| Componente | Para qué sirve | Reglas de uso |
+|------------------|--------------------------------------|--------------------------------------------------------|
+| `Campo` | Envolver cualquier control con su etiqueta visible, asterisco si es obligatorio y nota de ayuda. | Todo campo de formulario va dentro de un `Campo`; la etiqueta envuelve al control, así que tocarla lo enfoca. |
+| `BarraFiltros` y `FiltroFechas` | Barra de filtros de una lista con contador de resultados y «Limpiar filtros (n)». | Todas las listas filtran igual; el botón solo aparece si hay filtros activos. |
+| `Dialogo` | Base de todas las ventanas: fondo, encabezado con cerrar, cuerpo y pie con botones. | Esc cierra, Tab no sale del diálogo y el foco vuelve al botón que lo abrió. |
+| `Confirmaciones` (`confirmar`, `pedirMotivo`) | Preguntar antes de una acción o pedir el motivo de una anulación. | Reemplazan a `window.confirm` y `window.prompt`; las acciones destructivas usan el botón rojo. |
+| `FormModal` | Formulario de alta o edición dentro de un diálogo. | Un solo formulario por diálogo; Enter lo envía. |
+| `Hub` | Página de sección con tarjetas, filtro por categoría y buscador. | Las tarjetas salen de `lib/rutas.ts`, la única lista de pantallas. |
+| `SelectorAnimal` y `SelectorAnimales` | Elegir uno o varios animales por código con búsqueda. | Solo muestran animales activos de la granja y del tipo pedido. |
+| `CodigoAsignado` | Mostrar el código que recibirá el animal antes de guardarlo. | Es una vista previa: si otra persona registra antes, el código final es el siguiente. |
+| `RoleGate` | Ocultar o bloquear una ruta según el rol. | El backend sigue siendo la autoridad; esto evita mostrar lo que el usuario no puede usar. |
+
+Las figuras de 5.1 muestran estos componentes en uso: `Campo` en el registro de partos, `BarraFiltros` en la lista de animales y `Dialogo` con `Confirmaciones` al eliminar una jaula.
+
+## Consideraciones de accesibilidad
+
+El objetivo es el nivel AA de WCAG 2.1. La tabla resume los criterios que más afectan a esta aplicación y cómo se cumplen; las evidencias de contraste se calcularon con la fórmula de luminancia relativa de WCAG sobre los colores del tema.
+
+| Criterio WCAG 2.1 | Nivel | Cómo se cumple | Evidencia |
+|------------------|--------|--------------------------------------|--------------------------------------------------------|
+| 1.1.1 Contenido no textual | A | Los íconos decorativos llevan `aria-hidden`; los botones que solo tienen ícono llevan `aria-label`. | 43 `aria-label` y 17 `aria-hidden` en el frontend. |
+| 1.3.1 Información y relaciones | A | Etiquetas `<label>` asociadas a cada control (`Campo`), tablas con encabezados `<th>`, regiones con rol (`role="search"` en los filtros, `role="dialog"` o `"alertdialog"` en las ventanas). | Revisión del código de los componentes. |
+| 1.4.3 Contraste mínimo (texto) | AA | Todo color de texto del tema supera 4,5:1 sobre todos los fondos: texto principal 14,4:1 a 16,8:1; texto secundario 4,7:1 a 6,4:1; texto blanco en botones granates 10,9:1. | Tabla de contrastes y prueba automática `test/hallazgos-gui.test.mjs`. |
+| 1.4.4 Cambio de tamaño del texto | AA | Tamaños en `rem` y títulos fluidos; la página se puede ampliar al 200 % sin perder contenido. | Prueba con el zoom del navegador. |
+| 1.4.10 Reajuste del contenido | AA | Diseño adaptable hasta 320 px de ancho sin desplazamiento horizontal de la página (solo las tablas se desplazan dentro de su contenedor). | Capturas de la sección anterior. |
+| 1.4.11 Contraste de elementos no textuales | AA | El borde de los campos tiene 3,7:1 sobre blanco y 3,2:1 sobre crema; el indicador de foco, 3,2:1. | Tabla de contrastes y prueba automática. |
+| 2.1.1 Teclado | A | Todo se opera con teclado: menú, tarjetas, formularios y diálogos. | Recorrido con Tab, Enter y Esc. |
+| 2.1.2 Sin trampas para el foco | A | El diálogo retiene el foco mientras está abierto, pero Esc lo cierra y el foco vuelve al botón que lo abrió. | `Dialogo.tsx`. |
+| 2.3.3 Animación por interacciones | AAA (adoptado) | Con «reducir movimiento» activado en el sistema operativo, las animaciones y transiciones se anulan. | Regla `prefers-reduced-motion` en `globals.css`. |
+| 2.4.3 Orden del foco | A | El orden del foco sigue el orden visual; al abrir un diálogo, el foco va a su primer campo. | Recorrido con Tab. |
+| 2.4.7 Foco visible | AA | Contorno granate de 2 px en todo elemento enfocado con teclado (`:focus-visible`), y anillo y borde granate en los campos. | `globals.css`, `lib/ui.ts` y figura siguiente. |
+| 3.1.1 Idioma de la página | A | `<html lang="es">`. | `app/layout.tsx`. |
+| 3.3.1 Identificación de errores | A | El error se describe con texto sobre el formulario; el campo que rechazó el servidor se marca con `aria-invalid`, borde rojo y recibe el foco. | `lib/campoConError.ts` y figura de la corrección. |
+| 3.3.2 Etiquetas o instrucciones | A | Todo campo tiene etiqueta visible; los obligatorios llevan asterisco y las ayudas van debajo. | Componente `Campo` (#60). |
+| 3.3.4 Prevención de errores (legales, financieros, datos) | AA | Las ventas piden comprobante y no admiten uno repetido; las bajas y las anulaciones piden confirmación y motivo, y se pueden revertir. | CU-03 y auditoría. |
+| 4.1.2 Nombre, función y valor | A | Controles nativos de HTML; los diálogos declaran `role`, `aria-modal` y su título. | `Dialogo.tsx`. |
+| 4.1.3 Mensajes de estado | AA | El contador de resultados y los avisos usan `aria-live` o `role="alert"`, de modo que el lector de pantalla los anuncia sin mover el foco. | `BarraFiltros.tsx` y vistas. |
+
+![Figura 47. Foco visible al recorrer con Tab: la tarjeta enfocada muestra un contorno granate (WCAG 2.4.7)](entrega_03/capturas/foco-teclado.png){ width=6.2in }
+
+### Contraste de la paleta
+
+| Texto | Fondo | Contraste | Resultado (AA: 4,5:1 texto, 3:1 bordes) |
+|------------------|------------------|-----------|--------------------------------------------------------|
+| `ink` | blanco / crema | 16,8:1 / 14,4:1 | Cumple |
+| `muted` | blanco / crema / crema oscuro | 6,4:1 / 5,5:1 / 4,7:1 | Cumple |
+| `maroonDeep` | crema | 13,0:1 | Cumple |
+| blanco | `maroon` (botón) | 10,9:1 | Cumple |
+| `danger` | `errorBg` | 7,1:1 | Cumple |
+| `success` | blanco / `okBg` | 7,1:1 / 5,8:1 | Cumple |
+| `warning` | blanco / crema | 6,3:1 / 5,4:1 | Cumple |
+| `borderInput` (borde de campo) | blanco / crema | 3,7:1 / 3,2:1 | Cumple |
+
+### Hallazgos de la auditoría
+
+La revisión del código y de las capturas encontró siete problemas. Los siete se corrigieron en la rama `fix/hallazgos-gui-68` de la issue #68, y la prueba `frontend/test/hallazgos-gui.test.mjs` impide que vuelvan a aparecer.
+
+| # | Hallazgo | Criterio | Corrección aplicada |
+|---|------------------------------------------|----------------|--------------------------------------------|
+| 1 | El borde de los campos (`#E0D3BF` sobre blanco) tiene un contraste de 1,47:1, y el criterio pide 3:1 para el borde de un control. | WCAG 1.4.11 | Nuevo color `borderInput` (`#96806E`) en campos, selectores y buscadores. |
+| 2 | Tres combinaciones de color quedan por debajo de 4,5:1 (verde sobre `okBg`, ámbar sobre crema y gris sobre crema oscuro). | WCAG 1.4.3 | Se oscurecieron `muted`, `success` y `warning` hasta superar 4,5:1 en todos los fondos. |
+| 3 | En el teléfono, el botón para cerrar el menú se superpone al nombre del sistema. | Heurística 8 | El nombre ocupa el espacio libre y se parte en dos líneas en el teléfono. |
+| 4 | El registro de animales no deja confirmar el ingreso a una jaula llena: el backend pide confirmación, pero la pantalla solo muestra el error (Traslados y Destetes sí lo permiten). | Heurísticas 3 y 5 | Se pide la confirmación con `confirmar()` y se reenvía con `confirmar_capacidad`; si se cancela, se marca la jaula. |
+| 5 | Los errores del servidor se muestran sobre el formulario, pero no marcan el campo que falló (`aria-invalid`) ni le llevan el foco. | WCAG 3.3.1 (mejora) | `lib/campoConError.ts` marca con `aria-invalid` y enfoca el campo en partos, animales y ventas. |
+| 6 | Algunas tablas (por ejemplo, la de partos) muestran la fecha como aaaa-mm-dd. | Heurística 4 y localización | `fechaCorta()` en las 20 fechas mostradas de 12 pantallas. |
+| 7 | El panel formatea los números con `toLocaleString()` sin indicar la configuración regional, y la moneda aparece como «S/» y como «S/.». | Localización | `lib/formato.ts` (`numero()` y `soles()`) con es-PE en todo el sistema. |
+
+![Figura 48. Corrección 4: la jaula llena pide confirmación antes de registrar el animal](entrega_03/capturas/verif-animales-jaula-llena.png){ width=6.2in }
+
+![Figura 49. Corrección 5: el campo que rechazó el servidor queda marcado y con el foco; las fechas de la tabla ya están en dd/mm/aaaa](entrega_03/capturas/verif-partos-campo.png){ width=6.2in }
+
+![Figura 50. Corrección 3: en el teléfono el nombre del sistema ya no queda bajo el botón de cerrar](entrega_03/capturas/verif-menu-telefono.png){ width=3.47in }
+
+
+## Localización e internacionalización
+
+Cuy-System está localizado para el español del Perú (`es-PE`), el idioma de todos sus usuarios: el personal de una unidad productiva de la UNAS en Tingo María. Se decidió no traducir la interfaz a otros idiomas en esta versión, por tres motivos:
+
+- **Usuarios:** todo el personal de la unidad y de la facultad trabaja en español; una segunda lengua no tendría usuarios.
+- **Vocabulario:** términos como empadre, poza, gazapo o recría son propios de la crianza de cuyes en el Perú y no tienen una traducción establecida que el personal reconozca.
+- **Documentos oficiales:** los reportes Excel reproducen plantillas de la unidad que están en español.
+
+Lo que sí se localiza son los formatos:
+
+| Elemento | Formato | Ejemplo | Implementación |
+|------------------|----------------|----------------|--------------------------------------------------------|
+| Fecha mostrada | dd/mm/aaaa | 17/12/2026 | `fechaCorta()` en `lib/fechas.ts` |
+| Fecha guardada y enviada a la API | aaaa-mm-dd (ISO 8601) | 2026-12-17 | `<input type="date">` y `hoyLocal()` |
+| Mes y año | nombre del mes en español | diciembre de 2026 | `Intl.DateTimeFormat('es-PE', { month: 'long', year: 'numeric' })` |
+| Zona horaria | America/Lima (UTC−5) | — | El día se calcula en la hora local, no en UTC: después de las 19:00 la fecha en UTC ya es la de mañana. |
+| Moneda | soles | S/ 25.00 | `soles()` en `lib/formato.ts` (`Intl.NumberFormat('es-PE', { style: 'currency', currency: 'PEN' })`) |
+| Números | coma para miles y punto decimal, como se usa en el Perú | 1,250.5 | `numero()` en `lib/formato.ts` |
+| Peso | gramos, sin decimales | 1250 g | Rango validado por especie en el backend. |
+
+La aplicación queda preparada para incorporar otro idioma: los textos viven en los componentes y en `lib/rutas.ts`, el idioma está declarado en `<html lang="es">` y los formatos usan `Intl`, que acepta cualquier configuración regional. Agregarlo requeriría extraer los textos a archivos de mensajes (por ejemplo, con `next-intl`) y traducir los reportes.
+
+# Integración y calidad
+
+## Coherencia entre las tres perspectivas
+
+Las secciones 3, 4 y 5 describen el mismo sistema desde la aplicación, los datos y la interfaz. Esta sección muestra que las tres encajan: cada caso de uso tiene una pantalla, un servicio que aplica sus reglas y unas tablas que lo guardan, y los nombres, las reglas y los formatos son los mismos en las tres capas.
+
+### Trazabilidad de los casos de uso
+
+| Caso de uso | Pantalla (GUI) | Endpoint y servicio (aplicación) | Tablas que escribe (datos) | Pruebas |
+|------------------|----------------|----------------------------|--------------------------------|----------------|
+| CU-01 Registrar nacimiento y generar camada | `Partos.tsx` | `POST /cuyes/births` → `BirthsService.register` | `partos`, `parto_pesos`, `animales` (crías), `secuencias_codigo`, `pesajes`, `mortalidades` (nacidos muertos), `empadre_hembras` | `partos.integration` (8) |
+| CU-02 Registrar empadre y seguimiento | `Empadres.tsx`, `Reproductoras.tsx` | `POST /cuyes/breedings` → `BreedingsService.createBreeding` | `empadres`, `empadre_hembras`, `pesajes` | `pesos-empadre.integration` (9), `resultado-ciclo.integration` (3) |
+| CU-03 Gestionar y registrar venta | `Ventas.tsx` | `POST /cuyes/sales` → `SalesService.create` | `ventas`, `venta_animales`, `animales` (baja) | `salidas.integration` (14), `salidas.unit` (6) |
+| CU-04 Registrar destete | `Destetes.tsx` | `POST /cuyes/weanings` → `WeaningsService.register` | `destetes`, `destete_pesos`, `animales`, `pesajes` | `destetes.integration` (15), `plazo-destete.integration` (2) |
+| CU-05 Registrar atención sanitaria | `Sanidad.tsx` | `POST /treatments` → `TreatmentsService.create` | `tratamientos` | Sin prueba propia (pendiente) |
+| CU-06 Toma y conciliación de inventario | `ConteoInventario.tsx`, `Inventario.tsx` | `POST /cuyes/inventory/counts` → `InventoryService.registerCount` | `conteos_inventario`, `conteo_pesos` | `conteos.integration` (2), `consolidado.integration` (4) |
+| CU-07 Registrar descarte o mortalidad | `Animales.tsx`, `Mortalidad.tsx` | `PATCH /animals/:id`, `POST /mortality` → `MortalityService.create` | `animales`, `mortalidades`, `mortalidad_animales` | `salidas.integration`, `poblacion.integration` (5) |
+
+Toda escritura deja además una fila en `audit_log`, desde la que se puede anular una venta o una mortalidad.
+
+### Lo que comparten las tres capas
+
+| Elemento | Dominio y datos | Aplicación | Interfaz |
+|------------------|------------------------|----------------------------|----------------------------|
+| Vocabulario | Glosario (2.3) y nombres de tabla: `empadres`, `destetes`, `mortalidades`. | Servicios y rutas con los mismos nombres: `BreedingsService`, `/cuyes/weanings`. | Pantallas y etiquetas: «Monta / Empadre», «Destetes», «Mortalidad y Bajas». |
+| Código del animal | `animales.codigo` y `codigo_norm` únicos por granja; `secuencias_codigo` guarda el último número por prefijo. | `NormalizedCode` valida y normaliza; `siguienteCodigo()` asigna UM o UH dentro de la transacción del parto. | `CodigoAsignado` muestra el código antes de guardar y los buscadores comparan el código normalizado. |
+| Fechas | Columnas `date`, sin hora. | `PastDate` y los servicios rechazan fechas futuras; el día se calcula en la hora de Lima (`hoy.kernel.ts`). | `<input type="date">` en ISO, `hoyLocal()` para el día por defecto y `fechaCorta()` para mostrar dd/mm/aaaa. |
+| Capacidad de la jaula | `recintos.capacidad_maxima`. | 409 con `requiere_confirmacion: 'capacidad'` y la ocupación actual. | Diálogo de confirmación con la ocupación; el panel colorea cada jaula según su ocupación. |
+| Errores | Restricciones `CHECK`, `UNIQUE` y claves foráneas. | `ServiceResult` con `error` y `campo`; las violaciones de unicidad se traducen a 409. | Mensaje sobre el formulario y campo marcado con `aria-invalid` (`lib/campoConError.ts`). |
+| Salida de un animal | `venta_animales` y `mortalidad_animales` guardan cómo estaba cada animal. | `dischargeAnimals()` y `restoreAnimals()`: un solo lugar cambia el estado y permite anular. | Ventas y mortalidad usan el mismo selector de animales activos; la anulación se hace desde Auditoría. |
+| Permisos | `usuarios.rol` y `usuario_granjas`. | `@FarmScope()` y `RolesGuard` (el backend es la autoridad). | `RoleGate` y el menú ocultan lo que el rol no puede usar (5.2). |
+| Estilo visual | — | — | Tema de `lib/ui.ts`, igual a las variables del archivo de Figma (5.3 y 5.4). |
+
+### Una regla atravesando las tres capas
+
+La regla «la fecha de un evento no puede ser futura» muestra cómo cooperan las capas sin repetirse sin control:
+
+1. **Interfaz:** el campo es `<input type="date">` y propone el día de hoy en la hora local (`hoyLocal()`), no en UTC. Así se evita el error más probable.
+2. **Aplicación:** el servicio vuelve a validar con `esFechaFutura()` o `PastDate`, porque la API también puede usarse sin la interfaz. Si falla, responde 400 con `campo: 'fecha'`.
+3. **Datos:** la columna es `date` y no guarda hora, de modo que el día registrado no depende de la zona horaria del servidor.
+4. **Interfaz otra vez:** el mensaje del servidor se muestra tal cual y el campo `fecha` queda marcado y con el foco.
+
+## Evaluación de atributos de calidad (ISO/IEC 25010)
+
+La evaluación sigue el modelo de calidad del producto de ISO/IEC 25010:2023. Para cada característica se indica qué decisión de diseño la sostiene, qué evidencia hay en el sistema y qué queda por mejorar. Las mediciones de desempeño se tomaron sobre la instalación con Docker Compose de la sección 4, en una laptop con Intel Core i5-12450H y 16 GB de RAM.
+
+| Característica | Decisión de diseño | Evidencia | Valoración y pendientes |
+|------------------|------------------------------|--------------------------------|------------------------------|
+| **Adecuación funcional** | Reglas zootécnicas en el dominio y los servicios: gestación de 67 días, destete a 15 días, edad mínima de empadre, tope de 6 partos, comprobante único. | 153 pruebas del backend: 47 unitarias con repositorios falsos y 106 de integración contra PostgreSQL, además de 35 del frontend. Los siete casos de uso tienen pantalla y endpoint, y seis tienen pruebas automatizadas. | **Alta.** Las reglas de 2.2 están implementadas. Pendiente: pruebas de sanidad (CU-05) y mover reglas de los servicios a entidades (3.6). |
+| **Eficiencia de desempeño** | Monolito sin llamadas de red internas, consultas con índices, caché de lecturas de 30 s en el cliente. | Tiempo de respuesta de la API medido con 30 peticiones por endpoint: listar animales p50 = 13 ms, p95 = 25 ms; alertas p95 = 25 ms; resumen mensual p95 = 27 ms; reporte Excel de hembras p95 = 36 ms. | **Suficiente** para una granja. Las mediciones se hicieron con datos de demostración (21 animales). Pendiente: repetirlas con el volumen de un año estimado en 4.5. |
+| **Compatibilidad** | API REST con JSON y OpenAPI; reportes `.xlsx`. | Swagger en `/api-docs` (en desarrollo); el Anexo A se genera desde el OpenAPI real; los Excel abren en Excel y LibreOffice. | **Alta.** Otro cliente podría usar la misma API. |
+| **Capacidad de interacción** (usabilidad) | Gestalt y Nielsen aplicados (5.1), componentes únicos para campos, filtros y diálogos, WCAG 2.1 AA (5.5). | Los 7 hallazgos de la auditoría se corrigieron; contraste verificado por una prueba automática; formularios con etiqueta en todos los campos (prueba de #60). | **Alta.** Pendiente: pruebas con usuarios reales de la unidad. |
+| **Fiabilidad** | Transacciones ACID en el repositorio; bloqueo de filas en ventas y mortalidad; respaldo diario verificado. | Pruebas que comprueban que una operación fallida no deja nada guardado («si el parto falla, tampoco queda la mortalidad») y que dos ventas simultáneas del mismo animal no se guardan ambas. Respaldos diarios, semanales y mensuales con restauración documentada. | **Alta.** Pendiente: escribir la auditoría dentro de la misma transacción (3.5). |
+| **Seguridad** | JWT, bcrypt, roles, aislamiento por granja, Helmet, CORS, límite de intentos de inicio de sesión y SQL parametrizado. | La cadena de guards rechaza con 401 o 403 antes del controlador; prueba de ids de ruta (`ids-de-ruta.integration`); cada escritura queda en `audit_log` con valores anterior y nuevo. | **Media-alta.** Pendiente (#69): unificar la matriz de permisos entre backend, frontend y documentación, y probar el 403 de cada endpoint por rol. |
+| **Mantenibilidad** | Monolito modular con Clean Architecture; un puerto por agregado. | La capa de aplicación no importa Prisma ni la infraestructura, y el dominio no depende de NestJS. `cuyes` usa de `platform` solo un módulo y una constante de dominio. Tamaño por capa: dominio 487 líneas, aplicación 4 526, infraestructura 3 669, presentación 2 014. CI ejecuta pruebas, tipos y Docker en cada PR. | **Alta.** Pendiente: tipar los puertos (hoy `any`) y dividir componentes grandes como `Layout.tsx` (962 líneas) y `Dashboard.tsx` (790). |
+| **Flexibilidad** (portabilidad) | Configuración por variables de entorno; esquema SQL idempotente; contenedores. | El mismo `docker compose up -d` levanta el sistema en Windows y Linux; la migración se aplicó varias veces sobre la misma base sin cambios (#72). Las reglas de área por especie se extienden sin modificar `platform`. | **Alta.** Pendiente: una segunda especie para validar en la práctica la extensión por módulo. |
+| **Protección** (*safety*) | No borra datos: bajas lógicas, anulaciones con motivo y confirmación explícita antes de superar la capacidad de una jaula. | Las salidas guardan cómo estaba cada animal para poder anularlas; las acciones destructivas usan un botón rojo y piden confirmación. | **Adecuada** para el riesgo del sistema, que no controla equipos ni pone en peligro a personas o animales. |
+
+## Prueba de concepto funcional
+
+La prueba de concepto es el caso de uso **CU-01 Registrar nacimiento y generar camada**, porque atraviesa todas las capas y varias tablas en una sola operación:
+
+| Capa | Qué hace en CU-01 | Dónde |
+|------------------|------------------------------------------|--------------------------------|
+| Presentación (frontend) | Formulario con hembra, fecha, crías vivas y muertas y pesos; valida que haya al menos una cría y muestra el error del servidor en el campo. | `frontend/src/views/Partos.tsx` |
+| Presentación (API) | Recibe la petición ya autorizada por los guards y delega en el servicio. | `cuyes/presentation/http/births.controller.ts` |
+| Aplicación | Valida fecha, cantidades y pesos; comprueba que la hembra esté activa; registra la auditoría. | `cuyes/application/births.service.ts` |
+| Dominio | Contrato del repositorio y reglas de código y fecha. | `cuyes/domain/ports/births.repository.port.ts` |
+| Infraestructura | En una transacción: parto, pesos, resultado del empadre, categoría de la madre, mortalidad neonatal y una fila en `animales` por cría, con su código. | `cuyes/infrastructure/persistence/births.repository.ts` |
+| Datos | `partos`, `parto_pesos`, `animales`, `secuencias_codigo`, `pesajes`, `mortalidades`, `empadre_hembras`, `audit_log`. | `backend/database/schema.sql` |
+
+**Cómo ejecutarla:**
+
+1. Levantar el sistema con `docker compose up -d` (README del repositorio) y entrar con `encargado@unas.edu.pe`.
+2. En *Eventos → Partos y Camadas*, elegir una hembra activa, la fecha, las crías y sus pesos, y pulsar «Registrar parto».
+3. Ver el parto en la lista, las crías con códigos UM o UH en *Animales*, el nacimiento en el panel y la operación en *Auditoría*.
+
+**Pruebas automatizadas que la respaldan** (`backend/test/partos.integration.test.ts`, ocho casos): cada peso queda en su cría; un peso que no es mayor que cero responde 400 y no guarda el parto; los nacidos muertos crean su mortalidad y el balance cuadra; todos los reportes cuentan los nacimientos igual; si el parto falla, tampoco queda la mortalidad. En el frontend, `test/hallazgos-gui.test.mjs` comprueba que el formulario nombra sus campos y marca el que rechaza el servidor.
+
+**Verificación de roles y resultados de las pruebas.** Con el sistema levantado en Docker se comprobó cada rol en el navegador: el encargado llega a su panel si intenta abrir Usuarios o Auditoría, el admin llega a su panel si intenta abrir Granjas, y el superadmin llega a Usuarios si intenta abrir el panel (capturas en `entrega_03/capturas/navegador-*.png`). El backend responde 403 a cada rol sin permiso: `permisos.integration.test.ts` recorre todas las rutas de la API y falla si alguna responde distinto de lo que indica la matriz de permisos. La suite completa pasa: **153 de 153 pruebas del backend** y **35 de 35 del frontend**, con el detalle por suite en `entrega_04/capturas/evidencia-pruebas-backend-por-suite.png` y `entrega_04/capturas/evidencia-pruebas-frontend-por-suite.png`.
+
+![Figura 51. Superadmin: el menú se limita a Usuarios y Granjas](entrega_03/capturas/navegador-superadmin-usuarios.png){ width=6.2in }
+
+![Figura 52. Admin: panel de la granja con sus módulos](entrega_03/capturas/navegador-admin-dashboard.png){ width=6.2in }
+
+![Figura 53. Encargado: panel operativo, sin Usuarios ni Auditoría](entrega_03/capturas/navegador-encargado-dashboard.png){ width=6.2in }
+
+![Figura 54. Admin que abre Granjas: redirigido a su panel](entrega_03/capturas/navegador-admin-redirige-granjas.png){ width=6.2in }
+
+![Figura 55. Superadmin que abre el panel: redirigido a Usuarios](entrega_03/capturas/navegador-superadmin-redirige-dashboard.png){ width=6.2in }
+
+![Figura 56. Resultado de la suite del backend: 153 de 153 pruebas](entrega_04/capturas/evidencia-pruebas-backend-resumen-total.png){ width=6.2in }
+
+![Figura 57. Resultado de la suite del frontend: 35 de 35 pruebas](entrega_04/capturas/evidencia-pruebas-frontend-resumen-total.png){ width=6.2in }
+
+Las secuencias de la sección 3.5 muestran esta misma operación y otras dos (empadre y venta) objeto por objeto.
+
+## Cobertura de normalización y permisos
+
+Las pruebas de normalización del modelo (issue #67) y de permisos por rol (issue #70) forman parte de las suites de integración del backend y de la suite del frontend. La tabla resume qué verifica cada archivo.
+
+| Archivo de prueba | Pruebas | Qué verifica |
+|------------------|---------|--------------|
+| `normalizacion-a.integration.test.ts` | 2 | Una base nueva ya tiene la forma normalizada, y una base antigua se migra sin perder datos y la migración se puede repetir. |
+| `normalizacion-bcd.integration.test.ts` | 8 | Una base anterior queda con la misma forma, sin restricciones duplicadas; repetir la migración no cambia nada; cierre de empadre y pesos; pesos de crías y muestras; las tablas renombradas conservan sus datos. |
+| `permisos.integration.test.ts` | 2 | Todas las rutas del recorrido existen, y cada ruta responde 403 a los roles que no tienen permiso. |
+| `permisos.unit.test.ts` | 6 | La matriz de permisos por rol en el backend. |
+| `frontend/test/permisos.test.mjs` | 5 | Las rutas que cada rol puede abrir en la interfaz. |
+
+Las pruebas existentes cubren los escenarios revisados en la issue #70, así que no se agregaron archivos de prueba nuevos.
+
+# Conclusiones y trabajo futuro
+
+## Conclusiones
+
+1. **El diseño resolvió el problema de la unidad.** Los procesos que la Facultad de Zootecnia llevaba en fichas y hojas de cálculo (empadres, partos, destetes, ventas, mortalidad e inventario) quedaron en un sistema que calcula los plazos, impide los datos imposibles y genera los reportes con las plantillas oficiales. Con las cifras de la unidad, el resumen de inventario cuadra (cierre 2025: 244 + 929 − 327 − 352 = 494), y una prueba automática lo verifica.
+
+2. **El monolito modular con Clean Architecture fue la elección adecuada.** Las operaciones críticas tocan varias tablas a la vez (un parto crea crías, pesos, mortalidad y auditoría) y se resolvieron con transacciones locales, sin la complejidad de un sistema distribuido. La separación en capas se cumple en el código: la aplicación no conoce Prisma y el dominio no conoce NestJS, de modo que cambiar el acceso a datos de SQL a Prisma solo tocó la infraestructura.
+
+3. **Normalizar el modelo de datos mejoró la calidad del sistema, no solo del diagrama.** Llevar el esquema a 3FN eliminó datos que podían contradecirse (como las preñadas escritas a mano en el empadre) y obligó a guardar cada salida de animal en su tabla de detalle. Eso permitió anular ventas y mortalidades devolviendo cada animal a su estado anterior.
+
+4. **La interfaz se diseñó para el personal de la granja, y la auditoría la mejoró.** El vocabulario de la unidad, los componentes únicos y las confirmaciones explícitas responden a las heurísticas de Nielsen. Revisar la interfaz contra WCAG 2.1 encontró siete problemas reales, entre ellos un error que impedía registrar un animal en una jaula llena. Se corrigieron y quedaron protegidos por pruebas.
+
+5. **Las tres perspectivas son coherentes porque comparten el vocabulario y los contratos.** El mismo nombre identifica un concepto en el glosario, la tabla, el servicio y la pantalla; el backend devuelve el campo que falló y la interfaz lo señala; el tema visual del código es el mismo del prototipo en Figma.
+
+6. **Las pruebas automatizadas sostienen el diseño.** Las 188 pruebas (153 del backend y 35 del frontend) se ejecutan en cada cambio junto con la verificación de tipos y el despliegue con Docker, y cada error corregido agregó la prueba que lo reproduce.
+
+## Limitaciones
+
+- La evaluación de desempeño se hizo con datos de demostración, no con el volumen de un año de producción.
+- La interfaz no se evaluó todavía con usuarios reales de la unidad.
+- Los permisos están repartidos entre backend, frontend y documentación, y no coinciden del todo (issue #69).
+- El caso de uso de sanidad (CU-05) no tiene pruebas automatizadas.
+
+## Trabajo futuro
+
+| Mejora | Motivo | Sección relacionada |
+|------------------|--------------------------------------------|----------------|
+| Una sola matriz de permisos por rol, usada por backend y frontend, con pruebas de 403 por endpoint. | Seguridad y coherencia entre lo que se muestra y lo que se permite. | 5.2, 6.2 (#69) |
+| Tipar los puertos de repositorio con los contratos del Anexo A. | Hoy aceptan `any`, y el compilador no verifica el contrato. | 3.1, 3.6 |
+| Mover reglas del empadre, la venta y la jaula a entidades del dominio. | Dar a cada entidad la responsabilidad de su propia validez (experto en información). | 3.6 |
+| Escribir la auditoría dentro de la transacción de la operación. | Que nunca quede una operación sin su registro. | 3.5 |
+| Pruebas unitarias de todos los casos de uso con puertos falsos, empezando por sanidad. | Pruebas más rápidas y sin base de datos. | 6.2 |
+| Medir el desempeño con el volumen estimado de un año y con varios usuarios a la vez. | Confirmar la estimación de la sección 4.5. | 4.5, 6.2 |
+| Pruebas de usabilidad con el personal de la unidad. | Validar las decisiones de la sección 5 con sus usuarios reales. | 5.1 |
+| Registro sin conexión, con sincronización posterior. | Hoy, ante un corte de conexión, solo se conserva el borrador del formulario (RNF-16). | 5.3 |
+| Un segundo módulo de especie (por ejemplo, conejos). | Validar en la práctica la extensión por módulo sin modificar `platform`. | 3.1, 3.8 |
+| Dividir los componentes más grandes (`Layout.tsx`, `Dashboard.tsx`). | Facilitar su mantenimiento y sus pruebas. | 6.2 |
+
+# Referencias bibliográficas
 
 ::: {custom-style="Bibliography"}
 Bass, L., Clements, P., & Kazman, R. (2021). *Software architecture in practice* (4th ed.). Addison-Wesley.
 
 Elmasri, R., & Navathe, S. B. (2016). *Fundamentals of database systems* (7th ed.). Pearson.
 
+Evans, E. (2003). *Domain-driven design: Tackling complexity in the heart of software*. Addison-Wesley.
+
+Fowler, M. (2002). *Patterns of enterprise application architecture*. Addison-Wesley.
+
+Gamma, E., Helm, R., Johnson, R., & Vlissides, J. (1994). *Design patterns: Elements of reusable object-oriented software*. Addison-Wesley.
+
 International Organization for Standardization. (2023). *ISO/IEC 25010:2023. Systems and software engineering — Systems and software Quality Requirements and Evaluation (SQuaRE) — Product quality model*. ISO.
 
 Larman, C. (2005). *Applying UML and patterns: An introduction to object-oriented analysis and design and iterative development* (3rd ed.). Prentice Hall.
 
+Martin, R. C. (2008). *Clean code: A handbook of agile software craftsmanship*. Prentice Hall.
+
 Martin, R. C. (2018). *Clean architecture: A craftsman's guide to software structure and design*. Prentice Hall.
+
+Nielsen, J. (2024, 30 de enero). *10 usability heuristics for user interface design*. Nielsen Norman Group. https://www.nngroup.com/articles/ten-usability-heuristics/
 
 Object Management Group. (2014). *Business Process Model and Notation (BPMN), version 2.0.2*. OMG.
 
 Pressman, R. S., & Maxim, B. R. (2021). *Ingeniería del software: Un enfoque práctico* (9.ª ed.). McGraw-Hill.
 
 Sommerville, I. (2018). *Ingeniería del software* (10.ª ed.). Pearson.
+
+Wagemans, J., Elder, J. H., Kubovy, M., Palmer, S. E., Peterson, M. A., Singh, M., & von der Heydt, R. (2012). A century of Gestalt psychology in visual perception: I. Perceptual grouping and figure–ground organization. *Psychological Bulletin, 138*(6), 1172–1217. https://doi.org/10.1037/a0029333
+
+World Wide Web Consortium. (2018). *Web Content Accessibility Guidelines (WCAG) 2.1*. W3C. https://www.w3.org/TR/WCAG21/
 :::
 
 # Anexos {.unnumbered}

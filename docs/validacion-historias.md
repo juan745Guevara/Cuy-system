@@ -2,15 +2,15 @@
 
 **Facultad de Zootecnia — UNAS** · Revisión del código actual: backend NestJS (`backend/src/`) y frontend Next.js (`frontend/src/`).
 
-Fecha: 14/12/2026, actualizada el 16/12/2026 tras cerrar los issues #24 a #48 · Documento fuente: [historias-de-usuario.md](historias-de-usuario.md) · Reemplaza la revisión del 15/09/2026, que se hizo sobre la versión anterior en Express.
+Fecha: 14/12/2026, actualizada el 16/12/2026 tras cerrar los issues #24 a #48; conteos de pruebas verificados el 18/12/2026 (issue #70) · Documento fuente: [historias-de-usuario.md](historias-de-usuario.md) · Reemplaza la revisión del 15/09/2026, que se hizo sobre la versión anterior en Express.
 
 ## Cómo se revisó
 
 - Cada criterio de aceptación se buscó en el controlador, el servicio y la pantalla que lo implementan.
-- Lo que se corrigió en los issues #5 a #10 y #13 se comprobó con pruebas automáticas (`npm test`, 59 pruebas contra PostgreSQL) y en el navegador.
+- Lo que se corrigió en los issues #5 a #10 y #13 se comprobó con pruebas automáticas (`npm test`, 153 pruebas del backend contra PostgreSQL y 35 del frontend) y en el navegador.
 - Una historia es **parcial (`⚠️`)** si incumple al menos un criterio. En ese caso la nota dice qué criterio falta y en qué issue se resuelve.
 - Las brechas se agruparon al final en los issues #24 a #32, creados con esta revisión. Todos están cerrados.
-- La suite automática tiene hoy 130 pruebas en el backend (contra PostgreSQL) y 19 en el frontend, y corre en cada pull request.
+- La suite automática tiene hoy 153 pruebas en el backend (contra PostgreSQL) y 35 en el frontend, y corre en cada pull request. El detalle por suite está en «Pruebas automáticas por suite».
 
 ## Resultado general
 
@@ -180,6 +180,58 @@ En la revisión del 14/12 el total coincidía con la anterior, pero no eran las 
 | CUY-24 | ✅ | `GET /cuyes/reports/monthly-inventory` | Un mes o el año completo en 12 hojas, según el año elegido ([#24](https://github.com/juan745Guevara/Cuy-system/issues/24)). |
 
 ---
+
+## Pruebas automáticas por suite (verificadas el 18/12/2026)
+
+Corridas con `npm test` dentro de Docker: el backend contra PostgreSQL 17 y el frontend con Node 24. Todas las pruebas pasan.
+
+**Backend**
+
+| Suite | Pruebas | Pasan | Fallan |
+|---|---|---|---|
+| alertas.unit.test.ts | 5 | 5 | 0 |
+| auditoria-fechas.integration.test.ts | 2 | 2 | 0 |
+| codigos.integration.test.ts | 7 | 7 | 0 |
+| consolidado.integration.test.ts | 4 | 4 | 0 |
+| conteos.integration.test.ts | 2 | 2 | 0 |
+| destetes.integration.test.ts | 15 | 15 | 0 |
+| duplicados.integration.test.ts | 3 | 3 | 0 |
+| errores.unit.test.ts | 3 | 3 | 0 |
+| flujo.integration.test.ts | 3 | 3 | 0 |
+| hoy.unit.test.ts | 2 | 2 | 0 |
+| ids-de-ruta.integration.test.ts | 4 | 4 | 0 |
+| normalizacion-a.integration.test.ts | 2 | 2 | 0 |
+| normalizacion-bcd.integration.test.ts | 8 | 8 | 0 |
+| partos.integration.test.ts | 8 | 8 | 0 |
+| permisos.integration.test.ts | 2 | 2 | 0 |
+| permisos.unit.test.ts | 6 | 6 | 0 |
+| pesajes.integration.test.ts | 4 | 4 | 0 |
+| pesos-empadre.integration.test.ts | 9 | 9 | 0 |
+| plazo-destete.integration.test.ts | 2 | 2 | 0 |
+| poblacion.integration.test.ts | 5 | 5 | 0 |
+| ranking.integration.test.ts | 3 | 3 | 0 |
+| reglas.unit.test.ts | 20 | 20 | 0 |
+| reportes.integration.test.ts | 6 | 6 | 0 |
+| reportes.unit.test.ts | 2 | 2 | 0 |
+| resultado-ciclo.integration.test.ts | 3 | 3 | 0 |
+| salidas.integration.test.ts | 14 | 14 | 0 |
+| salidas.unit.test.ts | 6 | 6 | 0 |
+| transiciones.unit.test.ts | 3 | 3 | 0 |
+| **Total** | **153** | **153** | **0** |
+
+**Frontend**
+
+| Suite | Pruebas | Pasan | Fallan |
+|---|---|---|---|
+| dialogos.test.mjs | 2 | 2 | 0 |
+| etiquetas.test.mjs | 1 | 1 | 0 |
+| filtros.test.mjs | 6 | 6 | 0 |
+| flujo.test.mjs | 3 | 3 | 0 |
+| hallazgos-gui.test.mjs | 11 | 11 | 0 |
+| helpers.test.mjs | 4 | 4 | 0 |
+| permisos.test.mjs | 5 | 5 | 0 |
+| rutas.test.mjs | 3 | 3 | 0 |
+| **Total** | **35** | **35** | **0** |
 
 ## Issues creados por esta revisión
 

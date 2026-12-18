@@ -46,7 +46,7 @@ La evaluación sigue el modelo de calidad del producto de ISO/IEC 25010:2023. Pa
 
 | Característica | Decisión de diseño | Evidencia | Valoración y pendientes |
 |------------------|------------------------------|--------------------------------|------------------------------|
-| **Adecuación funcional** | Reglas zootécnicas en el dominio y los servicios: gestación de 67 días, destete a 15 días, edad mínima de empadre, tope de 6 partos, comprobante único. | 145 pruebas del backend: 41 unitarias con repositorios falsos y 104 de integración contra PostgreSQL. Los siete casos de uso tienen pantalla y endpoint, y seis tienen pruebas automatizadas. | **Alta.** Las reglas de 2.2 están implementadas. Pendiente: pruebas de sanidad (CU-05) y mover reglas de los servicios a entidades (3.6). |
+| **Adecuación funcional** | Reglas zootécnicas en el dominio y los servicios: gestación de 67 días, destete a 15 días, edad mínima de empadre, tope de 6 partos, comprobante único. | 153 pruebas del backend: 47 unitarias con repositorios falsos y 106 de integración contra PostgreSQL, además de 35 del frontend. Los siete casos de uso tienen pantalla y endpoint, y seis tienen pruebas automatizadas. | **Alta.** Las reglas de 2.2 están implementadas. Pendiente: pruebas de sanidad (CU-05) y mover reglas de los servicios a entidades (3.6). |
 | **Eficiencia de desempeño** | Monolito sin llamadas de red internas, consultas con índices, caché de lecturas de 30 s en el cliente. | Tiempo de respuesta de la API medido con 30 peticiones por endpoint: listar animales p50 = 13 ms, p95 = 25 ms; alertas p95 = 25 ms; resumen mensual p95 = 27 ms; reporte Excel de hembras p95 = 36 ms. | **Suficiente** para una granja. Las mediciones se hicieron con datos de demostración (21 animales). Pendiente: repetirlas con el volumen de un año estimado en 4.5. |
 | **Compatibilidad** | API REST con JSON y OpenAPI; reportes `.xlsx`. | Swagger en `/api-docs` (en desarrollo); el Anexo A se genera desde el OpenAPI real; los Excel abren en Excel y LibreOffice. | **Alta.** Otro cliente podría usar la misma API. |
 | **Capacidad de interacción** (usabilidad) | Gestalt y Nielsen aplicados (5.1), componentes únicos para campos, filtros y diálogos, WCAG 2.1 AA (5.5). | Los 7 hallazgos de la auditoría se corrigieron; contraste verificado por una prueba automática; formularios con etiqueta en todos los campos (prueba de #60). | **Alta.** Pendiente: pruebas con usuarios reales de la unidad. |
@@ -77,4 +77,34 @@ La prueba de concepto es el caso de uso **CU-01 Registrar nacimiento y generar c
 
 **Pruebas automatizadas que la respaldan** (`backend/test/partos.integration.test.ts`, ocho casos): cada peso queda en su cría; un peso que no es mayor que cero responde 400 y no guarda el parto; los nacidos muertos crean su mortalidad y el balance cuadra; todos los reportes cuentan los nacimientos igual; si el parto falla, tampoco queda la mortalidad. En el frontend, `test/hallazgos-gui.test.mjs` comprueba que el formulario nombra sus campos y marca el que rechaza el servidor.
 
+**Verificación de roles y resultados de las pruebas.** Con el sistema levantado en Docker se comprobó cada rol en el navegador: el encargado llega a su panel si intenta abrir Usuarios o Auditoría, el admin llega a su panel si intenta abrir Granjas, y el superadmin llega a Usuarios si intenta abrir el panel (capturas en `entrega_03/capturas/navegador-*.png`). El backend responde 403 a cada rol sin permiso: `permisos.integration.test.ts` recorre todas las rutas de la API y falla si alguna responde distinto de lo que indica la matriz de permisos. La suite completa pasa: **153 de 153 pruebas del backend** y **35 de 35 del frontend**, con el detalle por suite en `entrega_04/capturas/evidencia-pruebas-backend-por-suite.png` y `entrega_04/capturas/evidencia-pruebas-frontend-por-suite.png`.
+
+![Superadmin: el menú se limita a Usuarios y Granjas](entrega_03/capturas/navegador-superadmin-usuarios.png)
+
+![Admin: panel de la granja con sus módulos](entrega_03/capturas/navegador-admin-dashboard.png)
+
+![Encargado: panel operativo, sin Usuarios ni Auditoría](entrega_03/capturas/navegador-encargado-dashboard.png)
+
+![Admin que abre Granjas: redirigido a su panel](entrega_03/capturas/navegador-admin-redirige-granjas.png)
+
+![Superadmin que abre el panel: redirigido a Usuarios](entrega_03/capturas/navegador-superadmin-redirige-dashboard.png)
+
+![Resultado de la suite del backend: 153 de 153 pruebas](entrega_04/capturas/evidencia-pruebas-backend-resumen-total.png)
+
+![Resultado de la suite del frontend: 35 de 35 pruebas](entrega_04/capturas/evidencia-pruebas-frontend-resumen-total.png)
+
 Las secuencias de la sección 3.5 muestran esta misma operación y otras dos (empadre y venta) objeto por objeto.
+
+## Cobertura de normalización y permisos
+
+Las pruebas de normalización del modelo (issue #67) y de permisos por rol (issue #70) forman parte de las suites de integración del backend y de la suite del frontend. La tabla resume qué verifica cada archivo.
+
+| Archivo de prueba | Pruebas | Qué verifica |
+|------------------|---------|--------------|
+| `normalizacion-a.integration.test.ts` | 2 | Una base nueva ya tiene la forma normalizada, y una base antigua se migra sin perder datos y la migración se puede repetir. |
+| `normalizacion-bcd.integration.test.ts` | 8 | Una base anterior queda con la misma forma, sin restricciones duplicadas; repetir la migración no cambia nada; cierre de empadre y pesos; pesos de crías y muestras; las tablas renombradas conservan sus datos. |
+| `permisos.integration.test.ts` | 2 | Todas las rutas del recorrido existen, y cada ruta responde 403 a los roles que no tienen permiso. |
+| `permisos.unit.test.ts` | 6 | La matriz de permisos por rol en el backend. |
+| `frontend/test/permisos.test.mjs` | 5 | Las rutas que cada rol puede abrir en la interfaz. |
+
+Las pruebas existentes cubren los escenarios revisados en la issue #70, así que no se agregaron archivos de prueba nuevos.

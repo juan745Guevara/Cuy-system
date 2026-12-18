@@ -12,7 +12,7 @@
 
 5. **Las tres perspectivas son coherentes porque comparten el vocabulario y los contratos.** El mismo nombre identifica un concepto en el glosario, la tabla, el servicio y la pantalla; el backend devuelve el campo que falló y la interfaz lo señala; el tema visual del código es el mismo del prototipo en Figma.
 
-6. **Las pruebas automatizadas sostienen el diseño.** Las 175 pruebas (145 del backend y 30 del frontend) se ejecutan en cada cambio junto con la verificación de tipos y el despliegue con Docker, y cada error corregido agregó la prueba que lo reproduce.
+6. **Las pruebas automatizadas sostienen el diseño.** Las 188 pruebas (153 del backend y 35 del frontend) se ejecutan en cada cambio junto con la verificación de tipos y el despliegue con Docker, y cada error corregido agregó la prueba que lo reproduce.
 
 ## Limitaciones
 
