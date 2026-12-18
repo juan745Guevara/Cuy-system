@@ -43,7 +43,7 @@ El documento sigue la estructura mínima oficial completa (secciones 1 a 8 y ane
 | 3. Diseño de aplicación: 3.1 arquitectura + ISO 25010, 3.2 paquetes, 3.3 componentes, 3.7 SOLID | `secciones/03-diseno-aplicacion.md` | ✅ |
 | 3. Diseño de aplicación: 3.4 clases, 3.5 secuencias, 3.6 GRASP, 3.8 patrones | `secciones/03-diseno-aplicacion.md` | ⏳ |
 | 4. Diseño de datos | `entrega_02/ENTREGA_02.md` (reordenada por el script) | ✅ |
-| 5. Diseño de interfaz gráfica de usuario | `entrega_03/ENTREGA_03.md` | ⏳ |
+| 5. Diseño de interfaz gráfica de usuario | `entrega_03/ENTREGA_03.md` (capturas en `entrega_03/capturas/`) | ✅ (la navegación por rol se revisa con #69) |
 | 6. Integración y calidad | `secciones/06-integracion-calidad.md` | ⏳ |
 | 7. Conclusiones y trabajo futuro | `secciones/07-conclusiones.md` | ⏳ |
 | 8. Referencias bibliográficas (APA 7) | `secciones/08-referencias.md` | ✅ (se amplía con 3, 5 y 6) |
