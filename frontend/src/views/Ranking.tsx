@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import api from '@/lib/api';
 import { page as s } from '@/lib/ui';
-import { useAuth } from '../context/AuthContext';
+import { usePermisos } from '../context/AuthContext';
 import { mensajeDeError } from '@/lib/errores';
 
 /** Ranking de reproductores · ponderación de indicadores · descarte/reemplazo */
@@ -19,8 +19,7 @@ const PONDERACION: Array<[string, string]> = [
 ];
 
 const Ranking = () => {
-  const { user } = useAuth();
-  const admin = user?.rol === 'superadmin' || user?.rol === 'admin' || user?.rol === 'supervisor';
+  const puede = usePermisos();
   const [sexo, setSexo] = useState('H');
   const [ranking, setRanking] = useState([]);
   const [config, setConfig] = useState(null);
@@ -91,7 +90,7 @@ const Ranking = () => {
         </button>
       </div>
 
-      {admin && config && (
+      {puede('ranking.configurar') && config && (
         <form onSubmit={guardarConfig} style={s.card}>
           <h3 style={{ marginTop: 0 }}>Ponderación</h3>
           <div style={s.row}>
@@ -122,7 +121,7 @@ const Ranking = () => {
             <th style={s.th}>Raza</th>
             <th style={s.th}>Puntaje</th>
             <th style={s.th}>Indicadores</th>
-            <th style={s.th}></th>
+            {puede('ranking.marcar') && <th style={s.th}></th>}
           </tr>
         </thead>
         <tbody>
@@ -139,14 +138,16 @@ const Ranking = () => {
                   ? `partos ${r.partos} · camada ${r.camada_promedio} · destete ${r.destete_promedio}`
                   : `empadres ${r.empadres} · preñez ${r.pct_prenez}% · camada ${r.camada_promedio}`}
               </td>
-              <td style={s.td}>
-                <button type="button" style={s.btnGhost} onClick={() => mark(r.id, 'reemplazo')}>
-                  Reemplazo
-                </button>{' '}
-                <button type="button" style={s.btnDanger} onClick={() => mark(r.id, 'descarte')}>
-                  Descarte
-                </button>
-              </td>
+              {puede('ranking.marcar') && (
+                <td style={s.td}>
+                  <button type="button" style={s.btnGhost} onClick={() => mark(r.id, 'reemplazo')}>
+                    Reemplazo
+                  </button>{' '}
+                  <button type="button" style={s.btnDanger} onClick={() => mark(r.id, 'descarte')}>
+                    Descarte
+                  </button>
+                </td>
+              )}
             </tr>
           ))}
         </tbody>

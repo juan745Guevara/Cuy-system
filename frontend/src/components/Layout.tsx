@@ -6,7 +6,7 @@ import { Link, useNavigate, useLocation } from '@/lib/navigation';
 import { useAuth } from '../context/AuthContext';
 import { theme } from '@/lib/ui';
 import api from '@/lib/api';
-import { isSuperadmin } from '@/lib/roles';
+import { rutaPermitida } from '@/lib/permisos';
 import { RUTAS_PRINCIPALES, SECCION_DE, seccion, seccionDeRuta } from '@/lib/rutas';
 
 const icons = {
@@ -150,31 +150,6 @@ const navSections = [
   },
 ];
 
-/** Superadmin: solo administración institucional (cuentas y granjas para alcance). */
-const superadminNavSections = [
-  {
-    id: 'admin',
-    label: '',
-    items: [
-      {
-        to: '/usuarios',
-        label: 'Usuarios y permisos',
-        icon: icons.config,
-      },
-      {
-        to: '/granjas',
-        label: 'Granjas',
-        icon: icons.estructura,
-      },
-    ],
-  },
-];
-
-
-/** Rutas principales del superadmin (no son subpáginas; sin botón «Volver»). */
-const SUPERADMIN_ROOT_PATHS = ['/usuarios', '/granjas'];
-
-
 const MOBILE_QUERY = '(max-width: 767px)';
 
 const Layout = ({ children }) => {
@@ -182,8 +157,9 @@ const Layout = ({ children }) => {
   const navigate = useNavigate();
   const location = useLocation();
   const granja = (granjas || []).find((g) => g.id === granjaActiva);
-  const superadmin = isSuperadmin(user?.rol);
-  const activeNavSections = superadmin ? superadminNavSections : navSections;
+  const activeNavSections = navSections
+    .map((sec) => ({ ...sec, items: sec.items.filter((i) => rutaPermitida(user?.rol, i.to)) }))
+    .filter((sec) => sec.items.length > 0);
   const activeMainNavItems = activeNavSections.flatMap((s) => s.items);
 
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem('sidebarCollapsed') === '1');
@@ -197,7 +173,7 @@ const Layout = ({ children }) => {
   }, [collapsed]);
 
   useEffect(() => {
-    if (superadmin || !granjaActiva) return;
+    if (!granjaActiva) return;
     api
       .get('/cuyes/alerts')
       .then((res) => {
@@ -206,7 +182,7 @@ const Layout = ({ children }) => {
         });
       })
       .catch(() => setNavBadges({ alertasVencidas: 0 }));
-  }, [granjaActiva, superadmin]);
+  }, [granjaActiva]);
 
   // Móvil (< 768px): la barra lateral se convierte en un cajón off-canvas con barra superior.
   const [isMobile, setIsMobile] = useState(
@@ -268,18 +244,11 @@ const Layout = ({ children }) => {
   const isItemActive = (item) =>
     location.pathname === item.to || seccionDeRuta(location.pathname) === item.to;
 
-  // Botón "Volver": subpáginas operativas → hub; superadmin solo usa state.from (no /configuracion).
+  // Botón "Volver": a la pantalla de origen o al hub de la sección.
   const pathname = location.pathname;
-  let backTarget: string | null = location.state?.from ?? null;
-  if (!backTarget && !superadmin) {
-    backTarget = SECCION_DE[pathname] ?? null;
-  }
-  if (superadmin && SUPERADMIN_ROOT_PATHS.includes(pathname)) {
-    backTarget = null;
-  }
+  const backTarget: string | null = location.state?.from ?? SECCION_DE[pathname] ?? null;
   const backLabel = backTarget
-    ? (activeMainNavItems.find((i) => i.to === backTarget)?.label ||
-        (!superadmin ? 'Inicio' : backTarget.replace('/', '')))
+    ? activeMainNavItems.find((i) => i.to === backTarget)?.label || 'Inicio'
     : '';
 
   return (
@@ -382,7 +351,7 @@ const Layout = ({ children }) => {
             >
               Control Animales
             </div>
-            {!superadmin && granja && (
+            {granja && (
               <div
                 style={{
                   fontSize: '0.74rem',
@@ -568,7 +537,7 @@ const Layout = ({ children }) => {
         )}
 
         {/* Tarjeta de Granja Activa */}
-        {!superadmin && granja && (
+        {granja && (
           <button
             type="button"
             disabled={!puedeCambiarGranja}
@@ -911,8 +880,7 @@ const Layout = ({ children }) => {
           style={{ maxWidth: 1360, width: '100%', margin: '0 auto' }}
         >
         {backTarget &&
-          !RUTAS_PRINCIPALES.includes(pathname) &&
-          !(superadmin && SUPERADMIN_ROOT_PATHS.includes(pathname)) && (
+          !RUTAS_PRINCIPALES.includes(pathname) && (
           <div style={{ marginBottom: '0.9rem' }}>
             <button
               type="button"

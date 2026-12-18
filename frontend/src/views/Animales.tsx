@@ -7,6 +7,7 @@ import { clearDraft, loadDraft, saveDraft } from '@/lib/draftForm';
 import CodigoAsignado from '@/components/CodigoAsignado';
 import { hoyLocal } from '@/lib/fechas';
 import { mensajeDeError } from '@/lib/errores';
+import { usePermisos } from '../context/AuthContext';
 import { descargarArchivo } from '@/lib/descargas';
 import { FormModal, fieldFull, fieldLabel } from '@/components/FormModal';
 import { Campo } from '@/components/Campo';
@@ -39,6 +40,7 @@ const FILTROS = {
 };
 
 const Animales = () => {
+  const puede = usePermisos();
   const [items, setItems] = useState([]);
   const [total, setTotal] = useState(0);
   const { filtros, poner, setFiltros, limpiar, activos } = useFiltros(FILTROS, 'animales');
@@ -230,12 +232,16 @@ const Animales = () => {
       {ok && <div style={s.ok}>{ok}</div>}
 
       <div style={s.row}>
-        <button type="button" style={s.btn} onClick={() => setShowForm((v) => !v)}>
-          {showForm ? 'Cerrar formulario' : '+ Registrar animal'}
-        </button>
-        <button type="button" style={s.btnGhost} onClick={exportar}>
-          Exportar filtrados
-        </button>
+        {puede('animales.editar') && (
+          <button type="button" style={s.btn} onClick={() => setShowForm((v) => !v)}>
+            {showForm ? 'Cerrar formulario' : '+ Registrar animal'}
+          </button>
+        )}
+        {puede('excel.exportar') && (
+          <button type="button" style={s.btnGhost} onClick={exportar}>
+            Exportar filtrados
+          </button>
+        )}
       </div>
 
       <BarraFiltros activos={activos} onLimpiar={limpiar} resultados={total}>
@@ -308,7 +314,7 @@ const Animales = () => {
         </select>
       </BarraFiltros>
 
-      {showForm && (
+      {showForm && puede('animales.editar') && (
         <form onSubmit={registrar} style={s.card}>
           <h3 style={{ marginTop: 0 }}>Nuevo animal</h3>
           <div style={s.rowCampos}>
@@ -419,7 +425,7 @@ const Animales = () => {
               </ul>
             </div>
           )}
-          {detalle.estado === 'activo' && (
+          {detalle.estado === 'activo' && puede('animales.editar') && (
             <div style={s.rowCampos}>
               <Campo etiqueta="Nueva particularidad" ancho={260}>
                 <input
@@ -513,30 +519,34 @@ const Animales = () => {
                 <td style={s.td}>
                   {a.estado === 'activo' && (
                     <>
-                      <button
-                        type="button"
-                        style={{ ...s.btnDanger, marginRight: 6 }}
-                        onClick={() => {
-                          setError('');
-                          setBajaModal({ id: a.id, codigo: a.codigo, estado: 'descarte' });
-                          setBajaFecha(hoyLocal());
-                          setBajaMotivo('Descarte');
-                        }}
-                      >
-                        Descarte
-                      </button>
-                      <button
-                        type="button"
-                        style={{ ...s.btnGhost, marginRight: 6 }}
-                        onClick={() => {
-                          setError('');
-                          setBajaModal({ id: a.id, codigo: a.codigo, estado: 'baja_muerte' });
-                          setBajaFecha(hoyLocal());
-                          setBajaMotivo('');
-                        }}
-                      >
-                        Baja
-                      </button>
+                      {puede('animales.editar') && (
+                        <>
+                          <button
+                            type="button"
+                            style={{ ...s.btnDanger, marginRight: 6 }}
+                            onClick={() => {
+                              setError('');
+                              setBajaModal({ id: a.id, codigo: a.codigo, estado: 'descarte' });
+                              setBajaFecha(hoyLocal());
+                              setBajaMotivo('Descarte');
+                            }}
+                          >
+                            Descarte
+                          </button>
+                          <button
+                            type="button"
+                            style={{ ...s.btnGhost, marginRight: 6 }}
+                            onClick={() => {
+                              setError('');
+                              setBajaModal({ id: a.id, codigo: a.codigo, estado: 'baja_muerte' });
+                              setBajaFecha(hoyLocal());
+                              setBajaMotivo('');
+                            }}
+                          >
+                            Baja
+                          </button>
+                        </>
+                      )}
                       <button
                         type="button"
                         style={s.btnGhost}

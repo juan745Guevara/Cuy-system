@@ -5,12 +5,13 @@ import { Link, useNavigate } from '@/lib/navigation';
 import api from '@/lib/api';
 import { page as s, theme } from '@/lib/ui';
 import { propositoLabel } from '@/lib/areas';
-import { useAuth } from '../context/AuthContext';
+import { usePermisos } from '../context/AuthContext';
 
 const BusquedaGlobal = () => {
-  const { user } = useAuth();
-  // Solo el administrador puede listar usuarios; a los demás /users les responde 403.
-  const veUsuarios = user?.rol === 'superadmin' || user?.rol === 'admin';
+  const puede = usePermisos();
+  // Solo se pide lo que el rol puede ver: a lo demás el servidor le responde 403.
+  const veUsuarios = puede('usuarios.administrar');
+  const veVentas = puede('ventas.ver');
   const [query, setQuery] = useState('');
   const [activeTab, setActiveTab] = useState('todos');
   const [loading, setLoading] = useState(false);
@@ -35,7 +36,7 @@ const BusquedaGlobal = () => {
         api.get('/animals'),
         api.get('/recintos'),
         api.get('/areas'),
-        api.get('/cuyes/sales'),
+        veVentas ? api.get('/cuyes/sales') : Promise.resolve({ data: [] }),
         api.get('/cuyes/breedings'),
         api.get('/cuyes/births'),
         api.get('/mortality'),
@@ -58,7 +59,7 @@ const BusquedaGlobal = () => {
     } finally {
       setLoading(false);
     }
-  }, [veUsuarios]);
+  }, [veUsuarios, veVentas]);
 
   useEffect(() => {
     fetchAll();
@@ -150,7 +151,7 @@ const BusquedaGlobal = () => {
       <div style={{ marginBottom: '1.5rem' }}>
         <h1 style={{ ...s.title, marginBottom: 6 }}>Búsqueda General del Sistema</h1>
         <p style={{ ...s.sub, marginBottom: 0 }}>
-          Encuentra al instante cualquier registro: código de cuy, jaula, área, evento reproductivo, venta o usuario en toda la granja.
+          Encuentra al instante cualquier registro: código de cuy, jaula, área, evento reproductivo{veVentas ? ' o venta' : ''} en toda la granja.
         </p>
       </div>
 
@@ -241,7 +242,7 @@ const BusquedaGlobal = () => {
             { id: 'animales', label: 'Cuyes / Animales', count: resAnimales.length },
             { id: 'jaulas', label: 'Jaulas & Áreas', count: resJaulas.length + resAreas.length },
             { id: 'eventos', label: 'Eventos (Partos/Empadres/Bajas)', count: totalEventosCount },
-            { id: 'ventas', label: 'Ventas (S/.)', count: resVentas.length },
+            ...(veVentas ? [{ id: 'ventas', label: 'Ventas (S/.)', count: resVentas.length }] : []),
           ].map((tab) => {
             const active = activeTab === tab.id;
             return (

@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from '@/lib/navigation';
 import api from '@/lib/api';
 import { page as s, theme } from '@/lib/ui';
-import { useAuth } from '../context/AuthContext';
+import { usePermisos } from '../context/AuthContext';
 import { mensajeDeError } from '@/lib/errores';
 
 type Propuesta = {
@@ -18,13 +18,12 @@ type Propuesta = {
   plazo_dias: number;
 };
 
-const ROLES_CONFIRMAN = ['superadmin', 'admin', 'encargado'];
 const capital = (t: string | null) => (t ? t.charAt(0).toUpperCase() + t.slice(1) : 'Sin categoría');
 
 /** Propuestas de cambio de categoría por edad (CUY-02): el encargado las revisa y confirma. */
 const CambiosCategoria = () => {
-  const { user } = useAuth();
-  const puedeConfirmar = ROLES_CONFIRMAN.includes(String(user?.rol));
+  const puede = usePermisos();
+  const puedeConfirmar = puede('categorias.confirmar');
   const [datos, setDatos] = useState<{ plazos: Record<string, number>; propuestas: Propuesta[] } | null>(null);
   const [elegidos, setElegidos] = useState<Set<number>>(new Set());
   const [guardando, setGuardando] = useState(false);
@@ -89,9 +88,11 @@ const CambiosCategoria = () => {
         <p style={{ color: theme.muted, marginTop: 0 }}>
           Plazos de la granja: gazapo → recría a los <strong>{datos.plazos.edad_recria} días</strong>; recría →
           reproductora o reproductor a los <strong>{datos.plazos.edad_empadre} días</strong> (edad de empadre).{' '}
-          <Link to="/alertas/plazos" style={{ color: theme.maroon }}>
-            Cambiar plazos
-          </Link>
+          {puede('plazos.configurar') && (
+            <Link to="/alertas/plazos" style={{ color: theme.maroon }}>
+              Cambiar plazos
+            </Link>
+          )}
         </p>
       )}
 

@@ -2,13 +2,14 @@
 
 import React, { useMemo, useState } from 'react';
 import Image from 'next/image';
-import { useNavigate } from '@/lib/navigation';
+import { Link, useNavigate } from '@/lib/navigation';
 import { useAuth } from '../context/AuthContext';
 import { theme } from '@/lib/ui';
+import { necesitaGranja } from '@/lib/permisos';
 
 /** Elegir especie y luego granja activa. */
 const SeleccionGranja = () => {
-  const { granjas, seleccionarGranja, logout } = useAuth();
+  const { user, granjas, seleccionarGranja, logout } = useAuth();
   const navigate = useNavigate();
 
   const especies = useMemo(() => {
@@ -44,6 +45,15 @@ const SeleccionGranja = () => {
     navigate('/');
   };
 
+  // El superadmin administra cuentas y granjas sin elegir una (por ejemplo, para crear la primera).
+  const administrar = !necesitaGranja(user?.rol, '/configuracion') && (
+    <p style={{ margin: '1rem 0 0', textAlign: 'center' }}>
+      <Link to="/configuracion" style={{ color: theme.maroon, fontWeight: 700 }}>
+        Administrar usuarios y granjas
+      </Link>
+    </p>
+  );
+
   const field = {
     width: '100%',
     padding: '0.8rem 1rem',
@@ -71,7 +81,10 @@ const SeleccionGranja = () => {
           justifyContent: 'center',
         }}
       >
-        <p>No tiene granjas asignadas. Contacte al administrador.</p>
+        <p>
+          {administrar ? 'Todavía no hay granjas activas.' : 'No tiene granjas asignadas. Contacte al administrador.'}
+        </p>
+        {administrar}
         <button
           type="button"
           onClick={() => logout()}
@@ -219,6 +232,7 @@ const SeleccionGranja = () => {
         >
           Continuar
         </button>
+        {administrar}
       </form>
     </div>
   );

@@ -16,7 +16,7 @@ import type {
   LoginResponse,
   UserFarm,
 } from '../types/auth';
-import { isSuperadmin } from '@/lib/roles';
+import { puede, type Accion } from '@/lib/permisos';
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
@@ -32,12 +32,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     setToken(data.token);
     setUser(data.user);
     setGranjas(data.granjas || []);
-    if (isSuperadmin(data.user?.rol)) {
-      localStorage.removeItem('farmId');
-      localStorage.removeItem('speciesId');
-      setGranjaActiva(null);
-      return;
-    }
     if (data.granjas?.length === 1) {
       localStorage.setItem('farmId', String(data.granjas[0].id));
       if (data.granjas[0].id_especie) {
@@ -76,6 +70,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         const current = farms.find((g) => Number(g.id) === Number(storedFarm));
         if (current?.id_especie) {
           localStorage.setItem('speciesId', String(current.id_especie));
+        } else if (!current) {
+          // Ya no tiene acceso a la granja guardada, o se eliminó.
+          localStorage.removeItem('farmId');
+          localStorage.removeItem('speciesId');
+          setGranjaActiva(null);
         }
       } catch {
         if (!alive) return;
@@ -146,6 +145,17 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     [granjas],
   );
 
+  const recargarGranjas = useCallback(async () => {
+    const { data } = await api.get('/auth/me');
+    const vigentes: UserFarm[] = data.granjas || [];
+    setGranjas(vigentes);
+    if (!vigentes.some((g) => Number(g.id) === Number(localStorage.getItem('farmId')))) {
+      localStorage.removeItem('farmId');
+      localStorage.removeItem('speciesId');
+      setGranjaActiva(null);
+    }
+  }, []);
+
   useEffect(() => {
     if (!token) return undefined;
     const MAX_IDLE_MS = 30 * 60 * 1000;
@@ -176,8 +186,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       login,
       logout,
       seleccionarGranja,
+      recargarGranjas,
     }),
-    [user, token, granjas, granjaActiva, loading, login, logout, seleccionarGranja],
+    [user, token, granjas, granjaActiva, loading, login, logout, seleccionarGranja, recargarGranjas],
   );
 
   return (
@@ -191,4 +202,10 @@ export const useAuth = (): AuthContextValue => {
     throw new Error('useAuth must be used within AuthProvider');
   }
   return ctx;
+};
+
+/** Pregunta si el usuario de la sesión puede hacer una acción: `puede('ventas.anular')`. */
+export const usePermisos = () => {
+  const { user } = useAuth();
+  return useCallback((accion: Accion) => puede(user?.rol, accion), [user?.rol]);
 };

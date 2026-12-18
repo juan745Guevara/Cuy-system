@@ -8,6 +8,7 @@ import SelectorAnimal from '@/components/SelectorAnimal';
 import { clearDraft, loadDraft, saveDraft } from '@/lib/draftForm';
 import { hoyLocal } from '@/lib/fechas';
 import { mensajeDeError } from '@/lib/errores';
+import { usePermisos } from '../context/AuthContext';
 import { Campo } from '@/components/Campo';
 import { BarraFiltros, FiltroFechas } from '@/components/BarraFiltros';
 import { useFiltros } from '@/lib/useFiltros';
@@ -26,7 +27,8 @@ const emptyForm = () => ({
 const FILTROS = { desde: '', hasta: '' };
 
 const Pesajes = () => {
-  const [tab, setTab] = useState('individual');
+  const puede = usePermisos();
+  const [tab, setTab] = useState(() => (puede('pesajes.registrar') ? 'individual' : 'evolucion'));
   const [animales, setAnimales] = useState([]);
   const [jaulas, setJaulas] = useState([]);
   const [historialTodo, setHistorial] = useState([]);
@@ -168,7 +170,7 @@ const Pesajes = () => {
       {ok && <div style={s.ok}>{ok}</div>}
 
       <div style={s.row}>
-        {['individual', 'lote', 'evolucion'].map((t) => (
+        {(puede('pesajes.registrar') ? ['individual', 'lote', 'evolucion'] : ['evolucion']).map((t) => (
           <button
             key={t}
             type="button"

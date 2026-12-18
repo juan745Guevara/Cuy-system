@@ -8,6 +8,7 @@ import SelectorAnimal from '@/components/SelectorAnimal';
 import { clearDraft, loadDraft, promedioPesos, saveDraft } from '@/lib/draftForm';
 import { fechaCorta, hoyLocal } from '@/lib/fechas';
 import { mensajeDeError } from '@/lib/errores';
+import { usePermisos } from '../context/AuthContext';
 import { pesosDe } from '@/lib/pesos';
 import { Campo } from '@/components/Campo';
 import { BarraFiltros, FiltroFechas, FiltroTexto, SinResultados } from '@/components/BarraFiltros';
@@ -35,6 +36,7 @@ type Empadre = { id: number; fecha: string; macho_codigo: string | null; ids_hem
 const FILTROS = { texto: '', desde: '', hasta: '' };
 
 const Partos = () => {
+  const puede = usePermisos();
   const [lista, setLista] = useState([]);
   const flt = useFiltros(FILTROS, 'partos');
   const fl = flt.filtros;
@@ -115,118 +117,120 @@ const Partos = () => {
       {error && <div style={s.error}>{error}</div>}
       {ok && <div style={s.ok}>{ok}</div>}
 
-      <form onSubmit={crear} style={s.card}>
-        <div style={s.rowCampos}>
-          <Campo etiqueta="Hembra" obligatorio>
-            <SelectorAnimal
-              animales={hembras}
-              required
-              placeholder="Elija una hembra"
-              etiqueta={null}
-              value={form.id_hembra}
-              onChange={(v) => setForm((f) => ({ ...f, id_hembra: v, id_empadre: '' }))}
-            />
-          </Campo>
-          <Campo etiqueta="Fecha del parto" obligatorio ancho={150}>
-            <input
-              style={s.input}
-              type="date"
-              required
-              value={form.fecha}
-              onChange={(e) => setField('fecha', e.target.value)}
-            />
-          </Campo>
-          <Campo
-            etiqueta="Empadre"
-            ancho={200}
-            ayuda={form.id_hembra && empadresDeHembra.length === 0 ? 'Esta hembra no tiene empadres registrados.' : undefined}
-          >
-            <select
-              style={s.select}
-              disabled={!form.id_hembra}
-              value={form.id_empadre}
-              onChange={(e) => setField('id_empadre', e.target.value)}
+      {puede('ciclo.registrar') && (
+        <form onSubmit={crear} style={s.card}>
+          <div style={s.rowCampos}>
+            <Campo etiqueta="Hembra" obligatorio>
+              <SelectorAnimal
+                animales={hembras}
+                required
+                placeholder="Elija una hembra"
+                etiqueta={null}
+                value={form.id_hembra}
+                onChange={(v) => setForm((f) => ({ ...f, id_hembra: v, id_empadre: '' }))}
+              />
+            </Campo>
+            <Campo etiqueta="Fecha del parto" obligatorio ancho={150}>
+              <input
+                style={s.input}
+                type="date"
+                required
+                value={form.fecha}
+                onChange={(e) => setField('fecha', e.target.value)}
+              />
+            </Campo>
+            <Campo
+              etiqueta="Empadre"
+              ancho={200}
+              ayuda={form.id_hembra && empadresDeHembra.length === 0 ? 'Esta hembra no tiene empadres registrados.' : undefined}
             >
-              <option value="">{form.id_hembra ? 'Sin empadre' : 'Elija antes la hembra'}</option>
-              {empadresDeHembra.map((e) => (
-                <option key={e.id} value={e.id}>
-                  {fechaCorta(e.fecha)} · macho {e.macho_codigo || '—'}
-                </option>
-              ))}
-            </select>
-          </Campo>
-          <Campo etiqueta="Vivos machos" ancho={110}>
-            <input
-              style={s.input}
-              type="number"
-              min="0"
-              placeholder="0"
-              value={form.vivos_m}
-              onChange={(e) => setField('vivos_m', e.target.value)}
-            />
-          </Campo>
-          <Campo etiqueta="Vivas hembras" ancho={110}>
-            <input
-              style={s.input}
-              type="number"
-              min="0"
-              placeholder="0"
-              value={form.vivos_h}
-              onChange={(e) => setField('vivos_h', e.target.value)}
-            />
-          </Campo>
-          <Campo etiqueta="Muertos" ancho={110}>
-            <input
-              style={s.input}
-              type="number"
-              min="0"
-              placeholder="0"
-              value={form.muertos}
-              onChange={(e) => setField('muertos', e.target.value)}
-            />
-          </Campo>
-        </div>
-        <p style={{ margin: '0.5rem 0 0.35rem', color: theme.muted }}>Pesos al nacer (g) — machos</p>
-        <div style={s.rowCampos}>
-          {form.pesos_m.map((peso: string, i: number) => (
-            <Campo key={i} etiqueta={`Macho ${i + 1}`} ancho={110}>
+              <select
+                style={s.select}
+                disabled={!form.id_hembra}
+                value={form.id_empadre}
+                onChange={(e) => setField('id_empadre', e.target.value)}
+              >
+                <option value="">{form.id_hembra ? 'Sin empadre' : 'Elija antes la hembra'}</option>
+                {empadresDeHembra.map((e) => (
+                  <option key={e.id} value={e.id}>
+                    {fechaCorta(e.fecha)} · macho {e.macho_codigo || '—'}
+                  </option>
+                ))}
+              </select>
+            </Campo>
+            <Campo etiqueta="Vivos machos" ancho={110}>
               <input
                 style={s.input}
                 type="number"
-                step="0.01"
                 min="0"
-                placeholder="g"
-                value={peso}
-                onChange={(e) => setPeso('pesos_m', i, e.target.value)}
+                placeholder="0"
+                value={form.vivos_m}
+                onChange={(e) => setField('vivos_m', e.target.value)}
               />
             </Campo>
-          ))}
-        </div>
-        <p style={{ margin: '0.5rem 0 0.35rem', color: theme.muted }}>Pesos al nacer (g) — hembras</p>
-        <div style={s.rowCampos}>
-          {form.pesos_h.map((peso: string, i: number) => (
-            <Campo key={i} etiqueta={`Hembra ${i + 1}`} ancho={110}>
+            <Campo etiqueta="Vivas hembras" ancho={110}>
               <input
                 style={s.input}
                 type="number"
-                step="0.01"
                 min="0"
-                placeholder="g"
-                value={peso}
-                onChange={(e) => setPeso('pesos_h', i, e.target.value)}
+                placeholder="0"
+                value={form.vivos_h}
+                onChange={(e) => setField('vivos_h', e.target.value)}
               />
             </Campo>
-          ))}
-          {previewPromedio != null && (
-            <span style={{ color: theme.maroonDeep, fontWeight: 650 }}>
-              Promedio preview: {previewPromedio} g
-            </span>
-          )}
-          <button type="submit" style={s.btn}>
-            Registrar parto
-          </button>
-        </div>
-      </form>
+            <Campo etiqueta="Muertos" ancho={110}>
+              <input
+                style={s.input}
+                type="number"
+                min="0"
+                placeholder="0"
+                value={form.muertos}
+                onChange={(e) => setField('muertos', e.target.value)}
+              />
+            </Campo>
+          </div>
+          <p style={{ margin: '0.5rem 0 0.35rem', color: theme.muted }}>Pesos al nacer (g) — machos</p>
+          <div style={s.rowCampos}>
+            {form.pesos_m.map((peso: string, i: number) => (
+              <Campo key={i} etiqueta={`Macho ${i + 1}`} ancho={110}>
+                <input
+                  style={s.input}
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  placeholder="g"
+                  value={peso}
+                  onChange={(e) => setPeso('pesos_m', i, e.target.value)}
+                />
+              </Campo>
+            ))}
+          </div>
+          <p style={{ margin: '0.5rem 0 0.35rem', color: theme.muted }}>Pesos al nacer (g) — hembras</p>
+          <div style={s.rowCampos}>
+            {form.pesos_h.map((peso: string, i: number) => (
+              <Campo key={i} etiqueta={`Hembra ${i + 1}`} ancho={110}>
+                <input
+                  style={s.input}
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  placeholder="g"
+                  value={peso}
+                  onChange={(e) => setPeso('pesos_h', i, e.target.value)}
+                />
+              </Campo>
+            ))}
+            {previewPromedio != null && (
+              <span style={{ color: theme.maroonDeep, fontWeight: 650 }}>
+                Promedio preview: {previewPromedio} g
+              </span>
+            )}
+            <button type="submit" style={s.btn}>
+              Registrar parto
+            </button>
+          </div>
+        </form>
+      )}
 
       <BarraFiltros activos={flt.activos} onLimpiar={flt.limpiar} resultados={visibles.length}>
         <FiltroTexto etiqueta="Buscar hembra" placeholder="Buscar hembra…" valor={fl.texto} onCambio={(v) => flt.poner('texto', v)} />

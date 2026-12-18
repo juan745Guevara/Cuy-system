@@ -8,6 +8,7 @@ import SelectorAnimal from '@/components/SelectorAnimal';
 import { clearDraft, loadDraft, saveDraft } from '@/lib/draftForm';
 import { hoyLocal } from '@/lib/fechas';
 import { mensajeDeError } from '@/lib/errores';
+import { useAuth, usePermisos } from '../context/AuthContext';
 import { nombreConProposito, propositoLabel } from '@/lib/areas';
 import { Campo } from '@/components/Campo';
 import { BarraFiltros, FiltroFechas, FiltroTexto, SinResultados } from '@/components/BarraFiltros';
@@ -35,11 +36,12 @@ const emptyForm = () => ({
 const FILTROS = { texto: '', tipo: '', desde: '', hasta: '' };
 
 const Movimientos = () => {
-  const [tab, setTab] = useState('relocate');
+  const puede = usePermisos();
+  const [tab, setTab] = useState(() => (puede('traslados.registrar') ? 'relocate' : 'historial'));
   const [animals, setAnimals] = useState([]);
   const [cages, setCages] = useState([]);
   const [areas, setAreas] = useState([]);
-  const [farms, setFarms] = useState([]);
+  const { granjas: farms } = useAuth();
   const [recent, setRecent] = useState([]);
   const flt = useFiltros(FILTROS, 'movimientos');
   const fl = flt.filtros;
@@ -61,14 +63,13 @@ const Movimientos = () => {
 
   const load = useCallback(async () => {
     try {
-      const [a, j, ar, m, sc, fa, g] = await Promise.all([
+      const [a, j, ar, m, sc, fa] = await Promise.all([
         listarAnimales(),
         api.get('/recintos'),
         api.get('/areas'),
         api.get('/cuyes/movements'),
         api.get('/cuyes/movements/overcapacity'),
         api.get('/cuyes/movements/out-of-area'),
-        api.get('/farms').catch(() => ({ data: [] })),
       ]);
       setAnimals(a);
       setCages(j.data);
@@ -76,7 +77,6 @@ const Movimientos = () => {
       setRecent(m.data);
       setOverCap(sc.data);
       setOutOfArea(fa.data);
-      setFarms(g.data.data || g.data || []);
     } catch (err) {
       setError(mensajeDeError(err, 'Error al cargar'));
     }
@@ -222,8 +222,8 @@ const Movimientos = () => {
 
       <div style={s.row}>
         {[
-          ['relocate', 'Traslado'],
-          ['transfer', 'Transferencia'],
+          ...(puede('traslados.registrar') ? [['relocate', 'Traslado']] : []),
+          ...(puede('transferencias.registrar') ? [['transfer', 'Transferencia']] : []),
           ['historial', 'Historial'],
           ['avisos', 'Avisos'],
         ].map(([k, label]) => (
@@ -336,7 +336,7 @@ const Movimientos = () => {
 
       {tab === 'transfer' && (
         <form onSubmit={submitTransferencia} style={s.card}>
-          <p style={s.sub}>Misma especie · supervisor/admin</p>
+          <p style={s.sub}>Solo entre granjas de la misma especie a las que usted tiene acceso.</p>
           <div style={s.rowCampos}>
             <Campo etiqueta="Fecha" obligatorio ancho={150}>
               <input

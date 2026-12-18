@@ -7,6 +7,8 @@ import { page as s, theme } from '@/lib/ui';
 import { mensajeDeError } from '@/lib/errores';
 import { FASES, nombreDelMes, type Contador } from '@/lib/flujo';
 import { SECCIONES } from '@/lib/rutas';
+import { rutaPermitida } from '@/lib/permisos';
+import { useAuth } from '../context/AuthContext';
 import IconoRuta from '@/components/IconoRuta';
 
 type Resumen = { mes?: string } & Record<string, Record<string, number> | string | undefined>;
@@ -29,6 +31,7 @@ function valor(c: Contador, fase: unknown): string {
 /** Vista de flujo de procesos: las tres fases, sus números y dónde se registra cada paso (#12). */
 const Flujo = () => {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [datos, setDatos] = useState<Resumen | null>(null);
   const [vencidas, setVencidas] = useState(0);
   const [error, setError] = useState('');
@@ -45,13 +48,15 @@ const Flujo = () => {
   }, []);
 
   const mes = datos?.mes ? nombreDelMes(String(datos.mes)) : '';
+  // La fase de ventas no se muestra a quien no tiene acceso a ventas.
+  const fases = FASES.filter((f) => f.id !== 'fase_ventas' || rutaPermitida(user?.rol, '/ventas'));
   const ir = (path: string) => navigate(path, { state: { from: DESDE } });
 
   return (
     <div style={s.wrap}>
       <h1 style={s.title}>Flujo de procesos</h1>
       <p style={s.sub}>
-        Las tres fases de la granja{mes ? `, con lo registrado en ${mes}` : ''}. Cada paso lleva a la pantalla donde se
+        Las fases de la granja{mes ? `, con lo registrado en ${mes}` : ''}. Cada paso lleva a la pantalla donde se
         registra.
       </p>
 
@@ -69,7 +74,7 @@ const Flujo = () => {
       )}
 
       <ol style={est.fases}>
-        {FASES.map((fase, i) => (
+        {fases.map((fase, i) => (
           <li key={fase.id} style={{ ...est.fase, borderTop: `4px solid ${fase.color}` }}>
             <div style={est.cabecera}>
               <span aria-hidden style={{ ...est.numero, background: fase.color }}>
@@ -97,7 +102,7 @@ const Flujo = () => {
 
             <h3 style={est.subtitulo}>Pasos</h3>
             <ul style={est.pasos}>
-              {fase.pasos.map((p) => {
+              {fase.pasos.filter((p) => rutaPermitida(user?.rol, p.path)).map((p) => {
                 const pantalla = PANTALLAS[p.path];
                 return (
                   <li key={p.path}>

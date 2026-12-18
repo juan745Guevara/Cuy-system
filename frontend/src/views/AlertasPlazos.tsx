@@ -4,7 +4,6 @@ import React, { useCallback, useEffect, useState, type CSSProperties } from 'rea
 import { Link } from '@/lib/navigation';
 import api from '@/lib/api';
 import { page as s, theme } from '@/lib/ui';
-import { useAuth } from '../context/AuthContext';
 import { mensajeDeError } from '@/lib/errores';
 import { DIAS_MAX, DIAS_MIN, PLAZOS, nombrePlazo } from '@/lib/plazos';
 
@@ -12,8 +11,6 @@ type Config = { tipo: string; dias: number | string; activo?: boolean };
 
 /** Configuración de plazos del ciclo biológico (admin). */
 const AlertasPlazos = () => {
-  const { user } = useAuth();
-  const admin = user?.rol === 'superadmin' || user?.rol === 'admin' || user?.rol === 'supervisor';
   const [config, setConfig] = useState<Config[]>([]);
   const [error, setError] = useState('');
   const [ok, setOk] = useState('');
@@ -52,18 +49,6 @@ const AlertasPlazos = () => {
       prev.map((c, idx) => (idx === i ? { ...c, [field]: value } : c)),
     );
   };
-
-  if (!admin) {
-    return (
-      <div style={s.wrap}>
-        <h1 style={s.title}>Plazos del ciclo</h1>
-        <p style={s.sub}>No tiene permiso para editar esta configuración.</p>
-        <Link to="/configuracion" style={s.btnGhost}>
-          Volver a configuración
-        </Link>
-      </div>
-    );
-  }
 
   return (
     <div style={s.wrap}>

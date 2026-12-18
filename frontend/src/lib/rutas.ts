@@ -1,7 +1,8 @@
 /**
  * Pantallas del sistema agrupadas por sección. Es la única lista de rutas:
  * de aquí salen las tarjetas de cada hub, qué entrada del menú queda marcada
- * y a dónde lleva el botón «Volver a…». Una pantalla nueva se agrega solo aquí.
+ * y a dónde lleva el botón «Volver a…». Una pantalla nueva se agrega aquí y, si no la
+ * ven todos los roles, también en RUTAS_RESTRINGIDAS (lib/permisos.ts).
  */
 export type Tarjeta = {
   path: string;
@@ -14,8 +15,6 @@ export type Tarjeta = {
   icono: string;
   /** Palabras que encuentra el buscador del hub, además del título y la descripción. */
   palabras: string[];
-  /** Solo la ven el administrador y el superadministrador. */
-  soloAdmin?: boolean;
 };
 
 export type Seccion = {
@@ -23,8 +22,6 @@ export type Seccion = {
   /** Nombre en el menú y en «Volver a…». */
   titulo: string;
   tarjetas: Tarjeta[];
-  /** Subpáginas de la sección que no tienen tarjeta en el hub. */
-  otras?: string[];
 };
 
 export const SECCIONES: Seccion[] = [
@@ -194,7 +191,6 @@ export const SECCIONES: Seccion[] = [
   {
     path: '/configuracion',
     titulo: 'Configuración',
-    otras: ['/granjas'],
     tarjetas: [
       {
         path: '/usuarios',
@@ -202,9 +198,17 @@ export const SECCIONES: Seccion[] = [
         categoria: 'Seguridad',
         color: '#1565C0',
         desc: 'Usuarios, roles y granjas asignadas.',
-        soloAdmin: true,
         icono: 'usuarios',
         palabras: ['usuarios', 'cuentas', 'roles', 'permisos', 'personal', 'operadores', 'granjas asignadas'],
+      },
+      {
+        path: '/granjas',
+        titulo: 'Granjas',
+        categoria: 'Seguridad',
+        color: '#E65100',
+        desc: 'Granjas, su especie y ubicación.',
+        icono: 'granjas',
+        palabras: ['granjas', 'criaderos', 'especie', 'ubicacion', 'alcance'],
       },
       {
         path: '/catalogos',
@@ -230,7 +234,6 @@ export const SECCIONES: Seccion[] = [
         categoria: 'Seguridad',
         color: '#455A64',
         desc: 'Historial de cambios y anulaciones.',
-        soloAdmin: true,
         icono: 'auditoria',
         palabras: ['auditoria', 'logs', 'historial', 'trazabilidad', 'quien modifico', 'seguridad'],
       },
@@ -249,7 +252,7 @@ export const RUTAS_PRINCIPALES = SECCIONES.map((s) => s.path);
 
 /** Sección a la que pertenece cada subpágina, para el botón «Volver a…». */
 export const SECCION_DE: Record<string, string> = Object.fromEntries(
-  SECCIONES.flatMap((s) => [...s.tarjetas.map((t) => t.path), ...(s.otras || [])].map((p) => [p, s.path])),
+  SECCIONES.flatMap((s) => s.tarjetas.map((t) => [t.path, s.path])),
 );
 
 /**

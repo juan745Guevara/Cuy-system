@@ -6,6 +6,7 @@ import { page as s, theme } from '@/lib/ui';
 import { propositoLabel } from '@/lib/areas';
 import { FormModal, ModalSection, SelectField, fieldFull, fieldLabel } from '@/components/FormModal';
 import { mensajeDeError } from '@/lib/errores';
+import { usePermisos } from '../context/AuthContext';
 import { confirmar } from '@/components/Confirmaciones';
 import { BotonesDialogo, Dialogo } from '@/components/Dialogo';
 import { BarraFiltros, FiltroTexto, SinResultados } from '@/components/BarraFiltros';
@@ -21,6 +22,7 @@ const emptyForm = () => ({ codigo: '', capacidad: '', id_area: null as number | 
 const FILTROS = { texto: '', area: '' };
 
 const Jaulas = () => {
+  const editar = usePermisos()('estructura.editar');
   const [jaulas, setJaulas] = useState([]);
   const [areas, setAreas] = useState([]);
   const flt = useFiltros(FILTROS, 'jaulas');
@@ -137,9 +139,11 @@ const Jaulas = () => {
           <h1 style={{ ...s.title, marginBottom: '0.35rem' }}>Jaulas</h1>
           <p style={{ ...s.sub, marginBottom: 0 }}>Jaulas de la granja.</p>
         </div>
-        <button type="button" style={{ ...s.btn, marginTop: '0.25rem' }} onClick={abrirCrear}>
-          + Nueva jaula
-        </button>
+        {editar && (
+          <button type="button" style={{ ...s.btn, marginTop: '0.25rem' }} onClick={abrirCrear}>
+            + Nueva jaula
+          </button>
+        )}
       </div>
       {error && !modal && <div style={s.error}>{error}</div>}
       {ok && <div style={s.ok}>{ok}</div>}
@@ -280,12 +284,16 @@ const Jaulas = () => {
                     <button type="button" style={{ ...s.btnRow, ...s.btnRowOutline }} onClick={() => verAnimales(j)}>
                       Ver animales
                     </button>
-                    <button type="button" style={{ ...s.btnRow, ...s.btnRowOutline }} onClick={() => abrirEditar(j)}>
-                      Editar
-                    </button>
-                    <button type="button" style={{ ...s.btnRow, ...s.btnRowDanger }} onClick={() => eliminar(j)}>
-                      Eliminar
-                    </button>
+                    {editar && (
+                      <button type="button" style={{ ...s.btnRow, ...s.btnRowOutline }} onClick={() => abrirEditar(j)}>
+                        Editar
+                      </button>
+                    )}
+                    {editar && (
+                      <button type="button" style={{ ...s.btnRow, ...s.btnRowDanger }} onClick={() => eliminar(j)}>
+                        Eliminar
+                      </button>
+                    )}
                   </div>
                 </td>
               </tr>

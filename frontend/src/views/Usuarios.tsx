@@ -13,6 +13,7 @@ import {
   fieldLabel,
 } from '@/components/FormModal';
 import { mensajeDeError } from '@/lib/errores';
+import { puede, puedeEditarCuenta, rolesQueCrea } from '@/lib/permisos';
 import { confirmar } from '@/components/Confirmaciones';
 import { BarraFiltros, FiltroTexto, SinResultados } from '@/components/BarraFiltros';
 import { useFiltros } from '@/lib/useFiltros';
@@ -71,7 +72,7 @@ const Usuarios = () => {
     password: '',
   });
 
-  const puedeAdmin = user?.rol === 'superadmin' || user?.rol === 'admin';
+  const puedeAdmin = puede(user?.rol, 'usuarios.administrar');
 
   const load = useCallback(async () => {
     if (!puedeAdmin) return;
@@ -320,10 +321,7 @@ const Usuarios = () => {
     );
   }
 
-  const roles =
-    user.rol === 'superadmin'
-      ? ['admin', 'encargado', 'supervisor', 'auxiliar']
-      : ['encargado', 'supervisor', 'auxiliar'];
+  const roles: string[] = rolesQueCrea(user?.rol);
 
   const granjasEnModulosSeleccionados = esSuper
     ? granjas.filter(
@@ -598,12 +596,12 @@ const Usuarios = () => {
                 <td style={s.td}>{(u.granjas || []).map((g) => g.nombre).join(', ') || '—'}</td>
                 <td style={s.td}>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
-                    {(u.rol !== 'superadmin' || u.id === user?.id) && (
+                    {puedeEditarCuenta(user, u) && (
                       <button type="button" style={{ ...s.btnRow, ...s.btnRowOutline }} onClick={() => abrirEditar(u)}>
                         Editar
                       </button>
                     )}
-                    {u.rol !== 'superadmin' && u.activo !== false && (
+                    {puedeEditarCuenta(user, u) && u.rol !== 'superadmin' && u.activo !== false && (
                       <button type="button" style={{ ...s.btnRow, ...s.btnRowDanger }} onClick={() => eliminarUsuario(u)}>
                         Eliminar
                       </button>

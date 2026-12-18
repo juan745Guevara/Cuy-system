@@ -8,6 +8,7 @@ import SelectorAnimal from '@/components/SelectorAnimal';
 import { clearDraft, loadDraft, saveDraft } from '@/lib/draftForm';
 import { hoyLocal } from '@/lib/fechas';
 import { mensajeDeError } from '@/lib/errores';
+import { usePermisos } from '../context/AuthContext';
 import { pedirMotivo } from '@/components/Confirmaciones';
 import { Campo } from '@/components/Campo';
 import { BarraFiltros, FiltroFechas, FiltroTexto, SinResultados } from '@/components/BarraFiltros';
@@ -35,6 +36,7 @@ const FILTRO_CURSO = { area: '' };
 const FILTROS_HISTORIAL = { texto: '', tipo: '', estado: '', desde: '', hasta: '' };
 
 const Sanidad = () => {
+  const puede = usePermisos();
   const [lista, setLista] = useState([]);
   const [enCurso, setEnCurso] = useState([]);
   const [animales, setAnimales] = useState([]);
@@ -127,116 +129,118 @@ const Sanidad = () => {
       {error && <div style={s.error}>{error}</div>}
       {ok && <div style={s.ok}>{ok}</div>}
 
-      <form onSubmit={crear} style={s.card}>
-        <div style={s.rowCampos}>
-          <Campo etiqueta="Tipo" obligatorio ancho={130}>
-            <select
-              style={s.select}
-              value={form.tipo}
-              onChange={(e) => setForm({ ...form, tipo: e.target.value })}
-            >
-              <option value="preventivo">Preventivo</option>
-              <option value="curativo">Curativo</option>
-            </select>
-          </Campo>
-          <Campo etiqueta="Producto" obligatorio>
-            <input
-              style={s.input}
-              required
-              placeholder="Ej. ivermectina"
-              value={form.producto}
-              onChange={(e) => setForm({ ...form, producto: e.target.value })}
-            />
-          </Campo>
-          <Campo etiqueta="Dosis" ancho={120}>
-            <input
-              style={s.input}
-              placeholder="Ej. 0,2 ml"
-              value={form.dosis}
-              onChange={(e) => setForm({ ...form, dosis: e.target.value })}
-            />
-          </Campo>
-          <Campo etiqueta="Vía" ancho={120}>
-            <input
-              style={s.input}
-              placeholder="Ej. oral"
-              value={form.via}
-              onChange={(e) => setForm({ ...form, via: e.target.value })}
-            />
-          </Campo>
-          <Campo etiqueta="Fecha de inicio" obligatorio ancho={150}>
-            <input
-              style={s.input}
-              type="date"
-              required
-              value={form.fecha_inicio}
-              onChange={(e) => setForm({ ...form, fecha_inicio: e.target.value })}
-            />
-          </Campo>
-          <Campo etiqueta="Duración (días)" obligatorio ancho={120}>
-            <input
-              style={s.input}
-              type="number"
-              min="1"
-              required
-              placeholder="Ej. 5"
-              value={form.duracion_dias}
-              onChange={(e) => setForm({ ...form, duracion_dias: e.target.value })}
-            />
-          </Campo>
-        </div>
-        <p style={{ ...s.sub, margin: '0 0 0.5rem' }}>Aplicar a un animal, a una jaula completa o a un área completa.</p>
-        <div style={s.rowCampos}>
-          <Campo etiqueta="Animal">
-            <SelectorAnimal
-              animales={animales}
-              placeholder="Ninguno"
-              etiqueta={null}
-              value={form.id_animal}
-              onChange={(v) => setForm({ ...form, id_animal: v })}
-            />
-          </Campo>
-          <Campo etiqueta="Jaula completa">
-            <select
-              style={s.select}
-              value={form.id_recinto}
-              onChange={(e) => setForm({ ...form, id_recinto: e.target.value })}
-            >
-              <option value="">Ninguna</option>
-              {jaulas.map((j) => (
-                <option key={j.id} value={j.id}>
-                  {j.codigo}
-                </option>
-              ))}
-            </select>
-          </Campo>
-          <Campo etiqueta="Área completa">
-            <select
-              style={s.select}
-              value={form.id_area}
-              onChange={(e) => setForm({ ...form, id_area: e.target.value })}
-            >
-              <option value="">Ninguna</option>
-              {areas.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.nombre}
-                </option>
-              ))}
-            </select>
-          </Campo>
-          <Campo etiqueta="Diagnóstico o motivo" ancho={200}>
-            <input
-              style={s.input}
-              placeholder="Ej. sarna"
-              value={form.diagnostico}
-              onChange={(e) => setForm({ ...form, diagnostico: e.target.value })}
-            />
-          </Campo>
-          <button type="submit" style={s.btn}>
-            Registrar
-          </button>
-        </div>
-      </form>
+      {puede('tratamientos.registrar') && (
+        <form onSubmit={crear} style={s.card}>
+          <div style={s.rowCampos}>
+            <Campo etiqueta="Tipo" obligatorio ancho={130}>
+              <select
+                style={s.select}
+                value={form.tipo}
+                onChange={(e) => setForm({ ...form, tipo: e.target.value })}
+              >
+                <option value="preventivo">Preventivo</option>
+                <option value="curativo">Curativo</option>
+              </select>
+            </Campo>
+            <Campo etiqueta="Producto" obligatorio>
+              <input
+                style={s.input}
+                required
+                placeholder="Ej. ivermectina"
+                value={form.producto}
+                onChange={(e) => setForm({ ...form, producto: e.target.value })}
+              />
+            </Campo>
+            <Campo etiqueta="Dosis" ancho={120}>
+              <input
+                style={s.input}
+                placeholder="Ej. 0,2 ml"
+                value={form.dosis}
+                onChange={(e) => setForm({ ...form, dosis: e.target.value })}
+              />
+            </Campo>
+            <Campo etiqueta="Vía" ancho={120}>
+              <input
+                style={s.input}
+                placeholder="Ej. oral"
+                value={form.via}
+                onChange={(e) => setForm({ ...form, via: e.target.value })}
+              />
+            </Campo>
+            <Campo etiqueta="Fecha de inicio" obligatorio ancho={150}>
+              <input
+                style={s.input}
+                type="date"
+                required
+                value={form.fecha_inicio}
+                onChange={(e) => setForm({ ...form, fecha_inicio: e.target.value })}
+              />
+            </Campo>
+            <Campo etiqueta="Duración (días)" obligatorio ancho={120}>
+              <input
+                style={s.input}
+                type="number"
+                min="1"
+                required
+                placeholder="Ej. 5"
+                value={form.duracion_dias}
+                onChange={(e) => setForm({ ...form, duracion_dias: e.target.value })}
+              />
+            </Campo>
+          </div>
+          <p style={{ ...s.sub, margin: '0 0 0.5rem' }}>Aplicar a un animal, a una jaula completa o a un área completa.</p>
+          <div style={s.rowCampos}>
+            <Campo etiqueta="Animal">
+              <SelectorAnimal
+                animales={animales}
+                placeholder="Ninguno"
+                etiqueta={null}
+                value={form.id_animal}
+                onChange={(v) => setForm({ ...form, id_animal: v })}
+              />
+            </Campo>
+            <Campo etiqueta="Jaula completa">
+              <select
+                style={s.select}
+                value={form.id_recinto}
+                onChange={(e) => setForm({ ...form, id_recinto: e.target.value })}
+              >
+                <option value="">Ninguna</option>
+                {jaulas.map((j) => (
+                  <option key={j.id} value={j.id}>
+                    {j.codigo}
+                  </option>
+                ))}
+              </select>
+            </Campo>
+            <Campo etiqueta="Área completa">
+              <select
+                style={s.select}
+                value={form.id_area}
+                onChange={(e) => setForm({ ...form, id_area: e.target.value })}
+              >
+                <option value="">Ninguna</option>
+                {areas.map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.nombre}
+                  </option>
+                ))}
+              </select>
+            </Campo>
+            <Campo etiqueta="Diagnóstico o motivo" ancho={200}>
+              <input
+                style={s.input}
+                placeholder="Ej. sarna"
+                value={form.diagnostico}
+                onChange={(e) => setForm({ ...form, diagnostico: e.target.value })}
+              />
+            </Campo>
+            <button type="submit" style={s.btn}>
+              Registrar
+            </button>
+          </div>
+        </form>
+      )}
 
       <div style={s.card}>
         <h3 style={{ marginTop: 0 }}>En curso</h3>
@@ -263,7 +267,7 @@ const Sanidad = () => {
               <th style={s.th}>Área</th>
               <th style={s.th}>Inicio</th>
               <th style={s.th}>Término</th>
-              <th style={s.th}></th>
+              {puede('tratamientos.terminar') && <th style={s.th}></th>}
             </tr>
           </thead>
           <tbody>
@@ -274,11 +278,13 @@ const Sanidad = () => {
                 <td style={s.td}>{t.area || '—'}</td>
                 <td style={s.td}>{String(t.fecha_inicio).slice(0, 10)}</td>
                 <td style={s.td}>{String(t.fecha_termino).slice(0, 10)}</td>
-                <td style={s.td}>
-                  <button type="button" style={s.btnDanger} onClick={() => complete(t.id)}>
-                    Terminar
-                  </button>
-                </td>
+                {puede('tratamientos.terminar') && (
+                  <td style={s.td}>
+                    <button type="button" style={s.btnDanger} onClick={() => complete(t.id)}>
+                      Terminar
+                    </button>
+                  </td>
+                )}
               </tr>
             ))}
           </tbody>

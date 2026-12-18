@@ -1,4 +1,6 @@
-export type UserRole = 'superadmin' | 'admin' | 'encargado' | 'supervisor' | string;
+import type { Rol } from '@/lib/permisos';
+
+export type UserRole = Rol;
 
 export interface AuthUser {
   id: number;
@@ -32,4 +34,6 @@ export interface AuthContextValue {
   login: (email: string, password: string) => Promise<LoginResponse>;
   logout: () => Promise<void>;
   seleccionarGranja: (id: number | null) => void;
+  /** Vuelve a pedir las granjas del usuario (después de crear, editar o eliminar una). */
+  recargarGranjas: () => Promise<void>;
 }

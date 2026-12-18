@@ -4,11 +4,13 @@ import React, { useCallback, useEffect, useState } from 'react';
 import api from '@/lib/api';
 import { page as s, theme } from '@/lib/ui';
 import { mensajeDeError } from '@/lib/errores';
+import { usePermisos } from '../context/AuthContext';
 import { propositoLabel } from '@/lib/areas';
 import { Campo } from '@/components/Campo';
 
 /** Razas y categorías */
 const Catalogos = () => {
+  const editar = usePermisos()('catalogos.editar');
   const [razas, setRazas] = useState([]);
   const [categorias, setCategorias] = useState([]);
   const [razaNombre, setRazaNombre] = useState('');
@@ -97,20 +99,22 @@ const Catalogos = () => {
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(320px, 100%), 1fr))', gap: '1.5rem' }}>
         <div style={s.card}>
           <h3 style={{ marginTop: 0 }}>Razas</h3>
-          <form onSubmit={addRaza} style={s.rowCampos}>
-            <Campo etiqueta="Nueva raza" obligatorio>
-              <input
-                style={s.input}
-                required
-                placeholder="Ej. Perú"
-                value={razaNombre}
-                onChange={(e) => setRazaNombre(e.target.value)}
-              />
-            </Campo>
-            <button type="submit" style={s.btn}>
-              Agregar
-            </button>
-          </form>
+          {editar && (
+            <form onSubmit={addRaza} style={s.rowCampos}>
+              <Campo etiqueta="Nueva raza" obligatorio>
+                <input
+                  style={s.input}
+                  required
+                  placeholder="Ej. Perú"
+                  value={razaNombre}
+                  onChange={(e) => setRazaNombre(e.target.value)}
+                />
+              </Campo>
+              <button type="submit" style={s.btn}>
+                Agregar
+              </button>
+            </form>
+          )}
           <ul style={{ listStyle: 'none', padding: 0 }}>
             {razas.map((r) => (
               <li
@@ -125,40 +129,44 @@ const Catalogos = () => {
                 }}
               >
                 <span>{r.nombre}</span>
-                <button type="button" style={s.btnDanger} onClick={() => desactivarRaza(r.id, r.nombre)}>
-                  Desactivar
-                </button>
+                {editar && (
+                  <button type="button" style={s.btnDanger} onClick={() => desactivarRaza(r.id, r.nombre)}>
+                    Desactivar
+                  </button>
+                )}
               </li>
             ))}
           </ul>
         </div>
         <div style={s.card}>
           <h3 style={{ marginTop: 0 }}>Categorías</h3>
-          <form onSubmit={addCat} style={s.rowCampos}>
-            <Campo etiqueta="Nueva categoría" obligatorio>
-              <input
-                style={s.input}
-                required
-                placeholder="Ej. recría"
-                value={catNombre}
-                onChange={(e) => setCatNombre(e.target.value)}
-              />
-            </Campo>
-            <Campo etiqueta="Propósito">
-              <select style={s.select} value={proposito} onChange={(e) => setProposito(e.target.value)}>
-                <option value="empadre">Empadre</option>
-                <option value="gestacion_maternidad">Gestación / maternidad</option>
-                <option value="recria_hembras">Recría hembras</option>
-                <option value="recria_machos">Recría machos</option>
-                <option value="reproductores_machos">Reproductores machos</option>
-                <option value="engorde_descarte">Engorde / descarte</option>
-                <option value="cuarentena">Cuarentena</option>
-              </select>
-            </Campo>
-            <button type="submit" style={s.btn}>
-              Agregar
-            </button>
-          </form>
+          {editar && (
+            <form onSubmit={addCat} style={s.rowCampos}>
+              <Campo etiqueta="Nueva categoría" obligatorio>
+                <input
+                  style={s.input}
+                  required
+                  placeholder="Ej. recría"
+                  value={catNombre}
+                  onChange={(e) => setCatNombre(e.target.value)}
+                />
+              </Campo>
+              <Campo etiqueta="Propósito">
+                <select style={s.select} value={proposito} onChange={(e) => setProposito(e.target.value)}>
+                  <option value="empadre">Empadre</option>
+                  <option value="gestacion_maternidad">Gestación / maternidad</option>
+                  <option value="recria_hembras">Recría hembras</option>
+                  <option value="recria_machos">Recría machos</option>
+                  <option value="reproductores_machos">Reproductores machos</option>
+                  <option value="engorde_descarte">Engorde / descarte</option>
+                  <option value="cuarentena">Cuarentena</option>
+                </select>
+              </Campo>
+              <button type="submit" style={s.btn}>
+                Agregar
+              </button>
+            </form>
+          )}
           <ul style={{ listStyle: 'none', padding: 0 }}>
             {categorias.map((c) => (
               <li
@@ -175,13 +183,15 @@ const Catalogos = () => {
                 <span>
                   {c.nombre} {c.proposito_area ? `(${propositoLabel(c.proposito_area)})` : ''}
                 </span>
-                <button
-                  type="button"
-                  style={s.btnDanger}
-                  onClick={() => desactivarCategoria(c.id, c.nombre)}
-                >
-                  Desactivar
-                </button>
+                {editar && (
+                  <button
+                    type="button"
+                    style={s.btnDanger}
+                    onClick={() => desactivarCategoria(c.id, c.nombre)}
+                  >
+                    Desactivar
+                  </button>
+                )}
               </li>
             ))}
           </ul>

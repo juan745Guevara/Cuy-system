@@ -6,6 +6,7 @@ import { page as s, theme } from '@/lib/ui';
 import { CheckOption, FormModal, ModalSection, fieldFull, fieldLabel } from '@/components/FormModal';
 import { propositoLabel } from '@/lib/areas';
 import { mensajeDeError } from '@/lib/errores';
+import { usePermisos } from '../context/AuthContext';
 import { confirmar } from '@/components/Confirmaciones';
 
 type Area = { id: number; nombre: string; proposito?: string | null };
@@ -21,6 +22,7 @@ const emptyForm = () => ({ nombre: '', proposito: '', ids_recintos: [] as number
 
 /** Áreas: grupos de jaulas de la granja (ej. Línea criolla, Destete). */
 const Areas = () => {
+  const editar = usePermisos()('estructura.editar');
   const [areas, setAreas] = useState([]);
   const [resumen, setResumen] = useState([]);
   const [jaulas, setJaulas] = useState([]);
@@ -141,9 +143,11 @@ const Areas = () => {
           <h1 style={{ ...s.title, marginBottom: '0.35rem' }}>Áreas</h1>
           <p style={{ ...s.sub, marginBottom: 0 }}>Grupos de jaulas de la granja.</p>
         </div>
-        <button type="button" style={{ ...s.btn, marginTop: '0.25rem' }} onClick={abrirCrear}>
-          + Nueva área
-        </button>
+        {editar && (
+          <button type="button" style={{ ...s.btn, marginTop: '0.25rem' }} onClick={abrirCrear}>
+            + Nueva área
+          </button>
+        )}
       </div>
       {error && !modalAbierto && <div style={s.error}>{error}</div>}
       {ok && <div style={s.ok}>{ok}</div>}
@@ -207,7 +211,7 @@ const Areas = () => {
               <th style={s.th}>Propósito</th>
               <th style={s.th}>Jaulas</th>
               <th style={s.th}>Animales</th>
-              <th style={s.th}>Acciones</th>
+              {editar && <th style={s.th}>Acciones</th>}
             </tr>
           </thead>
           <tbody>
@@ -251,16 +255,18 @@ const Areas = () => {
                     )}
                   </td>
                   <td style={s.td}>{a.animales}</td>
-                  <td style={s.td}>
-                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
-                      <button type="button" style={{ ...s.btnRow, ...s.btnRowOutline }} onClick={() => abrirEditar(a)}>
-                        Editar
-                      </button>
-                      <button type="button" style={{ ...s.btnRow, ...s.btnRowDanger }} onClick={() => eliminar(a)}>
-                        Eliminar
-                      </button>
-                    </div>
-                  </td>
+                  {editar && (
+                    <td style={s.td}>
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+                        <button type="button" style={{ ...s.btnRow, ...s.btnRowOutline }} onClick={() => abrirEditar(a)}>
+                          Editar
+                        </button>
+                        <button type="button" style={{ ...s.btnRow, ...s.btnRowDanger }} onClick={() => eliminar(a)}>
+                          Eliminar
+                        </button>
+                      </div>
+                    </td>
+                  )}
                 </tr>
               );
             })}

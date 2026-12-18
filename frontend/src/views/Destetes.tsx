@@ -6,6 +6,7 @@ import { page as s, theme } from '@/lib/ui';
 import { clearDraft, loadDraft, promedioPesos, saveDraft } from '@/lib/draftForm';
 import { hoyLocal } from '@/lib/fechas';
 import { mensajeDeError } from '@/lib/errores';
+import { usePermisos } from '../context/AuthContext';
 import { Campo } from '@/components/Campo';
 import { BarraFiltros, FiltroFechas, FiltroTexto, SinResultados } from '@/components/BarraFiltros';
 import { useFiltros } from '@/lib/useFiltros';
@@ -43,6 +44,7 @@ const DESTINOS = [
 const FILTROS = { texto: '', desde: '', hasta: '' };
 
 const Destetes = () => {
+  const puede = usePermisos();
   const [lista, setLista] = useState([]);
   const flt = useFiltros(FILTROS, 'destetes');
   const fl = flt.filtros;
@@ -190,164 +192,166 @@ const Destetes = () => {
       {error && <div style={s.error}>{error}</div>}
       {ok && <div style={s.ok}>{ok}</div>}
 
-      <form onSubmit={crear} style={s.card}>
-        <div style={s.rowCampos}>
-          <Campo etiqueta="Parto" obligatorio ancho={220}>
-            <select
-              style={s.select}
-              required
-              value={form.id_parto}
-              onChange={(e) => setForm((f) => ({ ...f, id_parto: e.target.value, crias: {} }))}
-            >
-              <option value="">{partos.length ? 'Elija un parto' : 'No hay partos pendientes'}</option>
-              {partos.map((p) => (
-                <option key={p.id} value={p.id}>
-                  #{p.id} {p.hembra_codigo} ({String(p.fecha).slice(0, 10)})
-                </option>
-              ))}
-            </select>
-          </Campo>
-          <Campo etiqueta="Fecha del destete" obligatorio ancho={150}>
-            <input
-              style={s.input}
-              type="date"
-              required
-              value={form.fecha}
-              onChange={(e) => setField('fecha', e.target.value)}
-            />
-          </Campo>
-        </div>
+      {puede('ciclo.registrar') && (
+        <form onSubmit={crear} style={s.card}>
+          <div style={s.rowCampos}>
+            <Campo etiqueta="Parto" obligatorio ancho={220}>
+              <select
+                style={s.select}
+                required
+                value={form.id_parto}
+                onChange={(e) => setForm((f) => ({ ...f, id_parto: e.target.value, crias: {} }))}
+              >
+                <option value="">{partos.length ? 'Elija un parto' : 'No hay partos pendientes'}</option>
+                {partos.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    #{p.id} {p.hembra_codigo} ({String(p.fecha).slice(0, 10)})
+                  </option>
+                ))}
+              </select>
+            </Campo>
+            <Campo etiqueta="Fecha del destete" obligatorio ancho={150}>
+              <input
+                style={s.input}
+                type="date"
+                required
+                value={form.fecha}
+                onChange={(e) => setField('fecha', e.target.value)}
+              />
+            </Campo>
+          </div>
 
-        {idParto && crias && (
-          <fieldset style={{ border: 0, padding: 0, margin: '0 0 1.1rem', minWidth: 0 }}>
-            <legend style={{ padding: 0, marginBottom: '0.6rem', fontWeight: 650 }}>
-              Crías activas del parto: {crias.length}
-            </legend>
-            {crias.length === 0 && (
-              <p style={{ margin: 0, color: theme.muted }}>
-                No queda ninguna cría activa. La camada se cerrará con 0 destetadas.
-              </p>
-            )}
-            {crias.map((c) => {
-              const { destino, peso = '' } = form.crias[c.id] || {};
-              return (
-                <div
-                  key={c.id}
-                  style={{
-                    display: 'flex',
-                    flexWrap: 'wrap',
-                    gap: '0.5rem 1.1rem',
-                    alignItems: 'center',
-                    minHeight: 58,
-                    padding: '0.4rem 0',
-                    borderBottom: `1px solid ${theme.creamDeep}`,
-                  }}
-                >
-                  <span style={{ flex: '1 1 200px' }}>
-                    <strong>{c.codigo}</strong>{' '}
-                    <span style={s.muted}>{c.sexo === 'H' ? 'Hembra' : 'Macho'}</span>
+          {idParto && crias && (
+            <fieldset style={{ border: 0, padding: 0, margin: '0 0 1.1rem', minWidth: 0 }}>
+              <legend style={{ padding: 0, marginBottom: '0.6rem', fontWeight: 650 }}>
+                Crías activas del parto: {crias.length}
+              </legend>
+              {crias.length === 0 && (
+                <p style={{ margin: 0, color: theme.muted }}>
+                  No queda ninguna cría activa. La camada se cerrará con 0 destetadas.
+                </p>
+              )}
+              {crias.map((c) => {
+                const { destino, peso = '' } = form.crias[c.id] || {};
+                return (
+                  <div
+                    key={c.id}
+                    style={{
+                      display: 'flex',
+                      flexWrap: 'wrap',
+                      gap: '0.5rem 1.1rem',
+                      alignItems: 'center',
+                      minHeight: 58,
+                      padding: '0.4rem 0',
+                      borderBottom: `1px solid ${theme.creamDeep}`,
+                    }}
+                  >
+                    <span style={{ flex: '1 1 200px' }}>
+                      <strong>{c.codigo}</strong>{' '}
+                      <span style={s.muted}>{c.sexo === 'H' ? 'Hembra' : 'Macho'}</span>
+                    </span>
+                    <span role="radiogroup" aria-label={`Destino de ${c.codigo}`}>
+                      {DESTINOS.map(([valor, etiqueta]) => (
+                        <label key={valor} style={{ marginRight: '1rem', cursor: 'pointer' }}>
+                          <input
+                            type="radio"
+                            name={`destino-${c.id}`}
+                            required
+                            checked={destino === valor}
+                            onChange={() => setCria(c.id, { destino: valor })}
+                          />{' '}
+                          {etiqueta}
+                        </label>
+                      ))}
+                    </span>
+                    <input
+                      style={{ ...s.input, width: 160, visibility: destino === 'destetado' ? 'visible' : 'hidden' }}
+                      type="number"
+                      step="0.01"
+                      min="20"
+                      max="3000"
+                      disabled={destino !== 'destetado'}
+                      placeholder="Peso (g)"
+                      aria-label={`Peso de ${c.codigo} en gramos`}
+                      value={peso}
+                      onChange={(e) => setCria(c.id, { peso: e.target.value })}
+                    />
+                  </div>
+                );
+              })}
+              {sinDestino > 0 && (
+                <div style={{ ...s.row, margin: '0.8rem 0 0' }}>
+                  <span style={{ color: theme.warning }}>
+                    {sinDestino === 1 ? 'Falta 1 cría' : `Faltan ${sinDestino} crías`} por marcar
                   </span>
-                  <span role="radiogroup" aria-label={`Destino de ${c.codigo}`}>
-                    {DESTINOS.map(([valor, etiqueta]) => (
-                      <label key={valor} style={{ marginRight: '1rem', cursor: 'pointer' }}>
-                        <input
-                          type="radio"
-                          name={`destino-${c.id}`}
-                          required
-                          checked={destino === valor}
-                          onChange={() => setCria(c.id, { destino: valor })}
-                        />{' '}
-                        {etiqueta}
-                      </label>
-                    ))}
-                  </span>
-                  <input
-                    style={{ ...s.input, width: 160, visibility: destino === 'destetado' ? 'visible' : 'hidden' }}
-                    type="number"
-                    step="0.01"
-                    min="20"
-                    max="3000"
-                    disabled={destino !== 'destetado'}
-                    placeholder="Peso (g)"
-                    aria-label={`Peso de ${c.codigo} en gramos`}
-                    value={peso}
-                    onChange={(e) => setCria(c.id, { peso: e.target.value })}
-                  />
+                  <button type="button" style={s.btnGhost} onClick={marcarPendientes}>
+                    Marcar las que faltan como destetadas
+                  </button>
                 </div>
-              );
-            })}
-            {sinDestino > 0 && (
-              <div style={{ ...s.row, margin: '0.8rem 0 0' }}>
-                <span style={{ color: theme.warning }}>
-                  {sinDestino === 1 ? 'Falta 1 cría' : `Faltan ${sinDestino} crías`} por marcar
-                </span>
-                <button type="button" style={s.btnGhost} onClick={marcarPendientes}>
-                  Marcar las que faltan como destetadas
+              )}
+            </fieldset>
+          )}
+          <div style={s.rowCampos}>
+            <Campo etiqueta="Jaula de los machos" ancho={200}>
+              <select
+                style={s.select}
+                value={form.id_recinto_m}
+                onChange={(e) => setField('id_recinto_m', e.target.value)}
+              >
+                <option value="">Sin jaula</option>
+                {jaulas.map((j) => (
+                  <option key={j.id} value={j.id}>
+                    {etiquetaJaula(j)}
+                  </option>
+                ))}
+              </select>
+            </Campo>
+            <Campo etiqueta="Jaula de las hembras" ancho={200}>
+              <select
+                style={s.select}
+                value={form.id_recinto_h}
+                onChange={(e) => setField('id_recinto_h', e.target.value)}
+              >
+                <option value="">Sin jaula</option>
+                {jaulas.map((j) => (
+                  <option key={`h-${j.id}`} value={j.id}>
+                    {etiquetaJaula(j)}
+                  </option>
+                ))}
+              </select>
+            </Campo>
+            {previewPromedio != null && (
+              <span style={{ color: theme.maroonDeep, fontWeight: 650 }}>
+                Promedio al destete: {previewPromedio} g
+              </span>
+            )}
+            <button
+              type="submit"
+              style={{ ...s.btn, opacity: !crias || sinDestino ? 0.5 : 1 }}
+              disabled={!crias || sinDestino > 0}
+            >
+              Registrar destete
+            </button>
+          </div>
+          {aviso && (
+            <div role="alert" style={{ ...s.error, background: theme.okBg, color: theme.ink }}>
+              <p style={{ margin: '0 0 0.6rem' }}>{textoAviso(aviso)}</p>
+              <div style={{ ...s.row, marginBottom: 0 }}>
+                <button
+                  type="button"
+                  style={s.btn}
+                  onClick={() => crear(null, { ...confirmado, [aviso.requiere_confirmacion]: true })}
+                >
+                  Confirmar y registrar
+                </button>
+                <button type="button" style={s.btnGhost} onClick={() => setAviso(null)}>
+                  Elegir otra jaula
                 </button>
               </div>
-            )}
-          </fieldset>
-        )}
-        <div style={s.rowCampos}>
-          <Campo etiqueta="Jaula de los machos" ancho={200}>
-            <select
-              style={s.select}
-              value={form.id_recinto_m}
-              onChange={(e) => setField('id_recinto_m', e.target.value)}
-            >
-              <option value="">Sin jaula</option>
-              {jaulas.map((j) => (
-                <option key={j.id} value={j.id}>
-                  {etiquetaJaula(j)}
-                </option>
-              ))}
-            </select>
-          </Campo>
-          <Campo etiqueta="Jaula de las hembras" ancho={200}>
-            <select
-              style={s.select}
-              value={form.id_recinto_h}
-              onChange={(e) => setField('id_recinto_h', e.target.value)}
-            >
-              <option value="">Sin jaula</option>
-              {jaulas.map((j) => (
-                <option key={`h-${j.id}`} value={j.id}>
-                  {etiquetaJaula(j)}
-                </option>
-              ))}
-            </select>
-          </Campo>
-          {previewPromedio != null && (
-            <span style={{ color: theme.maroonDeep, fontWeight: 650 }}>
-              Promedio al destete: {previewPromedio} g
-            </span>
-          )}
-          <button
-            type="submit"
-            style={{ ...s.btn, opacity: !crias || sinDestino ? 0.5 : 1 }}
-            disabled={!crias || sinDestino > 0}
-          >
-            Registrar destete
-          </button>
-        </div>
-        {aviso && (
-          <div role="alert" style={{ ...s.error, background: theme.okBg, color: theme.ink }}>
-            <p style={{ margin: '0 0 0.6rem' }}>{textoAviso(aviso)}</p>
-            <div style={{ ...s.row, marginBottom: 0 }}>
-              <button
-                type="button"
-                style={s.btn}
-                onClick={() => crear(null, { ...confirmado, [aviso.requiere_confirmacion]: true })}
-              >
-                Confirmar y registrar
-              </button>
-              <button type="button" style={s.btnGhost} onClick={() => setAviso(null)}>
-                Elegir otra jaula
-              </button>
             </div>
-          </div>
-        )}
-      </form>
+          )}
+        </form>
+      )}
 
       <BarraFiltros activos={flt.activos} onLimpiar={flt.limpiar} resultados={visibles.length}>
         <FiltroTexto etiqueta="Buscar madre" placeholder="Buscar madre…" valor={fl.texto} onCambio={(v) => flt.poner('texto', v)} />

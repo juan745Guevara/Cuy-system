@@ -8,6 +8,8 @@ import SelectorAnimales from '@/components/SelectorAnimales';
 import { clearDraft, loadDraft, saveDraft } from '@/lib/draftForm';
 import { hoyLocal } from '@/lib/fechas';
 import { mensajeDeError } from '@/lib/errores';
+import { usePermisos } from '../context/AuthContext';
+import { pedirMotivo } from '@/components/Confirmaciones';
 import { Campo } from '@/components/Campo';
 import { BarraFiltros, FiltroFechas, FiltroTexto, SinResultados } from '@/components/BarraFiltros';
 import { useFiltros } from '@/lib/useFiltros';
@@ -52,6 +54,7 @@ const emptyForm = () => ({
 const FILTROS = { texto: '', estado: '', desde: '', hasta: '' };
 
 const Ventas = () => {
+  const puede = usePermisos();
   const [lista, setLista] = useState([]);
   const flt = useFiltros(FILTROS, 'ventas');
   const fl = flt.filtros;
@@ -171,6 +174,29 @@ const Ventas = () => {
     }
   };
 
+  const anular = async (registro) => {
+    const motivo = await pedirMotivo({
+      titulo: `Anular la venta N.º ${registro.id}`,
+      mensaje: 'El registro queda anulado y sus animales vuelven a la granja.',
+      etiqueta: 'Motivo de la anulación',
+      aceptar: 'Anular',
+      peligro: true,
+      obligatorio: true,
+      placeholder: 'Ej. registro duplicado',
+    });
+    if (motivo === null) return;
+    setError('');
+    setOk('');
+    try {
+      const { data } = await api.post(`/audit/void/sale/${registro.id}`, { motivo });
+      setOk(`Registro N.º ${registro.id} anulado. Animales devueltos a la granja: ${data.animales_reactivados?.length || 0}`);
+      load();
+      loadDescartes();
+    } catch (err) {
+      setError(mensajeDeError(err, 'No se pudo anular'));
+    }
+  };
+
   const visibles = lista.filter((x) => contieneTexto(fl.texto, x.comprador, x.serie, x.numero, ...(x.animales || [])) && (!fl.estado || (fl.estado === 'anulado') === Boolean(x.anulado)) && enRango(x.fecha, fl.desde, fl.hasta));
 
   return (
@@ -180,76 +206,78 @@ const Ventas = () => {
       {error && <div style={s.error}>{error}</div>}
       {ok && <div style={s.ok}>{ok}</div>}
 
-      <form onSubmit={crear} style={{ ...s.cardRow, alignItems: 'flex-end' }}>
-        <SelectorAnimales
-          animales={animales}
-          value={form.id_animales}
-          onChange={(id_animales) => setForm((f) => ({ ...f, id_animales }))}
-        />
-        <Campo etiqueta="Fecha" obligatorio ancho={150}>
-          <input
-            style={s.input}
-            type="date"
-            required
-            value={form.fecha}
-            onChange={(e) => setForm({ ...form, fecha: e.target.value })}
+      {puede('ventas.registrar') && (
+        <form onSubmit={crear} style={{ ...s.cardRow, alignItems: 'flex-end' }}>
+          <SelectorAnimales
+            animales={animales}
+            value={form.id_animales}
+            onChange={(id_animales) => setForm((f) => ({ ...f, id_animales }))}
           />
-        </Campo>
-        <Campo etiqueta="Comprador" ancho={180}>
-          <input
-            style={s.input}
-            placeholder="Ej. Juan Pérez"
-            value={form.comprador}
-            onChange={(e) => setForm({ ...form, comprador: e.target.value })}
-          />
-        </Campo>
-        <Campo etiqueta="Precio (S/)" ancho={120}>
-          <input
-            style={s.input}
-            type="number"
-            step="0.01"
-            placeholder="Ej. 25.00"
-            value={form.precio}
-            onChange={(e) => setForm({ ...form, precio: e.target.value })}
-          />
-        </Campo>
-        <Campo etiqueta="Comprobante" obligatorio>
-          <select
-            style={s.select}
-            required
-            value={form.tipo_comprobante}
-            onChange={(e) => setForm({ ...form, tipo_comprobante: e.target.value })}
-          >
-            <option value="">Elija un tipo</option>
-            {TIPOS_COMPROBANTE.map(([v, t]) => (
-              <option key={v} value={v}>
-                {t}
-              </option>
-            ))}
-          </select>
-        </Campo>
-        <Campo etiqueta="Serie" obligatorio ancho={100}>
-          <input
-            style={s.input}
-            placeholder="Ej. B001"
-            required
-            value={form.serie}
-            onChange={(e) => setForm({ ...form, serie: e.target.value })}
-          />
-        </Campo>
-        <Campo etiqueta="Número" obligatorio ancho={120}>
-          <input
-            style={s.input}
-            placeholder="Ej. 000123"
-            required
-            value={form.numero}
-            onChange={(e) => setForm({ ...form, numero: e.target.value })}
-          />
-        </Campo>
-        <button type="submit" style={s.btn}>
-          Registrar venta
-        </button>
-      </form>
+          <Campo etiqueta="Fecha" obligatorio ancho={150}>
+            <input
+              style={s.input}
+              type="date"
+              required
+              value={form.fecha}
+              onChange={(e) => setForm({ ...form, fecha: e.target.value })}
+            />
+          </Campo>
+          <Campo etiqueta="Comprador" ancho={180}>
+            <input
+              style={s.input}
+              placeholder="Ej. Juan Pérez"
+              value={form.comprador}
+              onChange={(e) => setForm({ ...form, comprador: e.target.value })}
+            />
+          </Campo>
+          <Campo etiqueta="Precio (S/)" ancho={120}>
+            <input
+              style={s.input}
+              type="number"
+              step="0.01"
+              placeholder="Ej. 25.00"
+              value={form.precio}
+              onChange={(e) => setForm({ ...form, precio: e.target.value })}
+            />
+          </Campo>
+          <Campo etiqueta="Comprobante" obligatorio>
+            <select
+              style={s.select}
+              required
+              value={form.tipo_comprobante}
+              onChange={(e) => setForm({ ...form, tipo_comprobante: e.target.value })}
+            >
+              <option value="">Elija un tipo</option>
+              {TIPOS_COMPROBANTE.map(([v, t]) => (
+                <option key={v} value={v}>
+                  {t}
+                </option>
+              ))}
+            </select>
+          </Campo>
+          <Campo etiqueta="Serie" obligatorio ancho={100}>
+            <input
+              style={s.input}
+              placeholder="Ej. B001"
+              required
+              value={form.serie}
+              onChange={(e) => setForm({ ...form, serie: e.target.value })}
+            />
+          </Campo>
+          <Campo etiqueta="Número" obligatorio ancho={120}>
+            <input
+              style={s.input}
+              placeholder="Ej. 000123"
+              required
+              value={form.numero}
+              onChange={(e) => setForm({ ...form, numero: e.target.value })}
+            />
+          </Campo>
+          <button type="submit" style={s.btn}>
+            Registrar venta
+          </button>
+        </form>
+      )}
 
       <div style={{ ...s.card, marginTop: '1.2rem' }}>
         <h2 style={{ ...s.title, fontSize: '1.25rem' }}>Descartes para venta</h2>
@@ -257,67 +285,69 @@ const Ventas = () => {
           <p style={{ margin: 0, color: theme.muted }}>No hay descartes pendientes.</p>
         ) : (
           <>
-            <div style={s.rowCampos}>
-              <Campo etiqueta="Fecha" ancho={150}>
-                <input
-                  style={s.input}
-                  type="date"
-                  value={dForm.fecha}
-                  onChange={(e) => setDForm({ ...dForm, fecha: e.target.value })}
-                />
-              </Campo>
-              <Campo etiqueta="Comprador" ancho={180}>
-                <input
-                  style={s.input}
-                  placeholder="Ej. Juan Pérez"
-                  value={dForm.comprador}
-                  onChange={(e) => setDForm({ ...dForm, comprador: e.target.value })}
-                />
-              </Campo>
-              <Campo etiqueta="Precio (S/)" ancho={120}>
-                <input
-                  style={s.input}
-                  type="number"
-                  step="0.01"
-                  placeholder="Ej. 25.00"
-                  value={dForm.precio}
-                  onChange={(e) => setDForm({ ...dForm, precio: e.target.value })}
-                />
-              </Campo>
-              <Campo etiqueta="Comprobante" obligatorio>
-                <select
-                  style={s.select}
-                  value={dForm.tipo_comprobante}
-                  onChange={(e) => setDForm({ ...dForm, tipo_comprobante: e.target.value })}
-                >
-                  <option value="">Elija un tipo</option>
-                  {TIPOS_COMPROBANTE.map(([v, t]) => (
-                    <option key={v} value={v}>
-                      {t}
-                    </option>
-                  ))}
-                </select>
-              </Campo>
-              <Campo etiqueta="Serie" obligatorio ancho={100}>
-                <input
-                  style={s.input}
-                  placeholder="Ej. B001"
-                  value={dForm.serie}
-                  onChange={(e) => setDForm({ ...dForm, serie: e.target.value })}
-                />
-              </Campo>
-              <Campo etiqueta="Número" obligatorio ancho={120}>
-                <input
-                  style={s.input}
-                  placeholder="Ej. 000123"
-                  value={dForm.numero}
-                  onChange={(e) => setDForm({ ...dForm, numero: e.target.value })}
-                />
-              </Campo>
-              <button type="button" style={s.btn} onClick={sellDiscards}>
-                Vender seleccionados
-              </button>
-            </div>
+            {puede('ventas.registrar') && (
+              <div style={s.rowCampos}>
+                <Campo etiqueta="Fecha" ancho={150}>
+                  <input
+                    style={s.input}
+                    type="date"
+                    value={dForm.fecha}
+                    onChange={(e) => setDForm({ ...dForm, fecha: e.target.value })}
+                  />
+                </Campo>
+                <Campo etiqueta="Comprador" ancho={180}>
+                  <input
+                    style={s.input}
+                    placeholder="Ej. Juan Pérez"
+                    value={dForm.comprador}
+                    onChange={(e) => setDForm({ ...dForm, comprador: e.target.value })}
+                  />
+                </Campo>
+                <Campo etiqueta="Precio (S/)" ancho={120}>
+                  <input
+                    style={s.input}
+                    type="number"
+                    step="0.01"
+                    placeholder="Ej. 25.00"
+                    value={dForm.precio}
+                    onChange={(e) => setDForm({ ...dForm, precio: e.target.value })}
+                  />
+                </Campo>
+                <Campo etiqueta="Comprobante" obligatorio>
+                  <select
+                    style={s.select}
+                    value={dForm.tipo_comprobante}
+                    onChange={(e) => setDForm({ ...dForm, tipo_comprobante: e.target.value })}
+                  >
+                    <option value="">Elija un tipo</option>
+                    {TIPOS_COMPROBANTE.map(([v, t]) => (
+                      <option key={v} value={v}>
+                        {t}
+                      </option>
+                    ))}
+                  </select>
+                </Campo>
+                <Campo etiqueta="Serie" obligatorio ancho={100}>
+                  <input
+                    style={s.input}
+                    placeholder="Ej. B001"
+                    value={dForm.serie}
+                    onChange={(e) => setDForm({ ...dForm, serie: e.target.value })}
+                  />
+                </Campo>
+                <Campo etiqueta="Número" obligatorio ancho={120}>
+                  <input
+                    style={s.input}
+                    placeholder="Ej. 000123"
+                    value={dForm.numero}
+                    onChange={(e) => setDForm({ ...dForm, numero: e.target.value })}
+                  />
+                </Campo>
+                <button type="button" style={s.btn} onClick={sellDiscards}>
+                  Vender seleccionados
+                </button>
+              </div>
+            )}
             <div style={s.row}>
               {descartes.map((g) => (
                 <label
@@ -331,11 +361,13 @@ const Ventas = () => {
                     margin: 0,
                   }}
                 >
-                  <input
-                    type="checkbox"
-                    checked={!!sel[g.categoria]}
-                    onChange={() => toggleSel(g.categoria)}
-                  />
+                  {puede('ventas.registrar') && (
+                    <input
+                      type="checkbox"
+                      checked={!!sel[g.categoria]}
+                      onChange={() => toggleSel(g.categoria)}
+                    />
+                  )}
                   {g.categoria || 'Sin categoría'} ({g.cantidad})
                 </label>
               ))}
@@ -366,6 +398,7 @@ const Ventas = () => {
             <th style={s.th}>Precio</th>
             <th style={s.th}>Comprobante</th>
             <th style={s.th}>Estado</th>
+            {puede('ventas.anular') && <th style={s.th} />}
           </tr>
         </thead>
         <tbody>
@@ -390,6 +423,15 @@ const Ventas = () => {
                   <div style={{ fontSize: '0.8rem', color: theme.muted }}>{v.motivo_anulacion}</div>
                 )}
               </td>
+              {puede('ventas.anular') && (
+                <td style={s.td}>
+                  {!v.anulado && (
+                    <button type="button" style={{ ...s.btnRow, ...s.btnRowDanger }} onClick={() => anular(v)}>
+                      Anular
+                    </button>
+                  )}
+                </td>
+              )}
             </tr>
           ))}
         </tbody>

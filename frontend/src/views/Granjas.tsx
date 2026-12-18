@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import api from '@/lib/api';
 import { page as s } from '@/lib/ui';
-import { useAuth } from '../context/AuthContext';
+import { useAuth, usePermisos } from '../context/AuthContext';
 import { ChoiceChips, FormModal, ModalSection, fieldFull, fieldLabel } from '@/components/FormModal';
 import { mensajeDeError } from '@/lib/errores';
 import { confirmar } from '@/components/Confirmaciones';
@@ -18,7 +18,8 @@ const formatEspecie = (name?: string) => (name ? name.charAt(0).toUpperCase() + 
 
 /** Administrar granjas (el acceso de usuarios se asigna desde Usuarios) */
 const Granjas = () => {
-  const { user } = useAuth();
+  const { recargarGranjas } = useAuth();
+  const puede = usePermisos();
   const [granjas, setGranjas] = useState([]);
   const [especies, setEspecies] = useState([]);
   const [error, setError] = useState('');
@@ -28,20 +29,20 @@ const Granjas = () => {
   const [editing, setEditing] = useState(null);
   const [editForm, setEditForm] = useState({ nombre: '', ubicacion: '' });
 
-  const esSuper = user?.rol === 'superadmin';
+  const editar = puede('granjas.editar');
 
   const load = useCallback(async () => {
     try {
       const g = await api.get('/farms');
       setGranjas(g.data);
-      if (esSuper) {
+      if (editar) {
         const e = await api.get('/species');
         setEspecies(e.data);
       }
     } catch (err) {
       setError(mensajeDeError(err, 'No se pudieron cargar granjas'));
     }
-  }, [esSuper]);
+  }, [editar]);
 
   useEffect(() => {
     load();
@@ -70,6 +71,7 @@ const Granjas = () => {
       setOk(res.data?.reactivada ? 'Granja reactivada' : 'Granja creada');
       setCreateOpen(false);
       load();
+      recargarGranjas().catch(() => undefined);
     } catch (err) {
       setError(mensajeDeError(err, 'No se pudo crear'));
     }
@@ -95,6 +97,7 @@ const Granjas = () => {
       setOk('Granja actualizada');
       setEditing(null);
       load();
+      recargarGranjas().catch(() => undefined);
     } catch (err) {
       setError(mensajeDeError(err, 'No se pudo guardar'));
     }
@@ -114,6 +117,7 @@ const Granjas = () => {
       await api.patch(`/farms/${g.id}/deactivate`);
       setOk(`${g.nombre} eliminada`);
       load();
+      recargarGranjas().catch(() => undefined);
     } catch (err) {
       setError(mensajeDeError(err, 'No se pudo eliminar'));
     }
@@ -126,7 +130,7 @@ const Granjas = () => {
           <h1 style={{ ...s.title, marginBottom: '0.35rem' }}>Granjas</h1>
           <p style={{ ...s.sub, marginBottom: 0 }}>Granjas registradas en el sistema.</p>
         </div>
-        {esSuper && (
+        {editar && (
           <button type="button" style={{ ...s.btn, marginTop: '0.25rem' }} onClick={abrirCrear}>
             + Nueva granja
           </button>
@@ -219,7 +223,7 @@ const Granjas = () => {
               <th style={s.th}>Nombre</th>
               <th style={s.th}>Especie</th>
               <th style={s.th}>Ubicación</th>
-              {esSuper && <th style={s.th}>Acciones</th>}
+              {editar && <th style={s.th}>Acciones</th>}
             </tr>
           </thead>
           <tbody>
@@ -228,7 +232,7 @@ const Granjas = () => {
                 <td style={s.td}>{g.nombre}</td>
                 <td style={s.td}>{formatEspecie(g.especie)}</td>
                 <td style={s.td}>{g.ubicacion || '—'}</td>
-                {esSuper && (
+                {editar && (
                   <td style={s.td}>
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
                       <button type="button" style={{ ...s.btnRow, ...s.btnRowOutline }} onClick={() => abrirEditar(g)}>

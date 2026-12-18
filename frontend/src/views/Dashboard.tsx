@@ -4,7 +4,8 @@ import React, { useEffect, useState, useMemo, type CSSProperties } from 'react';
 import { Link, useNavigate } from '@/lib/navigation';
 import api from '@/lib/api';
 import { page as s, theme } from '@/lib/ui';
-import { useAuth } from '../context/AuthContext';
+import { useAuth, usePermisos } from '../context/AuthContext';
+import { rutaPermitida } from '@/lib/permisos';
 import { Dialogo } from '@/components/Dialogo';
 import { propositoLabel } from '@/lib/areas';
 
@@ -228,7 +229,8 @@ function CageCell({ cage, onOpen }) {
  * Rediseño según mockup UX/UI v2.0 (pipeline biológico + heatmap de jaulas).
  */
 const Dashboard = () => {
-  const { granjaActiva, granjas } = useAuth();
+  const { granjaActiva, granjas, user } = useAuth();
+  const puede = usePermisos();
   const granja = (granjas || []).find((g) => g.id === granjaActiva);
   const navigate = useNavigate();
 
@@ -341,7 +343,7 @@ const Dashboard = () => {
     { n: 4, name: 'Destete', time: 'Día 14 - 21', count: `${destetesPendientes} Camadas`, route: '/destetes', active: true },
     { n: 5, name: 'Recría & Engorde', time: 'Día 21 - 90', count: `${repos.recria + repos.engorde} Gazapos`, route: '/animales', active: true },
     { n: 6, name: 'Selección / Venta', time: '> 90 días', count: `${ventasMes} Salidas mes`, route: '/ventas', active: false },
-  ];
+  ].filter((p) => rutaPermitida(user?.rol, p.route));
 
   const statusJaula = {
     danger: { label: 'Sobrecupo (>100%)', color: theme.danger, bg: '#FBE9E9' },
@@ -400,20 +402,24 @@ const Dashboard = () => {
             <span>{loading ? 'Actualizando...' : 'Refrescar'}</span>
           </button>
 
-          <Link to="/registro" style={{ ...s.btn, padding: '0.62rem 1.15rem', display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.88rem' }}>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-              <line x1="12" y1="5" x2="12" y2="19" />
-              <line x1="5" y1="12" x2="19" y2="12" />
-            </svg>
-            <span>+ Nuevo Registro Rápido</span>
-          </Link>
+          {puede('animales.editar') && (
+            <Link to="/registro" style={{ ...s.btn, padding: '0.62rem 1.15rem', display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.88rem' }}>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                <line x1="12" y1="5" x2="12" y2="19" />
+                <line x1="5" y1="12" x2="19" y2="12" />
+              </svg>
+              <span>+ Nuevo Registro Rápido</span>
+            </Link>
+          )}
 
-          <Link to="/empadres" style={{ ...s.btnGhost, padding: '0.62rem 1rem', display: 'flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.88rem' }}>
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-              <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
-            </svg>
-            <span>+ Nuevo Empadre</span>
-          </Link>
+          {puede('ciclo.registrar') && (
+            <Link to="/empadres" style={{ ...s.btnGhost, padding: '0.62rem 1rem', display: 'flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.88rem' }}>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
+              </svg>
+              <span>+ Nuevo Empadre</span>
+            </Link>
+          )}
         </div>
       </div>
 
@@ -690,9 +696,11 @@ const Dashboard = () => {
                 <div style={{ marginTop: '1rem', fontSize: '0.83rem', color: theme.muted }}>
                   <strong style={{ color: theme.maroon }}>{empadresDisponibles}</strong> hembras listas para nuevo
                   empadre.{' '}
-                  <Link to="/empadres" style={{ color: theme.maroon, fontWeight: 700 }}>
-                    Iniciar wizard →
-                  </Link>
+                  {puede('ciclo.registrar') && (
+                    <Link to="/empadres" style={{ color: theme.maroon, fontWeight: 700 }}>
+                      Iniciar wizard →
+                    </Link>
+                  )}
                 </div>
               )}
             </div>
@@ -708,12 +716,16 @@ const Dashboard = () => {
           onClose={() => setJaulaAbierta(null)}
           pie={
             <div style={{ display: 'flex', gap: '0.65rem', flexWrap: 'wrap', marginLeft: 'auto' }}>
-              <button type="button" onClick={() => navigate('/pesajes', { state: { from: '/dashboard' } })} style={s.btnGhost}>
-                Pesaje de control
-              </button>
-              <button type="button" onClick={() => navigate('/movimientos', { state: { from: '/dashboard' } })} style={s.btn}>
-                Trasladar animales
-              </button>
+              {puede('pesajes.registrar') && (
+                <button type="button" onClick={() => navigate('/pesajes', { state: { from: '/dashboard' } })} style={s.btnGhost}>
+                  Pesaje de control
+                </button>
+              )}
+              {puede('traslados.registrar') && (
+                <button type="button" onClick={() => navigate('/movimientos', { state: { from: '/dashboard' } })} style={s.btn}>
+                  Trasladar animales
+                </button>
+              )}
             </div>
           }
         >

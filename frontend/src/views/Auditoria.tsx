@@ -4,24 +4,18 @@ import React, { useCallback, useEffect, useState } from 'react';
 import api from '@/lib/api';
 import { page as s } from '@/lib/ui';
 import { mensajeDeError } from '@/lib/errores';
-import { Campo } from '@/components/Campo';
 import { BarraFiltros, FiltroFechas, FiltroTexto, SinResultados } from '@/components/BarraFiltros';
 import { useFiltros } from '@/lib/useFiltros';
 import { contieneTexto } from '@/lib/filtros';
 
-/** Ruta de la API para anular cada tipo de registro. */
-const RUTA_ANULAR = { mortalidad: 'mortality', venta: 'sale' };
-
-/** Trazabilidad / anulación */
+/** Bitácora de la granja. Las anulaciones se hacen desde Ventas y Mortalidad. */
 const FILTROS = { entidad: '', usuario: '', desde: '', hasta: '' };
 
 const Auditoria = () => {
   const [rows, setRows] = useState([]);
   const [error, setError] = useState('');
-  const [ok, setOk] = useState('');
   const { filtros, poner, limpiar, activos } = useFiltros(FILTROS, 'auditoria');
   const { entidad, desde, hasta } = filtros;
-  const [anular, setAnular] = useState({ tipo: 'mortalidad', id: '', motivo: '' });
 
   const load = useCallback(async () => {
     try {
@@ -41,65 +35,11 @@ const Auditoria = () => {
     load();
   }, [load]);
 
-  const enviarAnular = async (e) => {
-    e.preventDefault();
-    setError('');
-    setOk('');
-    try {
-      const { data } = await api.post(`/audit/void/${RUTA_ANULAR[anular.tipo]}/${anular.id}`, {
-        motivo: anular.motivo,
-      });
-      const n = data.animales_reactivados?.length || 0;
-      setOk(`Registro ${anular.tipo} #${anular.id} anulado. Animales devueltos a la granja: ${n}`);
-      setAnular({ ...anular, id: '', motivo: '' });
-      load();
-    } catch (err) {
-      setError(mensajeDeError(err, 'No se pudo anular'));
-    }
-  };
-
   return (
     <div style={s.wrap}>
       <h1 style={s.title}>Auditoría</h1>
       <p style={s.sub}>Historial de cambios y anulaciones</p>
       {error && <div style={s.error}>{error}</div>}
-      {ok && <div style={s.ok}>{ok}</div>}
-
-      <form onSubmit={enviarAnular} style={{ ...s.cardRow, alignItems: 'flex-end' }}>
-        <Campo etiqueta="Registro de" obligatorio ancho={140}>
-          <select
-            style={s.select}
-            value={anular.tipo}
-            onChange={(e) => setAnular({ ...anular, tipo: e.target.value })}
-          >
-            <option value="mortalidad">Mortalidad</option>
-            <option value="venta">Venta</option>
-          </select>
-        </Campo>
-        <Campo etiqueta="N.º de registro" obligatorio ancho={130}>
-          <input
-            style={s.input}
-            required
-            type="number"
-            min="1"
-            placeholder="Ej. 12"
-            value={anular.id}
-            onChange={(e) => setAnular({ ...anular, id: e.target.value })}
-          />
-        </Campo>
-        <Campo etiqueta="Motivo de la anulación" obligatorio ancho={220}>
-          <input
-            style={s.input}
-            required
-            placeholder="Ej. registro duplicado"
-            value={anular.motivo}
-            onChange={(e) => setAnular({ ...anular, motivo: e.target.value })}
-          />
-        </Campo>
-        <button type="submit" style={s.btn}>
-          Anular
-        </button>
-      </form>
 
       <BarraFiltros activos={activos} onLimpiar={limpiar} resultados={visibles.length}>
         <select style={s.select} aria-label="Filtrar por entidad" value={entidad} onChange={(e) => poner('entidad', e.target.value)}>

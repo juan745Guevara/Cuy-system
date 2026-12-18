@@ -8,6 +8,8 @@ import SelectorAnimales from '@/components/SelectorAnimales';
 import { clearDraft, loadDraft, saveDraft } from '@/lib/draftForm';
 import { hoyLocal } from '@/lib/fechas';
 import { mensajeDeError } from '@/lib/errores';
+import { usePermisos } from '../context/AuthContext';
+import { pedirMotivo } from '@/components/Confirmaciones';
 import { Campo } from '@/components/Campo';
 import { BarraFiltros, FiltroFechas, FiltroTexto, SinResultados } from '@/components/BarraFiltros';
 import { useFiltros } from '@/lib/useFiltros';
@@ -26,6 +28,7 @@ const emptyForm = () => ({
 const FILTROS = { texto: '', estado: '', desde: '', hasta: '' };
 
 const Mortalidad = () => {
+  const puede = usePermisos();
   const [lista, setLista] = useState([]);
   const flt = useFiltros(FILTROS, 'mortalidad');
   const fl = flt.filtros;
@@ -93,6 +96,28 @@ const Mortalidad = () => {
     }
   };
 
+  const anular = async (registro) => {
+    const motivo = await pedirMotivo({
+      titulo: `Anular la mortalidad N.º ${registro.id}`,
+      mensaje: 'El registro queda anulado y sus animales vuelven a la granja.',
+      etiqueta: 'Motivo de la anulación',
+      aceptar: 'Anular',
+      peligro: true,
+      obligatorio: true,
+      placeholder: 'Ej. registro duplicado',
+    });
+    if (motivo === null) return;
+    setError('');
+    setOk('');
+    try {
+      const { data } = await api.post(`/audit/void/mortality/${registro.id}`, { motivo });
+      setOk(`Registro N.º ${registro.id} anulado. Animales devueltos a la granja: ${data.animales_reactivados?.length || 0}`);
+      load();
+    } catch (err) {
+      setError(mensajeDeError(err, 'No se pudo anular'));
+    }
+  };
+
   const visibles = lista.filter((x) => contieneTexto(fl.texto, x.causa, ...(x.animales || [])) && (!fl.estado || (fl.estado === 'anulado') === Boolean(x.anulado)) && enRango(x.fecha, fl.desde, fl.hasta));
 
   return (
@@ -102,48 +127,50 @@ const Mortalidad = () => {
       {error && <div style={s.error}>{error}</div>}
       {ok && <div style={s.ok}>{ok}</div>}
 
-      <form onSubmit={crear} style={{ ...s.cardRow, alignItems: 'flex-end' }}>
-        <SelectorAnimales
-          animales={animales}
-          value={form.id_animales}
-          onChange={(id_animales) => setForm((f) => ({ ...f, id_animales }))}
-        />
-        <Campo etiqueta="Fecha" obligatorio ancho={150}>
-          <input
-            style={s.input}
-            type="date"
-            required
-            value={form.fecha}
-            onChange={(e) => setForm({ ...form, fecha: e.target.value })}
+      {puede('mortalidad.registrar') && (
+        <form onSubmit={crear} style={{ ...s.cardRow, alignItems: 'flex-end' }}>
+          <SelectorAnimales
+            animales={animales}
+            value={form.id_animales}
+            onChange={(id_animales) => setForm((f) => ({ ...f, id_animales }))}
           />
-        </Campo>
-        <Campo etiqueta="Jaula">
-          <select
-            style={s.select}
-            value={form.id_recinto}
-            onChange={(e) => setForm({ ...form, id_recinto: e.target.value })}
-          >
-            <option value="">La del animal</option>
-            {jaulas.map((j) => (
-              <option key={j.id} value={j.id}>
-                {j.area ? `${j.area} / ` : ''}
-                {j.codigo}
-              </option>
-            ))}
-          </select>
-        </Campo>
-        <Campo etiqueta="Causa" ancho={200}>
-          <input
-            style={s.input}
-            placeholder="Ej. neumonía"
-            value={form.causa}
-            onChange={(e) => setForm({ ...form, causa: e.target.value })}
-          />
-        </Campo>
-        <button type="submit" style={s.btn}>
-          Registrar
-        </button>
-      </form>
+          <Campo etiqueta="Fecha" obligatorio ancho={150}>
+            <input
+              style={s.input}
+              type="date"
+              required
+              value={form.fecha}
+              onChange={(e) => setForm({ ...form, fecha: e.target.value })}
+            />
+          </Campo>
+          <Campo etiqueta="Jaula">
+            <select
+              style={s.select}
+              value={form.id_recinto}
+              onChange={(e) => setForm({ ...form, id_recinto: e.target.value })}
+            >
+              <option value="">La del animal</option>
+              {jaulas.map((j) => (
+                <option key={j.id} value={j.id}>
+                  {j.area ? `${j.area} / ` : ''}
+                  {j.codigo}
+                </option>
+              ))}
+            </select>
+          </Campo>
+          <Campo etiqueta="Causa" ancho={200}>
+            <input
+              style={s.input}
+              placeholder="Ej. neumonía"
+              value={form.causa}
+              onChange={(e) => setForm({ ...form, causa: e.target.value })}
+            />
+          </Campo>
+          <button type="submit" style={s.btn}>
+            Registrar
+          </button>
+        </form>
+      )}
 
       <BarraFiltros activos={flt.activos} onLimpiar={flt.limpiar} resultados={visibles.length}>
         <FiltroTexto etiqueta="Buscar animal o causa" placeholder="Buscar código o causa…" valor={fl.texto} onCambio={(v) => flt.poner('texto', v)} />
@@ -165,6 +192,7 @@ const Mortalidad = () => {
             <th style={s.th}>Clasificación</th>
             <th style={s.th}>Causa</th>
             <th style={s.th}>Estado</th>
+            {puede('mortalidad.anular') && <th style={s.th} />}
           </tr>
         </thead>
         <tbody>
@@ -183,6 +211,15 @@ const Mortalidad = () => {
                   <div style={{ fontSize: '0.8rem', color: theme.muted }}>{m.motivo_anulacion}</div>
                 )}
               </td>
+              {puede('mortalidad.anular') && (
+                <td style={s.td}>
+                  {!m.anulado && (
+                    <button type="button" style={{ ...s.btnRow, ...s.btnRowDanger }} onClick={() => anular(m)}>
+                      Anular
+                    </button>
+                  )}
+                </td>
+              )}
             </tr>
           ))}
         </tbody>

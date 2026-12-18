@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from '@/lib/navigation';
 import api from '@/lib/api';
 import { page as s, theme } from '@/lib/ui';
-import { useAuth } from '../context/AuthContext';
+import { usePermisos } from '../context/AuthContext';
 import { mensajeDeError } from '@/lib/errores';
 import { nombrePlazo } from '@/lib/plazos';
 import { pedirMotivo } from '@/components/Confirmaciones';
@@ -43,8 +43,7 @@ const nombreTipo = nombrePlazo;
 const FILTROS = { tipo: '', texto: '' };
 
 const Alertas = () => {
-  const { user } = useAuth();
-  const admin = user?.rol === 'superadmin' || user?.rol === 'admin' || user?.rol === 'supervisor';
+  const puede = usePermisos();
   const [datos, setDatos] = useState<Respuesta>({});
   const [error, setError] = useState('');
   const [ok, setOk] = useState('');
@@ -108,7 +107,7 @@ const Alertas = () => {
       <h1 style={s.title}>Alertas</h1>
       <p style={s.sub}>
         Avisos del ciclo reproductivo. La alerta se cierra sola al registrar el evento.{' '}
-        {admin && <Link to="/alertas/plazos">Configurar plazos</Link>}
+        {puede('plazos.configurar') && <Link to="/alertas/plazos">Configurar plazos</Link>}
       </p>
       {error && <div style={s.error}>{error}</div>}
       {ok && <div style={s.ok}>{ok}</div>}
@@ -153,14 +152,16 @@ const Alertas = () => {
                     </div>
                   ) : (
                     <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginTop: '0.65rem' }}>
-                      {a.ruta && (
+                      {a.ruta && puede('ciclo.registrar') && (
                         <Link to={a.ruta} style={{ ...s.btnRow, ...s.btnRowOutline, textDecoration: 'none' }}>
                           {TIPOS[a.tipo]?.accion || 'Abrir'} →
                         </Link>
                       )}
-                      <button type="button" style={{ ...s.btnRow, ...s.btnRowDanger }} onClick={() => descartar(a)}>
-                        Descartar
-                      </button>
+                      {puede('alertas.descartar') && (
+                        <button type="button" style={{ ...s.btnRow, ...s.btnRowDanger }} onClick={() => descartar(a)}>
+                          Descartar
+                        </button>
+                      )}
                     </div>
                   )}
                 </article>
