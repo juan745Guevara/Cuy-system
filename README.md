@@ -1,4 +1,4 @@
-# Sistema de Control de Animales
+# Cuy-System — Sistema de gestión y trazabilidad del ciclo productivo de cuyes
 
 Sistema web para la **Facultad de Zootecnia (UNAS)**. Reemplaza el registro en papel y automatiza inventarios, trazabilidad y exportación Excel de las unidades de crianza.
 
@@ -11,7 +11,7 @@ Diseñado como plataforma **multigranja y modular por especie**: un núcleo comp
 | **Especie** | Módulo funcional (cuyes, conejos…). Define catálogos, ciclo reproductivo y reglas propias. |
 | **Granja** | Unidad de crianza; pertenece a **una sola especie**. |
 | **Jerarquía** | especie → granja → área → jaula → animal |
-| **Contexto de sesión** | Tras login: elegir especie → elegir granja → operar |
+| **Contexto de sesión** | Tras el inicio de sesión se elige la granja (si el usuario tiene más de una); la especie es la de la granja. El superadmin entra directo a Usuarios y Granjas. |
 | **Multitenancy** | Cada request lleva `x-species-id` y `x-farm-id`; el backend valida alcance por rol y granja. |
 
 ## Arquitectura
@@ -31,7 +31,7 @@ Cada módulo (`platform`, `cuyes`) sigue **Clean Architecture**:
 | Capa | Carpeta | Responsabilidad |
 |------|---------|-----------------|
 | **Domain** | `domain/` | Reglas de negocio, `domain/ports/*RepositoryPort` (contratos) |
-| **Application** | `application/` | Casos de uso (`services/`), orquestación, `ServiceResult` |
+| **Application** | `application/` | Casos de uso (`*.service.ts`), orquestación, `ServiceResult` |
 | **Infrastructure** | `infrastructure/persistence/` | Adaptadores Prisma/SQL (implementan los ports) |
 | **Presentation** | `presentation/http/` | Controllers HTTP Nest |
 
@@ -47,8 +47,8 @@ Next.js 15 App Router + **TypeScript** (`src/app/`). Pantallas en `src/views/`; 
 
 | Prefijo | Contenido |
 |---------|-----------|
-| `GET /api/v1/auth`, `/users`, `/farms`, `/species`, `/audit` | Plataforma |
-| `GET/POST /api/v1/cuyes/animals`, `/cages`, `/breedings`, … | Módulo cuyes |
+| `/api/v1/auth`, `/users`, `/farms`, `/species`, `/areas`, `/recintos`, `/animals`, `/weighings`, `/treatments`, `/mortality`, `/audit` | Plataforma (común a todas las especies) |
+| `/api/v1/cuyes/breedings`, `/births`, `/weanings`, `/movements`, `/sales`, `/inventory`, `/alerts`, `/ranking`, `/reports`, `/catalogs` | Módulo cuyes |
 
 Headers requeridos en operaciones de granja: `Authorization`, `x-species-id`, `x-farm-id`.
 
@@ -158,16 +158,21 @@ cd frontend && npm run build && npm start
 Cuy-system/
 ├── backend/
 │   ├── prisma/schema.prisma      Esquema ORM
-│   └── src/
-│       ├── platform/ cuyes/ shared/   Módulos Nest (Clean Architecture)
-│       ├── database/schema.sql   SQL inicial (db:migrate)
-│       └── scripts/db/           migrate.ts, seed.ts
+│   ├── database/schema.sql       Esquema SQL idempotente (db:migrate)
+│   ├── scripts/db/               migrate.ts, seed.ts, backup.ts
+│   ├── src/
+│   │   └── platform/ cuyes/ shared/   Módulos Nest (Clean Architecture)
+│   └── test/                     Pruebas unitarias y de integración
 ├── frontend/
 │   ├── src/app/                  Rutas App Router
 │   ├── src/views/                Pantallas (importadas desde page.tsx)
-│   ├── src/lib/                  API client, tema UI, navegación
-│   └── public/                   Assets estáticos
-└── docs/                         Requisitos, backlog, guías
+│   ├── src/components/           Componentes reutilizables (Campo, BarraFiltros, Dialogo…)
+│   ├── src/lib/                  Cliente de la API, tema, rutas, formatos
+│   ├── test/                     Pruebas del frontend
+│   └── public/                   Recursos estáticos
+├── docs/                         Requisitos, backlog, guías
+│   └── entregable_final/         Documento de Diseño Detallado (Markdown y Word)
+└── docker-compose.yml            Base de datos, API, web y respaldo
 ```
 
 ## Scripts útiles (backend)
@@ -189,14 +194,20 @@ Cuy-system/
 cd backend
 npm test                                                   # solo unitarias
 TEST_DATABASE_URL=postgresql://usuario:clave@localhost:5432/cuy_test npm test   # también integración
+
+cd frontend
+npm test                                                   # pruebas del frontend
 ```
 
 - **Unitarias** (`test/*.unit.test.ts`): reglas de venta, mortalidad, parto, destete, empadre y resumen mensual con repositorios falsos (RNF-21). No necesitan base de datos.
 - **Integración** (`test/*.integration.test.ts`): se ejecutan contra PostgreSQL y comprueban, entre otras cosas, que una operación fallida no deja nada guardado (RNF-15). Borran la base indicada, por eso su nombre debe contener `test`.
+- **Frontend** (`frontend/test/*.test.mjs`): etiquetas en todos los campos, diálogos, filtros, rutas, contraste de colores (WCAG 2.1 AA) y formatos de fecha, número y moneda en es-PE. No necesitan la API.
 - GitHub Actions las ejecuta en cada pull request ([pruebas.yml](.github/workflows/pruebas.yml)), junto con la verificación de tipos del backend y del frontend, y construye y levanta el sistema completo con Docker Compose.
 - Cada error que se corrige agrega la prueba que lo reproduce.
 
 ## Documentación
+
+**Documento de Diseño Detallado** (trabajo final del curso Diseño Detallado de Software): [docs/entregable_final](docs/entregable_final/README.md). Se genera en Word con `node tools/build.mjs`. El prototipo interactivo de la interfaz está en [Figma](https://www.figma.com/design/cMLTMaUL7Gae391lrUI8w2).
 
 Los requisitos (65 historias de usuario, backlog por entregas, actores, RF y RNF) están en `docs/`:
 
