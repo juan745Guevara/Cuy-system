@@ -62,7 +62,7 @@ export class InventoryRepository extends InventoryRepositoryPort {
        FROM animales a
        LEFT JOIN razas r ON r.id = a.id_raza
        LEFT JOIN categorias c ON c.id = a.id_categoria
-       LEFT JOIN recintos j ON j.id = a.id_jaula
+       LEFT JOIN recintos j ON j.id = a.id_recinto
        WHERE a.id_granja = $1 AND a.estado = 'activo'
        ORDER BY r.nombre, c.nombre, a.codigo
        LIMIT 500`,
@@ -125,14 +125,14 @@ export class InventoryRepository extends InventoryRepositoryPort {
   async byArea(farmId: number) {
     const { rows } = await this.db.query(
       `SELECT a.id AS id_area, a.nombre AS area, a.proposito,
-              j.id AS id_jaula, j.codigo AS jaula, j.capacidad_maxima,
+              j.id AS id_recinto, j.codigo AS jaula, j.capacidad_maxima,
               COUNT(an.id) FILTER (WHERE an.estado = 'activo')::int AS ocupacion,
               COUNT(an.id) FILTER (WHERE an.estado = 'activo' AND an.sexo = 'H')::int AS hembras,
               COUNT(an.id) FILTER (WHERE an.estado = 'activo' AND an.sexo = 'M')::int AS machos
        FROM areas a
-       LEFT JOIN recintos j ON j.id_area = a.id AND j.activa = true
-       LEFT JOIN animales an ON an.id_jaula = j.id
-       WHERE a.id_granja = $1 AND a.activa = true
+       LEFT JOIN recintos j ON j.id_area = a.id AND j.activo = true
+       LEFT JOIN animales an ON an.id_recinto = j.id
+       WHERE a.id_granja = $1 AND a.activo = true
        GROUP BY a.id, a.nombre, a.proposito, j.id, j.codigo, j.capacidad_maxima
        ORDER BY a.nombre, j.codigo`,
       [farmId],
@@ -146,7 +146,7 @@ export class InventoryRepository extends InventoryRepositoryPort {
               ar.nombre AS area, a.sexo, COUNT(*)::int AS cantidad
        FROM animales a
        LEFT JOIN categorias c ON c.id = a.id_categoria
-       LEFT JOIN recintos j ON j.id = a.id_jaula
+       LEFT JOIN recintos j ON j.id = a.id_recinto
        LEFT JOIN areas ar ON ar.id = j.id_area
        WHERE a.id_granja = $1 AND a.estado = 'activo'
        GROUP BY c.nombre, ar.nombre, a.sexo
@@ -164,7 +164,7 @@ export class InventoryRepository extends InventoryRepositoryPort {
                 WHERE n.id_granja = g.id
                   AND EXTRACT(YEAR FROM n.fecha) = $2
                   AND EXTRACT(MONTH FROM n.fecha) = $3) AS nacimientos,
-              (SELECT COALESCE(SUM(cantidad),0)::int FROM mortalidad m
+              (SELECT COALESCE(SUM(cantidad),0)::int FROM mortalidades m
                 WHERE m.id_granja = g.id AND m.anulado IS NOT TRUE
                   AND EXTRACT(YEAR FROM m.fecha) = $2
                   AND EXTRACT(MONTH FROM m.fecha) = $3) AS mortalidad,
@@ -174,7 +174,7 @@ export class InventoryRepository extends InventoryRepositoryPort {
                   AND EXTRACT(MONTH FROM v.fecha) = $3) AS ventas
        FROM granjas g
        JOIN especies e ON e.id = g.id_especie
-       WHERE g.id = ANY($1::int[]) AND g.activa = true
+       WHERE g.id = ANY($1::int[]) AND g.activo = true
          AND ($4::int IS NULL OR g.id_especie = $4::int)
        ORDER BY e.nombre, g.nombre`,
       [farmIds, year, month, especieId],
@@ -186,7 +186,7 @@ export class InventoryRepository extends InventoryRepositoryPort {
 
   async findActiveCage(farmId: number, jaulaId: number) {
     const { rows } = await this.db.query(
-      `SELECT id, codigo FROM recintos WHERE id = $1 AND id_granja = $2 AND activa = true`,
+      `SELECT id, codigo FROM recintos WHERE id = $1 AND id_granja = $2 AND activo = true`,
       [jaulaId, farmId],
     );
     return rows[0] || null;
@@ -197,27 +197,42 @@ export class InventoryRepository extends InventoryRepositoryPort {
       `SELECT COUNT(*) FILTER (WHERE sexo = 'M')::int AS machos,
               COUNT(*) FILTER (WHERE sexo = 'H')::int AS hembras
          FROM animales
-        WHERE id_granja = $1 AND id_jaula = $2 AND estado = 'activo'`,
+        WHERE id_granja = $1 AND id_recinto = $2 AND estado = 'activo'`,
       [farmId, jaulaId],
     );
     return { machos: rows[0]?.machos ?? 0, hembras: rows[0]?.hembras ?? 0 };
   }
 
   async insertCount(d: NewInventoryCount) {
-    const [p1, p2, p3] = d.pesos;
-    const { rows } = await this.db.query(
-      `INSERT INTO conteos_inventario
-         (id_granja, id_jaula, fecha, machos_contados, hembras_contadas,
-          machos_sistema, hembras_sistema, peso_muestra1, peso_muestra2, peso_muestra3,
-          observaciones, created_by)
-       VALUES ($1, $2, $3::date, $4, $5, $6, $7, $8, $9, $10, $11, $12)
-       RETURNING *`,
-      [
-        d.farmId, d.jaulaId, d.fecha, d.machosContados, d.hembrasContadas,
-        d.machosSistema, d.hembrasSistema, p1, p2, p3, d.observaciones, d.userId,
-      ],
-    );
-    return rows[0];
+    const client = await this.db.connect();
+    try {
+      await client.query('BEGIN');
+      const { rows } = await client.query(
+        `INSERT INTO conteos_inventario
+           (id_granja, id_recinto, fecha, contados_m, contados_h, registrados_m, registrados_h,
+            observaciones, created_by)
+         VALUES ($1, $2, $3::date, $4, $5, $6, $7, $8, $9)
+         RETURNING *`,
+        [
+          d.farmId, d.jaulaId, d.fecha, d.contadosM, d.contadosH,
+          d.registradosM, d.registradosH, d.observaciones, d.userId,
+        ],
+      );
+      for (const [i, peso] of d.pesos.entries()) {
+        if (peso === null) continue;
+        await client.query(
+          `INSERT INTO conteo_pesos (id_conteo, orden, peso_gramos) VALUES ($1, $2, $3)`,
+          [rows[0].id, i + 1, peso],
+        );
+      }
+      await client.query('COMMIT');
+      return { ...rows[0], pesos_muestra: d.pesos };
+    } catch (err) {
+      await client.query('ROLLBACK');
+      throw err;
+    } finally {
+      client.release();
+    }
   }
 
   /** Lista conteos con la diferencia y el peso promedio calculados (no se almacenan). */
@@ -225,16 +240,12 @@ export class InventoryRepository extends InventoryRepositoryPort {
     const params: unknown[] = [farmId];
     let sql = `
       SELECT c.*, j.codigo AS jaula, a.nombre AS area, u.nombre AS registrado_por,
-             (c.machos_contados + c.hembras_contadas) AS total_contado,
-             (c.machos_sistema + c.hembras_sistema) AS total_sistema,
-             (c.machos_contados + c.hembras_contadas)
-               - (c.machos_sistema + c.hembras_sistema) AS diferencia,
-             ROUND(
-               (COALESCE(c.peso_muestra1, 0) + COALESCE(c.peso_muestra2, 0) + COALESCE(c.peso_muestra3, 0))
-               / NULLIF((c.peso_muestra1 IS NOT NULL)::int + (c.peso_muestra2 IS NOT NULL)::int
-                        + (c.peso_muestra3 IS NOT NULL)::int, 0), 2) AS peso_promedio
+             (c.contados_m + c.contados_h) AS total_contado,
+             (c.registrados_m + c.registrados_h) AS total_registrado,
+             (c.contados_m + c.contados_h) - (c.registrados_m + c.registrados_h) AS diferencia,
+             (SELECT ROUND(AVG(w.peso_gramos), 2) FROM conteo_pesos w WHERE w.id_conteo = c.id) AS peso_promedio
         FROM conteos_inventario c
-        JOIN recintos j ON j.id = c.id_jaula
+        JOIN recintos j ON j.id = c.id_recinto
         LEFT JOIN areas a ON a.id = j.id_area
         LEFT JOIN usuarios u ON u.id = c.created_by
        WHERE c.id_granja = $1`;
@@ -248,7 +259,7 @@ export class InventoryRepository extends InventoryRepositoryPort {
     }
     if (filters.jaulaId) {
       params.push(filters.jaulaId);
-      sql += ` AND c.id_jaula = $${params.length}`;
+      sql += ` AND c.id_recinto = $${params.length}`;
     }
     sql += ' ORDER BY c.fecha DESC, c.id DESC LIMIT 200';
     const { rows } = await this.db.query(sql, params);

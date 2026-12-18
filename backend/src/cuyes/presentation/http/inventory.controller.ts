@@ -53,7 +53,7 @@ export class InventoryController {
   }
 
   @Get('counts')
-  @ApiOperation({ summary: 'Conteos físicos de jaulas (filtros: desde, hasta, id_jaula)' })
+  @ApiOperation({ summary: 'Conteos físicos de jaulas (filtros: desde, hasta, id_recinto)' })
   async listCounts(
     @FarmId() farmId: number,
     @Query() query: Record<string, string>,
@@ -68,15 +68,13 @@ export class InventoryController {
   @ApiJsonBody(
     {
       fecha: 'date',
-      id_jaula: 'integer',
-      machos_contados: 'integer',
-      hembras_contadas: 'integer',
-      peso_muestra1: 'number',
-      peso_muestra2: 'number',
-      peso_muestra3: 'number',
+      id_recinto: 'integer',
+      contados_m: 'integer',
+      contados_h: 'integer',
+      pesos_muestra: { type: 'number[]', description: 'Pesos de muestra (g), opcionales' },
       observaciones: 'string',
     },
-    ['fecha', 'id_jaula', 'machos_contados', 'hembras_contadas'],
+    ['fecha', 'id_recinto', 'contados_m', 'contados_h'],
   )
   async registerCount(
     @FarmId() farmId: number,

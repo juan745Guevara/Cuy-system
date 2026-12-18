@@ -30,18 +30,29 @@ test('la primera visita a Ranking crea la configuración aunque se pida dos vece
   const respuestas: any[] = await Promise.all([1, 2, 3, 4].map(() => svc.getConfig(1)));
   for (const r of respuestas) {
     assert.equal(r.ok, true, r.error);
-    assert.equal(Number(r.data.peso_partos), 20);
+    assert.equal(Number(r.data.ponderacion_partos), 20);
   }
-  const { rows } = await pool.query('SELECT COUNT(*)::int AS n FROM ranking_config WHERE id_granja = 1');
+  const { rows } = await pool.query('SELECT COUNT(*)::int AS n FROM config_ranking WHERE id_granja = 1');
   assert.equal(rows[0].n, 1);
 });
 
 test('crear la configuración cuando otra petición ya la creó no falla', opts, async () => {
   // Es el cruce real: las dos peticiones leyeron «no hay» y la segunda llega a insertar después.
-  await pool.query('DELETE FROM ranking_config');
+  await pool.query('DELETE FROM config_ranking');
   const primera: any = await repo.insertDefaultConfig(1);
   const segunda: any = await repo.insertDefaultConfig(1);
   assert.equal(segunda.id, primera.id);
-  const { rows } = await pool.query('SELECT COUNT(*)::int AS n FROM ranking_config');
+  const { rows } = await pool.query('SELECT COUNT(*)::int AS n FROM config_ranking');
   assert.equal(rows[0].n, 1);
+});
+
+test('los promedios de peso del ranking salen de los pesos de las crías (#67)', opts, async () => {
+  await pool.query(`
+    INSERT INTO animales (id_granja,codigo,codigo_norm,sexo) VALUES (1,'H1','H1','H');
+    INSERT INTO partos (id_granja,id_hembra,fecha,vivos_m,vivos_h) VALUES (1,1,'2026-01-10',2,1),(1,1,'2026-04-10',2,0);
+    INSERT INTO parto_pesos VALUES (1,'M',1,120),(1,'M',2,110),(1,'H',1,100),(2,'M',1,130),(2,'M',2,130);
+    INSERT INTO destetes (id_parto,fecha,destetados_m,destetados_h) VALUES (1,'2026-01-25',2,1),(2,'2026-04-25',2,0);
+    INSERT INTO destete_pesos VALUES (1,'M',1,240),(1,'M',2,260),(1,'H',1,220),(2,'X',1,300);`);
+  const [h] = await repo.findFemaleRanking(1, null, null);
+  assert.deepEqual([Number(h.partos), Number(h.peso_nac_promedio), Number(h.peso_dest_promedio)], [2, 120, 270]);
 });

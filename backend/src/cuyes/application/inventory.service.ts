@@ -3,7 +3,7 @@ import { ok, fail, fromError } from '../../shared/kernel/service-result.kernel';
 import { InventoryRepositoryPort } from '../domain/ports/inventory.repository.port';
 import { UserFarm } from '../../shared/auth/auth-user.types';
 import { CuyesDepsService } from './cuyes-deps.service';
-import { isValidDateStr, esFechaFutura, especieDelFiltro, todayISO } from '../../shared/utils/helpers';
+import { isValidDateStr, esFechaFutura, especieDelFiltro, leerPesos, todayISO } from '../../shared/utils/helpers';
 
 /** Entero >= 0 o null si el valor no es válido. */
 function conteoValido(v: unknown): number | null {
@@ -44,33 +44,31 @@ export class InventoryService {
     userId: number;
     body: Record<string, unknown>;
   }) {
-    const { fecha, id_jaula, machos_contados, hembras_contadas, observaciones } = body || {};
+    const { fecha, id_recinto, contados_m, contados_h, pesos_muestra, observaciones } = body || {};
 
     if (!isValidDateStr(fecha)) return fail('Fecha inválida', 400, { campo: 'fecha' });
     if (esFechaFutura(fecha)) return fail('La fecha no puede ser futura', 400, { campo: 'fecha' });
 
-    const jaulaId = Number(id_jaula);
+    const jaulaId = Number(id_recinto);
     const jaula = Number.isInteger(jaulaId) && jaulaId > 0
       ? await this.repository.findActiveCage(farmId, jaulaId)
       : null;
-    if (!jaula) return fail('La jaula no existe en esta granja', 404, { campo: 'id_jaula' });
+    if (!jaula) return fail('La jaula no existe en esta granja', 404, { campo: 'id_recinto' });
 
-    const machos = conteoValido(machos_contados);
+    const machos = conteoValido(contados_m);
     if (machos === null) {
-      return fail('Los machos contados deben ser un número entero igual o mayor que 0', 400, { campo: 'machos_contados' });
+      return fail('Los machos contados deben ser un número entero igual o mayor que 0', 400, { campo: 'contados_m' });
     }
-    const hembras = conteoValido(hembras_contadas);
+    const hembras = conteoValido(contados_h);
     if (hembras === null) {
-      return fail('Las hembras contadas deben ser un número entero igual o mayor que 0', 400, { campo: 'hembras_contadas' });
+      return fail('Las hembras contadas deben ser un número entero igual o mayor que 0', 400, { campo: 'contados_h' });
     }
 
-    const pesos = [body?.peso_muestra1, body?.peso_muestra2, body?.peso_muestra3].map((p) =>
-      p === undefined || p === null || p === '' ? null : Number(p),
-    ) as [number | null, number | null, number | null];
-    const pesoInvalido = pesos.findIndex((p) => p !== null && !(Number.isFinite(p) && p > 0));
-    if (pesoInvalido > -1) {
+    const { pesos, invalido } = leerPesos(pesos_muestra);
+    if (invalido) {
       return fail('El peso de muestra debe ser mayor que cero', 400, {
-        campo: `peso_muestra${pesoInvalido + 1}`,
+        campo: 'pesos_muestra',
+        posicion: invalido,
       });
     }
 
@@ -90,10 +88,10 @@ export class InventoryService {
         userId,
         jaulaId,
         fecha: String(fecha),
-        machosContados: machos,
-        hembrasContadas: hembras,
-        machosSistema: sistema.machos,
-        hembrasSistema: sistema.hembras,
+        contadosM: machos,
+        contadosH: hembras,
+        registradosM: sistema.machos,
+        registradosH: sistema.hembras,
         pesos,
         observaciones: obs,
       });
@@ -116,7 +114,7 @@ export class InventoryService {
     const filters = {
       desde: isValidDateStr(query?.desde) ? query.desde : undefined,
       hasta: isValidDateStr(query?.hasta) ? query.hasta : undefined,
-      jaulaId: Number(query?.id_jaula) > 0 ? Number(query.id_jaula) : undefined,
+      jaulaId: Number(query?.id_recinto) > 0 ? Number(query.id_recinto) : undefined,
     };
     return ok(await this.repository.listCounts(farmId, filters));
   }
@@ -254,9 +252,9 @@ export class InventoryService {
           jaulas: [],
         };
       }
-      if (r.id_jaula) {
+      if (r.id_recinto) {
         byArea[r.id_area].jaulas.push({
-          id: r.id_jaula,
+          id: r.id_recinto,
           codigo: r.jaula,
           capacidad_maxima: r.capacidad_maxima,
           ocupacion: r.ocupacion,

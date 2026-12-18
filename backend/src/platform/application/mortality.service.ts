@@ -26,7 +26,7 @@ export class MortalityService {
     userId: number;
     body: Record<string, unknown>;
   }) {
-    const { fecha, causa, id_jaula } = body || {};
+    const { fecha, causa, id_recinto } = body || {};
     if (!fecha) return fail('Indique la fecha', 400, { campo: 'fecha' });
     if (!isValidDateStr(fecha)) return fail('Fecha inválida', 400, { campo: 'fecha' });
     if (esFechaFutura(fecha)) {
@@ -44,7 +44,7 @@ export class MortalityService {
           ids,
           fecha,
           causa,
-          id_jaula,
+          id_recinto,
         },
       });
       if (result.error === 'ANIMAL_NO_DISPONIBLE') {

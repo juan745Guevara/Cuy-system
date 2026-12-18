@@ -49,7 +49,7 @@ export class TreatmentsController {
   @Roles('superadmin', 'admin', 'encargado', 'auxiliar', 'supervisor')
   @ApiOperation({
     summary: 'Registrar tratamiento',
-    description: 'Destino: un animal (`id_animal`), varios (`ids_animales`), una jaula (`id_jaula`) o un área (`id_area`).',
+    description: 'Destino: un animal (`id_animal`), varios (`ids_animales`), una jaula (`id_recinto`) o un área (`id_area`).',
   })
   @ApiJsonBody(
     {
@@ -63,7 +63,7 @@ export class TreatmentsController {
       responsable: 'string',
       id_animal: 'integer',
       ids_animales: 'integer[]',
-      id_jaula: 'integer',
+      id_recinto: 'integer',
       id_area: 'integer',
     },
     ['producto', 'fecha_inicio', 'duracion_dias'],

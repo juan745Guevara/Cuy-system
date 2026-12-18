@@ -44,7 +44,7 @@ export class WeaningsController {
   @ApiJsonBody(
     {
       id_parto: 'integer',
-      fecha_destete: 'date',
+      fecha: 'date',
       crias: {
         type: 'object[]',
         description:
@@ -54,8 +54,8 @@ export class WeaningsController {
           { id_animal: 102, destino: 'muerto' },
         ],
       },
-      id_jaula_m: 'integer',
-      id_jaula_h: 'integer',
+      id_recinto_m: 'integer',
+      id_recinto_h: 'integer',
       confirmar_capacidad: {
         type: 'boolean',
         description: 'Confirma el traslado aunque la jaula quede sobre su capacidad.',
@@ -65,7 +65,7 @@ export class WeaningsController {
         description: 'Confirma el traslado aunque el área no corresponda al sexo o la categoría.',
       },
     },
-    ['id_parto', 'fecha_destete', 'crias'],
+    ['id_parto', 'fecha', 'crias'],
   )
   async register(
     @FarmId() farmId: number,

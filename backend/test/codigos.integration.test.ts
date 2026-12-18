@@ -17,7 +17,7 @@ let partos: BirthsService;
 let cerrar: () => Promise<void>;
 
 const alta = async (sexo: 'M' | 'H', extra: Record<string, unknown> = {}) => {
-  const r: any = await animales.create({ farmId: 1, userId: 1, body: { sexo, id_jaula: 1, confirmar_capacidad: true, ...extra } });
+  const r: any = await animales.create({ farmId: 1, userId: 1, body: { sexo, id_recinto: 1, confirmar_capacidad: true, ...extra } });
   assert.equal(r.ok, true, r.error);
   return r.data.codigo as string;
 };
@@ -64,11 +64,11 @@ test('la vista previa no reserva el número', opts, async () => {
 });
 
 test('continúa desde el mayor código existente y cada granja numera aparte', opts, async () => {
-  await pool.query(`INSERT INTO animales (id_granja,codigo,codigo_norm,sexo,id_jaula) VALUES
+  await pool.query(`INSERT INTO animales (id_granja,codigo,codigo_norm,sexo,id_recinto) VALUES
     (1,'UM07','UM07','M',1),(1,'UH120','UH120','H',1),(2,'UM40','UM40','M',2)`);
   assert.equal(await alta('M'), 'UM08');
   assert.equal(await alta('H'), 'UH121');
-  const otra: any = await animales.create({ farmId: 2, userId: 1, body: { sexo: 'M', id_jaula: 2 } });
+  const otra: any = await animales.create({ farmId: 2, userId: 1, body: { sexo: 'M', id_recinto: 2 } });
   assert.equal(otra.data.codigo, 'UM41');
 });
 
@@ -86,11 +86,11 @@ test('altas simultáneas reciben códigos distintos', opts, async () => {
 });
 
 test('reproductoras, reproductores y crías reciben su código automático', opts, async () => {
-  const h: any = await reproductores.createBreedingFemale({ farmId: 1, userId: 1, body: { id_jaula: 1, id_categoria: 2 } });
-  const m: any = await reproductores.createBreedingMale({ farmId: 1, userId: 1, body: { id_jaula: 1 } });
+  const h: any = await reproductores.createBreedingFemale({ farmId: 1, userId: 1, body: { id_recinto: 1, id_categoria: 2 } });
+  const m: any = await reproductores.createBreedingMale({ farmId: 1, userId: 1, body: { id_recinto: 1 } });
   assert.deepEqual([h.data.codigo, m.data.codigo], ['UH01', 'UM01']);
 
-  const p: any = await partos.register({ farmId: 1, userId: 1, body: { id_hembra: h.data.id, fecha_parto: hoy, vivos_m: 2, vivos_h: 1 } });
+  const p: any = await partos.register({ farmId: 1, userId: 1, body: { id_hembra: h.data.id, fecha: hoy, vivos_m: 2, vivos_h: 1 } });
   assert.equal(p.ok, true, p.error);
   const { rows } = await pool.query('SELECT codigo FROM animales WHERE id_parto_origen IS NOT NULL ORDER BY id');
   assert.deepEqual(rows.map((r) => r.codigo), ['UM02', 'UM03', 'UH02']);

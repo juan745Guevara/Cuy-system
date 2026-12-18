@@ -19,7 +19,7 @@ const emptyForm = () => ({
   id_animal: '',
   fecha: hoyLocal(),
   peso_gramos: '',
-  id_jaula: '',
+  id_recinto: '',
 });
 
 /** Pesaje individual y por lote · evolución del peso · rangos por especie */
@@ -41,7 +41,7 @@ const Pesajes = () => {
   const [error, setError] = useState('');
   const [ok, setOk] = useState('');
   const [confirmar, setConfirmar] = useState(false);
-  const [form, setForm] = useState(() => loadDraft(DRAFT_KEY) || emptyForm());
+  const [form, setForm] = useState(() => ({ ...emptyForm(), ...loadDraft(DRAFT_KEY) }));
 
   const load = useCallback(async () => {
     try {
@@ -93,9 +93,9 @@ const Pesajes = () => {
   };
 
   const cargarJaula = async () => {
-    if (!form.id_jaula) return;
+    if (!form.id_recinto) return;
     try {
-      const { data } = await api.get(`/recintos/${form.id_jaula}/animals`);
+      const { data } = await api.get(`/recintos/${form.id_recinto}/animals`);
       setLoteAnimales(data);
       setPesosLote({});
     } catch (err) {
@@ -142,10 +142,10 @@ const Pesajes = () => {
   };
 
   const verPromedio = async () => {
-    if (!form.id_jaula) return;
+    if (!form.id_recinto) return;
     try {
       const { data } = await api.get('/weighings/average', {
-        params: { id_jaula: form.id_jaula },
+        params: { id_recinto: form.id_recinto },
       });
       setPromedio(data);
       setHistorial([]);
@@ -239,8 +239,8 @@ const Pesajes = () => {
             <Campo etiqueta="Jaula">
               <select
                 style={s.select}
-                value={form.id_jaula}
-                onChange={(e) => setForm({ ...form, id_jaula: e.target.value })}
+                value={form.id_recinto}
+                onChange={(e) => setForm({ ...form, id_recinto: e.target.value })}
               >
                 <option value="">Elija una jaula</option>
                 {jaulas.map((j) => (
@@ -303,8 +303,8 @@ const Pesajes = () => {
             <select
               style={s.select}
               aria-label="Jaula para el promedio del grupo"
-              value={form.id_jaula}
-              onChange={(e) => setForm({ ...form, id_jaula: e.target.value })}
+              value={form.id_recinto}
+              onChange={(e) => setForm({ ...form, id_recinto: e.target.value })}
             >
               <option value="">Jaula (promedio)</option>
               {jaulas.map((j) => (

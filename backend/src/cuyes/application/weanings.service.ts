@@ -5,13 +5,7 @@ import { CuyesDepsService } from './cuyes-deps.service';
 
 import { PupDestination, WeaningMove, readPupDestinations } from '../domain/weaning-pups';
 import { areaConflict, capacityConflict, excedeCapacidad, fueraDeArea } from './cage-checks';
-import { isValidDateStr, promedioPesos, esFechaFutura } from '../../shared/utils/helpers';
-
-/** El guardado cuenta a todas las crías; las seis columnas solo alcanzan a tres por sexo. */
-const promedioDestete = (d: any) =>
-  d.peso_promedio != null
-    ? Number(d.peso_promedio)
-    : promedioPesos(d.peso_m1, d.peso_m2, d.peso_m3, d.peso_h1, d.peso_h2, d.peso_h3);
+import { isValidDateStr, promedioCamada, esFechaFutura } from '../../shared/utils/helpers';
 
 @Injectable()
 export class WeaningsService {
@@ -47,13 +41,13 @@ export class WeaningsService {
     for (const sexo of ['M', 'H'] as const) {
       if (!jaulaPorSexo[sexo]) continue;
       const id = Number(jaulaPorSexo[sexo]);
-      const campo = sexo === 'M' ? 'id_jaula_m' : 'id_jaula_h';
+      const campo = sexo === 'M' ? 'id_recinto_m' : 'id_recinto_h';
       const jaula = Number.isInteger(id) && id > 0 ? await this.repository.findCage(farmId, id) : null;
       if (!jaula) return { error: fail('La jaula de destino no existe en esta granja', 400, { campo }) };
       const grupo = grupos.get(id) || { jaula, crias: [] };
       grupo.crias.push(
         ...crias
-          .filter((c) => (c.sexo === 'M' ? 'M' : 'H') === sexo && c.id_jaula !== id)
+          .filter((c) => (c.sexo === 'M' ? 'M' : 'H') === sexo && c.id_recinto !== id)
           .map((c) => ({ ...c, id: Number(c.id), proposito_area: categoria?.proposito_area })),
       );
       grupos.set(id, grupo);
@@ -71,7 +65,7 @@ export class WeaningsService {
       for (const c of aMover) {
         traslados.push({
           id_animal: c.id,
-          id_jaula_destino: id,
+          id_recinto_destino: id,
           excedio,
           aviso_area: avisos.includes(c),
         });
@@ -91,31 +85,31 @@ export class WeaningsService {
   }) {
     const {
       id_parto,
-      fecha_destete,
+      fecha,
       crias,
-      id_jaula_m,
-      id_jaula_h,
+      id_recinto_m,
+      id_recinto_h,
       confirmar_capacidad,
       confirmar_area,
     } = body || {};
-    if (!id_parto || !fecha_destete) {
+    if (!id_parto || !fecha) {
       return fail('Indique el parto y la fecha de destete');
     }
-    if (!isValidDateStr(fecha_destete)) {
-      return fail('Fecha de destete inválida', 400, { campo: 'fecha_destete' });
+    if (!isValidDateStr(fecha)) {
+      return fail('Fecha de destete inválida', 400, { campo: 'fecha' });
     }
-    if (esFechaFutura(fecha_destete)) {
+    if (esFechaFutura(fecha)) {
       return fail('La fecha de destete no puede ser futura', 400, {
-        campo: 'fecha_destete',
+        campo: 'fecha',
       });
     }
 
     const parto = await this.repository.findBirth(farmId, Number(id_parto));
     if (!parto) return fail('Parto no encontrado', 404);
-    const fechaPartoISO = new Date(parto.fecha_parto).toISOString().slice(0, 10);
-    if (String(fecha_destete) <= fechaPartoISO) {
+    const fechaPartoISO = new Date(parto.fecha).toISOString().slice(0, 10);
+    if (String(fecha) <= fechaPartoISO) {
       return fail('La fecha de destete debe ser posterior al parto', 400, {
-        campo: 'fecha_destete',
+        campo: 'fecha',
       });
     }
 
@@ -124,8 +118,8 @@ export class WeaningsService {
 
     try {
       const plan = await this.planMoves(farmId, Number(id_parto), destinos, {
-        M: id_jaula_m,
-        H: id_jaula_h,
+        M: id_recinto_m,
+        H: id_recinto_h,
       });
       if ('error' in plan) return plan.error;
       const { traslados, excedidas, fueraArea } = plan;
@@ -148,11 +142,11 @@ export class WeaningsService {
         userId,
         parto,
         data: {
-          fecha_destete,
+          fecha,
           destinos,
           traslados,
-          id_jaula_m,
-          id_jaula_h,
+          id_recinto_m,
+          id_recinto_h,
         },
       });
       if (result.error === 'DESTETE_DUPLICADO') {
@@ -181,7 +175,7 @@ export class WeaningsService {
       return ok(
         {
           ...destete,
-          peso_promedio_destete: promedioDestete(destete),
+          peso_promedio_destete: promedioCamada(destete.pesos),
           crias_actualizadas: destinos.length,
           trasladadas: traslados.length,
           excedio_capacidad: excedidas.length > 0,
@@ -205,7 +199,7 @@ export class WeaningsService {
     return ok(
       (rows as any[]).map((d) => ({
         ...d,
-        peso_promedio_destete: promedioDestete(d),
+        peso_promedio_destete: promedioCamada(d.pesos),
       })),
     );
   }

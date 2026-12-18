@@ -37,18 +37,14 @@ export class BirthsController {
     {
       id_hembra: 'integer',
       id_empadre: 'integer',
-      fecha_parto: 'date',
+      fecha: 'date',
       vivos_m: 'integer',
       vivos_h: 'integer',
       muertos: 'integer',
-      peso_m1: 'number',
-      peso_m2: 'number',
-      peso_m3: 'number',
-      peso_h1: 'number',
-      peso_h2: 'number',
-      peso_h3: 'number',
+      pesos_m: { type: 'number[]', description: 'Pesos (g) de los machos, en orden; null si una cría no se pesó' },
+      pesos_h: { type: 'number[]', description: 'Pesos (g) de las hembras, en orden; null si una cría no se pesó' },
     },
-    ['id_hembra', 'fecha_parto'],
+    ['id_hembra', 'fecha'],
   )
   async register(
     @FarmId() farmId: number,

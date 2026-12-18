@@ -23,13 +23,13 @@ import { IdPipe } from '../../../shared/http/id.pipe';
 const BREEDER_BODY = ApiJsonBody(
   {
     codigo: 'string',
-    id_jaula: 'integer',
+    id_recinto: 'integer',
     id_raza: 'integer',
     id_categoria: 'integer',
     fecha_nacimiento: 'date',
     particularidad: 'string',
   },
-  ['codigo', 'id_jaula'],
+  ['codigo', 'id_recinto'],
 );
 
 @ApiTags('Cuyes · Empadres')
@@ -117,15 +117,14 @@ export class BreedingsController {
     {
       id_macho: 'integer',
       hembras: { type: 'integer[]', description: 'IDs de las hembras' },
-      id_jaula: 'integer',
-      fecha_empadre: 'date',
-      peso_antes: 'number',
-      peso_despues: 'number',
+      id_recinto: 'integer',
+      fecha: 'date',
+      peso_antes: { type: 'number', description: 'Peso del macho (g); pasa a su historial de pesos' },
+      peso_despues: { type: 'number', description: 'Peso del macho (g); pasa a su historial de pesos' },
       fecha_peso_despues: { type: 'date', description: 'Fecha del peso después (por defecto, hoy)' },
-      cantidad_prenadas: 'integer',
       notas: 'string',
     },
-    ['fecha_empadre', 'hembras'],
+    ['fecha', 'hembras'],
   )
   async createBreeding(
     @FarmId() farmId: number,
@@ -141,7 +140,7 @@ export class BreedingsController {
   @UseGuards(RolesGuard)
   @Roles('superadmin', 'admin', 'encargado', 'auxiliar')
   @ApiOperation({ summary: 'Cerrar empadre y devolver el macho a una jaula' })
-  @ApiJsonBody({ id_jaula_retorno: 'integer', peso_despues: 'number', fecha: 'date' }, ['id_jaula_retorno'])
+  @ApiJsonBody({ id_recinto_retorno: 'integer', peso_despues: 'number', fecha: 'date' }, ['id_recinto_retorno'])
   async closeBreeding(
     @FarmId() farmId: number,
     @CurrentUser() user: AuthUser,

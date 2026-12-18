@@ -36,7 +36,7 @@ test('el Excel de animales usa los mismos filtros que la lista', () => {
       estado: 'activo',
       sexo: 'H',
       id_area: '2',
-      id_jaula: '5',
+      id_recinto: '5',
       id_raza: '1',
       id_categoria: '3',
       q: ' h 1 ',
@@ -56,6 +56,6 @@ test('el Excel de animales usa los mismos filtros que la lista', () => {
   // Como GET /animals: sin estado, solo activos; «todos» no filtra.
   assert.equal(filtrosListaAnimales({}).estado, 'activo');
   assert.equal(filtrosListaAnimales({ estado: 'todos' }).estado, null);
-  assert.equal(filtrosListaAnimales({ sexo: 'X', id_jaula: 'abc' }).sexo, null);
-  assert.equal(filtrosListaAnimales({ id_jaula: 'abc' }).idJaula, null);
+  assert.equal(filtrosListaAnimales({ sexo: 'X', id_recinto: 'abc' }).sexo, null);
+  assert.equal(filtrosListaAnimales({ id_recinto: 'abc' }).idJaula, null);
 });

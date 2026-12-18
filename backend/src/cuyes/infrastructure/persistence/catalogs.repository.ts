@@ -20,7 +20,7 @@ export class CatalogsRepository extends CatalogsRepositoryPort {
 
   listBreeds(idEspecie: number) {
     return this.prisma.raza.findMany({
-      where: { id_especie: idEspecie, activa: true },
+      where: { id_especie: idEspecie, activo: true },
       orderBy: { nombre: 'asc' },
     });
   }
@@ -33,7 +33,7 @@ export class CatalogsRepository extends CatalogsRepositoryPort {
 
   listCategories(idEspecie: number) {
     return this.prisma.categoria.findMany({
-      where: { id_especie: idEspecie, activa: true },
+      where: { id_especie: idEspecie, activo: true },
       orderBy: { nombre: 'asc' },
     });
   }
@@ -58,7 +58,7 @@ export class CatalogsRepository extends CatalogsRepositoryPort {
   async deactivateBreed(id: number, idEspecie: number) {
     const result = await this.prisma.raza.updateMany({
       where: { id, id_especie: idEspecie },
-      data: { activa: false },
+      data: { activo: false },
     });
     if (!result.count) return null;
     return this.prisma.raza.findFirst({ where: { id, id_especie: idEspecie } });
@@ -67,7 +67,7 @@ export class CatalogsRepository extends CatalogsRepositoryPort {
   async deactivateCategory(id: number, idEspecie: number) {
     const result = await this.prisma.categoria.updateMany({
       where: { id, id_especie: idEspecie },
-      data: { activa: false },
+      data: { activo: false },
     });
     if (!result.count) return null;
     return this.prisma.categoria.findFirst({
@@ -76,7 +76,7 @@ export class CatalogsRepository extends CatalogsRepositoryPort {
   }
 
   getAlertConfig(farmId: number) {
-    return this.prisma.alertaConfig.findMany({
+    return this.prisma.configAlerta.findMany({
       where: { id_granja: farmId },
       select: { tipo: true, dias: true },
     });
@@ -88,7 +88,7 @@ export class CatalogsRepository extends CatalogsRepositoryPort {
               c.nombre AS categoria, j.codigo AS jaula
        FROM animales an
        LEFT JOIN categorias c ON c.id = an.id_categoria
-       LEFT JOIN recintos j ON j.id = an.id_jaula
+       LEFT JOIN recintos j ON j.id = an.id_recinto
        WHERE an.id_granja = $1 AND an.estado = 'activo' AND an.fecha_nacimiento IS NOT NULL`,
       farmId,
     );

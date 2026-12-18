@@ -32,7 +32,7 @@ export class FarmAccessGuard implements CanActivate {
 
     const farm = await this.prisma.granja.findUnique({
       where: { id: farmId },
-      select: { activa: true, id_especie: true },
+      select: { activo: true, id_especie: true },
     });
     if (!farm) throw new NotFoundException({ error: 'Granja no encontrada' });
 
@@ -42,7 +42,7 @@ export class FarmAccessGuard implements CanActivate {
 
     const method = req.method?.toUpperCase();
     const write = ['POST', 'PUT', 'PATCH', 'DELETE'].includes(method);
-    if (write && farm.activa === false) {
+    if (write && farm.activo === false) {
       throw new ForbiddenException({ error: 'La granja está desactivada y no acepta registros nuevos' });
     }
 

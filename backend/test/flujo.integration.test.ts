@@ -36,9 +36,9 @@ beforeEach(async () => {
     INSERT INTO animales (id_granja,codigo,codigo_norm,sexo,id_categoria) VALUES
       (1,'H1','H1','H',1),(1,'H2','H2','H',1),(1,'M1','M1','M',2),
       (1,'R1','R1','H',3),(1,'R2','R2','M',3),(1,'R3','R3','H',3),(1,'D1','D1','M',4);
-    INSERT INTO empadres (id_granja,id_macho,fecha_empadre) VALUES (1,3,'2026-01-05');
+    INSERT INTO empadres (id_granja,id_macho,fecha) VALUES (1,3,'2026-01-05');
     INSERT INTO empadre_hembras (id_empadre,id_hembra,resultado) VALUES (1,1,'prenez'),(1,2,'prenez');
-    INSERT INTO partos (id_granja,id_hembra,id_empadre,fecha_parto,vivos_m,vivos_h,muertos)
+    INSERT INTO partos (id_granja,id_hembra,id_empadre,fecha,vivos_m,vivos_h,muertos)
       VALUES (1,1,1,'2026-03-10',2,1,1),(1,2,NULL,'2026-01-02',3,0,0);`);
 });
 

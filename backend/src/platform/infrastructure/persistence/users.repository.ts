@@ -8,7 +8,7 @@ export class UsersRepository extends UsersRepositoryPort {
 
   async findActiveFarmIds() {
     const rows = await this.prisma.granja.findMany({
-      where: { activa: true },
+      where: { activo: true },
       select: { id: true },
     });
     return rows.map((r) => r.id);
@@ -24,7 +24,7 @@ export class UsersRepository extends UsersRepositoryPort {
   findFarmsByIds(ids: number[]) {
     if (!ids.length) return Promise.resolve([]);
     return this.prisma.granja.findMany({
-      where: { id: { in: ids }, activa: true },
+      where: { id: { in: ids }, activo: true },
       select: { id: true, id_especie: true, nombre: true },
     });
   }

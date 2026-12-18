@@ -4,13 +4,13 @@ import { RankingRepositoryPort } from '../domain/ports/ranking.repository.port';
 import { CuyesDepsService } from './cuyes-deps.service';
 
 const DEFAULT_CFG = {
-  peso_partos: 20,
-  peso_camada: 25,
-  peso_destete: 20,
-  peso_mortalidad: 15,
-  peso_peso_nac: 10,
-  peso_peso_dest: 10,
-  peso_prenez_macho: 30,
+  ponderacion_partos: 20,
+  ponderacion_camada: 25,
+  ponderacion_destete: 20,
+  ponderacion_mortalidad: 15,
+  ponderacion_peso_nacimiento: 10,
+  ponderacion_peso_destete: 10,
+  ponderacion_prenez_macho: 30,
 };
 
 @Injectable()
@@ -71,12 +71,12 @@ export class RankingService {
         const insuficientes = (row.partos as number) < 2;
         const score = insuficientes
           ? null
-          : Number(row.partos) * Number(cfg.peso_partos) +
-            Number(row.camada_promedio) * Number(cfg.peso_camada) +
-            Number(row.destete_promedio) * Number(cfg.peso_destete) -
-            Number(row.mortalidad_camada) * Number(cfg.peso_mortalidad) +
-            Number(row.peso_nac_promedio) * Number(cfg.peso_peso_nac) +
-            Number(row.peso_dest_promedio) * Number(cfg.peso_peso_dest);
+          : Number(row.partos) * Number(cfg.ponderacion_partos) +
+            Number(row.camada_promedio) * Number(cfg.ponderacion_camada) +
+            Number(row.destete_promedio) * Number(cfg.ponderacion_destete) -
+            Number(row.mortalidad_camada) * Number(cfg.ponderacion_mortalidad) +
+            Number(row.peso_nac_promedio) * Number(cfg.ponderacion_peso_nacimiento) +
+            Number(row.peso_dest_promedio) * Number(cfg.ponderacion_peso_destete);
         return {
           ...row,
           puntaje: score == null ? null : Number(score.toFixed(2)),
@@ -101,9 +101,9 @@ export class RankingService {
           : 0;
       const score = insuficientes
         ? null
-        : pctPrenez * Number(cfg.peso_prenez_macho) +
-          Number(row.camada_promedio) * Number(cfg.peso_camada) +
-          Number(row.empadres) * Number(cfg.peso_partos);
+        : pctPrenez * Number(cfg.ponderacion_prenez_macho) +
+          Number(row.camada_promedio) * Number(cfg.ponderacion_camada) +
+          Number(row.empadres) * Number(cfg.ponderacion_partos);
       return {
         ...row,
         pct_prenez: Number(pctPrenez.toFixed(1)),

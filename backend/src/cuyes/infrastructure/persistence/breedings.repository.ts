@@ -3,6 +3,13 @@ import { Injectable } from '@nestjs/common';
 import { CuyesDepsService } from '../../application/cuyes-deps.service';
 import { siguienteCodigo } from '../../../shared/database/codigo-animal';
 import { dischargeAnimals, lockAnimals } from '../../../shared/animals/animal-discharge';
+import { pesosSql } from '../../../shared/database/pesos.sql';
+
+/** Hembras del empadre y, entre ellas, las que quedaron preñadas: se cuentan, no se guardan. */
+const conteosEmpadreSql = `
+                (SELECT COUNT(*)::int FROM empadre_hembras eh WHERE eh.id_empadre = e.id) AS cantidad_hembras,
+                (SELECT COUNT(*)::int FROM empadre_hembras eh
+                  WHERE eh.id_empadre = e.id AND eh.resultado = 'prenez') AS cantidad_prenadas`;
 
 @Injectable()
 export class BreedingsRepository extends BreedingsRepositoryPort {
@@ -35,15 +42,15 @@ export class BreedingsRepository extends BreedingsRepositoryPort {
     }
   async getLastBirthDate(hembraId) {
       const { rows } = await this.db.query(
-        `SELECT fecha_parto FROM partos WHERE id_hembra=$1 ORDER BY fecha_parto DESC LIMIT 1`,
+        `SELECT fecha FROM partos WHERE id_hembra=$1 ORDER BY fecha DESC LIMIT 1`,
         [hembraId]
       );
-      return rows[0]?.fecha_parto || null;
+      return rows[0]?.fecha || null;
     }
-  /** Días configurados para un plazo de la granja (alerta_config), o null. */
+  /** Días configurados para un plazo de la granja (config_alertas), o null. */
   async getConfigDays(farmId, tipo) {
     const { rows } = await this.db.query(
-      `SELECT dias FROM alerta_config WHERE id_granja = $1 AND tipo = $2`,
+      `SELECT dias FROM config_alertas WHERE id_granja = $1 AND tipo = $2`,
       [farmId, tipo],
     );
     return rows[0]?.dias ?? null;
@@ -54,7 +61,7 @@ export class BreedingsRepository extends BreedingsRepositoryPort {
     const { rows } = await this.db.query(
       `SELECT c.id, c.nombre FROM categorias c
        JOIN granjas g ON g.id_especie = c.id_especie
-       WHERE g.id = $1 AND c.activa = true
+       WHERE g.id = $1 AND c.activo = true
        ORDER BY c.id`,
       [farmId],
     );
@@ -90,7 +97,7 @@ export class BreedingsRepository extends BreedingsRepositoryPort {
   private async insertarAnimal(db, data) {
       const { rows } = await db.query(
         `INSERT INTO animales
-          (id_granja, codigo, codigo_norm, sexo, id_raza, id_categoria, id_jaula, fecha_nacimiento, created_by)
+          (id_granja, codigo, codigo_norm, sexo, id_raza, id_categoria, id_recinto, fecha_nacimiento, created_by)
          VALUES ($1,$2,$3,$4,$5,$6,$7,$8::date,$9) RETURNING *`,
         [
           data.farmId,
@@ -99,7 +106,7 @@ export class BreedingsRepository extends BreedingsRepositoryPort {
           data.sexo,
           data.id_raza || null,
           data.id_categoria || null,
-          data.id_jaula || null,
+          data.id_recinto || null,
           data.fecha_nacimiento || null,
           data.userId,
         ]
@@ -112,24 +119,28 @@ export class BreedingsRepository extends BreedingsRepositoryPort {
         [idAnimal, texto, userId]
       );
     }
-  async createBreeding({ farmId, userId, id_macho, id_jaula, fecha_empadre, peso_antes, peso_despues, fecha_peso_despues = null, hembras, cantPren, notas }) {
+  async createBreeding({ farmId, userId, id_macho, id_recinto, fecha, peso_antes, peso_despues, fecha_peso_despues = null, hembras, notas }) {
       const client = await this.db.connect();
       try {
         await client.query('BEGIN');
+        // Los pesos del macho son pesajes de su historial (CUY-13, CUY-16); el empadre guarda cuáles.
+        const idPesajeAntes = peso_antes
+          ? await this.pesajeMacho(client, farmId, id_macho, fecha, peso_antes, userId)
+          : null;
+        const idPesajeDespues = peso_despues
+          ? await this.pesajeMacho(client, farmId, id_macho, fecha_peso_despues || fecha, peso_despues, userId)
+          : null;
         const { rows } = await client.query(
           `INSERT INTO empadres
-            (id_granja, id_macho, id_jaula, fecha_empadre, peso_antes, peso_despues,
-             cantidad_hembras, cantidad_prenadas, notas, created_by)
-           VALUES ($1,$2,$3,$4::date,$5,$6,$7,$8,$9,$10) RETURNING *`,
+            (id_granja, id_macho, id_recinto, fecha, id_pesaje_antes, id_pesaje_despues, notas, created_by)
+           VALUES ($1,$2,$3,$4::date,$5,$6,$7,$8) RETURNING *`,
           [
             farmId,
             id_macho || null,
-            id_jaula || null,
-            fecha_empadre,
-            peso_antes || null,
-            peso_despues || null,
-            hembras.length,
-            cantPren,
+            id_recinto || null,
+            fecha,
+            idPesajeAntes,
+            idPesajeDespues,
             notas || null,
             userId,
           ]
@@ -142,15 +153,10 @@ export class BreedingsRepository extends BreedingsRepositoryPort {
           );
         }
         if (id_macho) {
-          // Los pesos del macho pasan a su historial de pesos (CUY-13, CUY-16).
-          if (peso_antes) await this.pesajeMacho(client, farmId, id_macho, fecha_empadre, peso_antes, userId);
-          if (peso_despues) {
-            await this.pesajeMacho(client, farmId, id_macho, fecha_peso_despues || fecha_empadre, peso_despues, userId);
-          }
           const catRepro = await client.query(
             `SELECT c.id FROM categorias c
              JOIN granjas g ON g.id_especie = c.id_especie
-             WHERE g.id = $1 AND LOWER(c.nombre) = 'reproductor' AND c.activa = true LIMIT 1`,
+             WHERE g.id = $1 AND LOWER(c.nombre) = 'reproductor' AND c.activo = true LIMIT 1`,
             [farmId]
           );
           if (catRepro.rows[0]) {
@@ -172,21 +178,23 @@ export class BreedingsRepository extends BreedingsRepositoryPort {
     }
   async listBreedings(farmId) {
       const { rows } = await this.db.query(
-        `SELECT e.*, m.codigo AS macho_codigo,
-                (SELECT COUNT(*)::int FROM empadre_hembras eh WHERE eh.id_empadre = e.id) AS cant_hembras,
+        `SELECT e.*, m.codigo AS macho_codigo,${conteosEmpadreSql},
+                pa.peso_gramos AS peso_antes, pd.peso_gramos AS peso_despues,
                 COALESCE((SELECT array_agg(eh.id_hembra ORDER BY eh.id_hembra)
                           FROM empadre_hembras eh WHERE eh.id_empadre = e.id), '{}') AS ids_hembras
          FROM empadres e
          LEFT JOIN animales m ON m.id = e.id_macho
+         LEFT JOIN pesajes pa ON pa.id = e.id_pesaje_antes
+         LEFT JOIN pesajes pd ON pd.id = e.id_pesaje_despues
          WHERE e.id_granja = $1
-         ORDER BY e.fecha_empadre DESC`,
+         ORDER BY e.fecha DESC`,
         [farmId]
       );
       return rows;
     }
   async findBreedingFemale(farmId, empadreId, hembraId) {
       const { rows } = await this.db.query(
-        `SELECT eh.*, e.fecha_empadre FROM empadre_hembras eh
+        `SELECT eh.*, e.fecha AS fecha_empadre FROM empadre_hembras eh
          JOIN empadres e ON e.id = eh.id_empadre
          WHERE e.id = $1 AND eh.id_hembra = $2 AND e.id_granja = $3`,
         [empadreId, hembraId, farmId]
@@ -215,7 +223,7 @@ export class BreedingsRepository extends BreedingsRepositoryPort {
           return;
         }
         const { rows } = await client.query(
-          `INSERT INTO mortalidad
+          `INSERT INTO mortalidades
             (id_granja, id_animal, fecha, categoria, cantidad, causa, created_by)
            VALUES ($1,$2,$3::date,'reproductora',1,'Murió durante el ciclo de empadre',$4) RETURNING id`,
           [farmId, id, fechaRes, userId]
@@ -236,25 +244,22 @@ export class BreedingsRepository extends BreedingsRepositoryPort {
       const { rows } = await this.db.query(
         `SELECT e.*, eh.resultado, to_char(eh.fecha_resultado, 'YYYY-MM-DD') AS fecha_resultado, m.codigo AS macho_codigo,
                 (SELECT json_agg(json_build_object(
-                   'id', p.id, 'fecha_parto', p.fecha_parto,
+                   'id', p.id, 'fecha', p.fecha,
                    'vivos_m', p.vivos_m, 'vivos_h', p.vivos_h, 'muertos', p.muertos,
-                   'peso_m1', p.peso_m1, 'peso_m2', p.peso_m2, 'peso_m3', p.peso_m3,
-                   'peso_h1', p.peso_h1, 'peso_h2', p.peso_h2, 'peso_h3', p.peso_h3,
-                   'peso_promedio', NULL,
+                   'pesos', ${pesosSql('parto_pesos', 'p.id')},
                    'destete', (SELECT json_build_object(
-                      'fecha_destete', d.fecha_destete,
+                      'fecha', d.fecha,
                       'destetados_m', d.destetados_m, 'destetados_h', d.destetados_h,
                       'muertos', d.muertos,
-                      'peso_m1', d.peso_m1, 'peso_m2', d.peso_m2, 'peso_m3', d.peso_m3,
-                      'peso_h1', d.peso_h1, 'peso_h2', d.peso_h2, 'peso_h3', d.peso_h3
+                      'pesos', ${pesosSql('destete_pesos', 'd.id')}
                     ) FROM destetes d WHERE d.id_parto = p.id LIMIT 1)
-                 ) ORDER BY p.fecha_parto)
+                 ) ORDER BY p.fecha)
                  FROM partos p WHERE p.id_hembra = eh.id_hembra AND (p.id_empadre = e.id OR p.id_empadre IS NULL)) AS partos
          FROM empadre_hembras eh
          JOIN empadres e ON e.id = eh.id_empadre
          LEFT JOIN animales m ON m.id = e.id_macho
          WHERE eh.id_hembra = $1 AND e.id_granja = $2
-         ORDER BY e.fecha_empadre DESC`,
+         ORDER BY e.fecha DESC`,
         [hembraId, farmId]
       );
       return rows;
@@ -273,7 +278,7 @@ export class BreedingsRepository extends BreedingsRepositoryPort {
       const { rows } = await this.db.query(
         `SELECT an.id, an.codigo, an.sexo, j.codigo AS jaula, ar.nombre AS area, ar.proposito
          FROM animales an
-         JOIN recintos j ON j.id = an.id_jaula
+         JOIN recintos j ON j.id = an.id_recinto
          LEFT JOIN areas ar ON ar.id = j.id_area
          WHERE j.id = $1 AND an.id_granja = $2 AND an.estado = 'activo' AND an.sexo = 'H'
          ORDER BY an.codigo`,
@@ -283,29 +288,25 @@ export class BreedingsRepository extends BreedingsRepositoryPort {
     }
   async getMaleBreedingCycles(machoId, farmId) {
       const { rows } = await this.db.query(
-        `SELECT e.id, e.fecha_empadre, e.cantidad_hembras, e.cantidad_prenadas, e.id_jaula,
-                j.codigo AS jaula,
-                (SELECT COUNT(*)::int FROM empadre_hembras eh
-                  WHERE eh.id_empadre = e.id AND eh.resultado = 'prenez') AS prenadas,
-                (SELECT COUNT(*)::int FROM empadre_hembras eh WHERE eh.id_empadre = e.id) AS total_hembras,
+        `SELECT e.id, e.fecha, e.id_recinto, j.codigo AS jaula,${conteosEmpadreSql},
                 COALESCE((
                   SELECT json_agg(json_build_object(
                     'id_parto', p.id,
                     'id_hembra', p.id_hembra,
                     'hembra_codigo', ah.codigo,
-                    'fecha_parto', p.fecha_parto,
+                    'fecha', p.fecha,
                     'vivos_m', p.vivos_m,
                     'vivos_h', p.vivos_h,
                     'tamano_camada', COALESCE(p.vivos_m,0)+COALESCE(p.vivos_h,0)
-                  ) ORDER BY p.fecha_parto)
+                  ) ORDER BY p.fecha)
                   FROM partos p
                   JOIN animales ah ON ah.id = p.id_hembra
                   WHERE p.id_empadre = e.id
                 ), '[]'::json) AS partos
          FROM empadres e
-         LEFT JOIN recintos j ON j.id = e.id_jaula
+         LEFT JOIN recintos j ON j.id = e.id_recinto
          WHERE e.id_macho = $1 AND e.id_granja = $2
-         ORDER BY e.fecha_empadre DESC`,
+         ORDER BY e.fecha DESC`,
         [machoId, farmId]
       );
       return rows;
@@ -317,58 +318,61 @@ export class BreedingsRepository extends BreedingsRepositoryPort {
       );
       return rows[0] || null;
     }
-  private async pesajeMacho(client, farmId, idMacho, fecha, peso, userId) {
-    await client.query(
+  private async pesajeMacho(client, farmId, idMacho, fecha, peso, userId): Promise<number> {
+    const { rows } = await client.query(
       `INSERT INTO pesajes (id_granja, id_animal, fecha, peso_gramos, fuera_rango, created_by)
-       VALUES ($1,$2,$3::date,$4,false,$5)`,
+       VALUES ($1,$2,$3::date,$4,false,$5) RETURNING id`,
       [farmId, idMacho, fecha, Number(peso), userId]
     );
+    return rows[0].id;
   }
-  async closeBreeding({ farmId, userId, emp, id_jaula_retorno, fecha, peso_despues = null }) {
+  async closeBreeding({ farmId, userId, emp, id_recinto_retorno, fecha, peso_despues = null }) {
       const client = await this.db.connect();
       try {
         await client.query('BEGIN');
         const jaula = await client.query(
           `SELECT j.id FROM recintos j
-           WHERE j.id = $1 AND j.id_granja = $2 AND j.activa = true`,
-          [id_jaula_retorno, farmId]
+           WHERE j.id = $1 AND j.id_granja = $2 AND j.activo = true`,
+          [id_recinto_retorno, farmId]
         );
         if (!jaula.rows[0]) {
           await client.query('ROLLBACK');
           return { error: 'La jaula de retorno no es válida' };
         }
         const macho = await client.query(
-          `SELECT id, id_jaula FROM animales WHERE id = $1 AND id_granja = $2`,
+          `SELECT id, id_recinto FROM animales WHERE id = $1 AND id_granja = $2`,
           [emp.id_macho, farmId]
         );
         await client.query(
-          `UPDATE animales SET id_jaula = $1, updated_at = NOW() WHERE id = $2`,
-          [id_jaula_retorno, emp.id_macho]
+          `UPDATE animales SET id_recinto = $1, updated_at = NOW() WHERE id = $2`,
+          [id_recinto_retorno, emp.id_macho]
         );
         await client.query(
           `INSERT INTO movimientos
             (tipo, id_animal, id_granja_origen, id_granja_destino,
-             id_jaula_origen, id_jaula_destino, fecha, motivo, created_by)
+             id_recinto_origen, id_recinto_destino, fecha, motivo, created_by)
            VALUES ('relocate',$1,$2,$2,$3,$4,$5::date,$6,$7)`,
           [
             emp.id_macho,
             farmId,
-            macho.rows[0]?.id_jaula || null,
-            id_jaula_retorno,
+            macho.rows[0]?.id_recinto || null,
+            id_recinto_retorno,
             fecha,
             `Retorno macho tras empadre #${emp.id}`,
             userId,
           ]
         );
+        const idPesajeDespues = peso_despues
+          ? await this.pesajeMacho(client, farmId, emp.id_macho, fecha, peso_despues, userId)
+          : null;
         await client.query(
-          `UPDATE empadres SET notas = COALESCE(notas,'') || ' [cerrado]',
-                  peso_despues = COALESCE($2, peso_despues), updated_at = NOW()
+          `UPDATE empadres SET estado = 'cerrado',
+                  id_pesaje_despues = COALESCE($2::int, id_pesaje_despues), updated_at = NOW()
            WHERE id = $1`,
-          [emp.id, peso_despues]
+          [emp.id, idPesajeDespues]
         );
-        if (peso_despues) await this.pesajeMacho(client, farmId, emp.id_macho, fecha, peso_despues, userId);
         await client.query('COMMIT');
-        return { ok: true, id_empadre: emp.id, id_jaula_retorno };
+        return { ok: true, id_empadre: emp.id, id_recinto_retorno };
       } catch (err) {
         await client.query('ROLLBACK');
         throw err;

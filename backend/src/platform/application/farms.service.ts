@@ -37,7 +37,7 @@ export class FarmsService {
     };
     try {
       const existing = await this.repository.findByName(String(nombre));
-      if (existing && existing.activa === false) {
+      if (existing && existing.activo === false) {
         if (existing.id_especie !== Number(id_especie)) {
           return fail(
             'Ya existe una granja eliminada con ese nombre de otra especie',
@@ -93,7 +93,7 @@ export class FarmsService {
     const nombre = String(body?.nombre ?? '').trim();
     if (!nombre) return fail('Indique el nombre');
     const existing = await this.repository.findById(id);
-    if (!existing || existing.activa === false) return fail('Granja no encontrada', 404);
+    if (!existing || existing.activo === false) return fail('Granja no encontrada', 404);
     try {
       const granja = await this.repository.update(id, {
         nombre,

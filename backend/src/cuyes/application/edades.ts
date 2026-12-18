@@ -1,4 +1,4 @@
-/** Plazos por defecto si la granja no configuró los suyos (alerta_config). */
+/** Plazos por defecto si la granja no configuró los suyos (config_alertas). */
 export const EDAD_RECRIA_DEFAULT = 21;
 export const EDAD_EMPADRE_DEFAULT = 90;
 

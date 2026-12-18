@@ -2,7 +2,7 @@
 import { Injectable } from '@nestjs/common';
 import { ok, fail } from '../../shared/kernel/service-result.kernel';
 import { ReportsRepositoryPort } from '../domain/ports/reports.repository.port';
-import { normalizeCodigo, promedioPesos, especieDelFiltro } from '../../shared/utils/helpers';
+import { normalizeCodigo, promedioCamada, especieDelFiltro } from '../../shared/utils/helpers';
 import ExcelJS from 'exceljs';
 
 const MONTH_NAMES = [
@@ -33,7 +33,7 @@ export function filtrosListaAnimales(query) {
     estado: estado === 'todos' ? null : estado,
     sexo: query?.sexo === 'M' || query?.sexo === 'H' ? query.sexo : null,
     idArea: num(query?.id_area),
-    idJaula: num(query?.id_jaula),
+    idJaula: num(query?.id_recinto),
     idRaza: num(query?.id_raza),
     idCategoria: num(query?.id_categoria),
     q: q || null,
@@ -42,6 +42,13 @@ export function filtrosListaAnimales(query) {
 }
 
 const conMayuscula = (t) => (t ? String(t).charAt(0).toUpperCase() + String(t).slice(1) : '');
+
+/** La ficha oficial tiene tres columnas de peso para machos y tres para hembras. */
+function pesosDeLaFicha(pesos) {
+  return ['M', 'H'].flatMap((sexo) =>
+    [1, 2, 3].map((orden) => (pesos || []).find((p) => p.sexo === sexo && p.orden === orden)?.peso_gramos ?? null),
+  );
+}
 
 /** Texto de la fila 3 del encabezado: de qué granja y especie es el archivo (NUC-37). */
 function contextoGranja(info) {
@@ -242,18 +249,6 @@ private async hojaMensual(wb, farmId, year, month, contexto) {
             }
             if (!c.id_parto && c.resultado === 'abierto') continue;
             const vivos = (c.vivos_m || 0) + (c.vivos_h || 0);
-            const promN = promedioPesos(
-              c.peso_m1,
-              c.peso_m2,
-              c.peso_m3,
-              c.peso_h1,
-              c.peso_h2,
-              c.peso_h3
-            );
-            const promD =
-              c.promedio_destete != null
-                ? Number(c.promedio_destete)
-                : promedioPesos(c.dm1, c.dm2, c.dm3, c.dh1, c.dh2, c.dh3);
             const vals = [
               n,
               c.macho_codigo || '',
@@ -261,23 +256,13 @@ private async hojaMensual(wb, farmId, year, month, contexto) {
               c.fecha_parto ? new Date(c.fecha_parto).toISOString().slice(0, 10) : '',
               vivos || '',
               c.muertos ?? '',
-              c.peso_m1,
-              c.peso_m2,
-              c.peso_m3,
-              c.peso_h1,
-              c.peso_h2,
-              c.peso_h3,
-              promN,
+              ...pesosDeLaFicha(c.pesos_parto),
+              promedioCamada(c.pesos_parto),
               c.fecha_destete ? new Date(c.fecha_destete).toISOString().slice(0, 10) : '',
               c.fecha_destete ? (c.destetados_m || 0) + (c.destetados_h || 0) : '',
               c.muertos_destete ?? '',
-              c.dm1,
-              c.dm2,
-              c.dm3,
-              c.dh1,
-              c.dh2,
-              c.dh3,
-              promD,
+              ...pesosDeLaFicha(c.pesos_destete),
+              promedioCamada(c.pesos_destete),
             ];
             vals.forEach((v, i) => {
               ws.getCell(row, i + 1).value = v == null ? '' : v;
@@ -345,10 +330,10 @@ private async hojaMensual(wb, farmId, year, month, contexto) {
           list.forEach((e, idx) => {
             const vals = [
               idx + 1,
-              e.fecha_empadre ? new Date(e.fecha_empadre).toISOString().slice(0, 10) : '',
+              e.fecha ? new Date(e.fecha).toISOString().slice(0, 10) : '',
               e.hembras_codigos || '',
-              e.cantidad_hembras ?? e.cant_hembras,
-              e.cantidad_prenadas ?? e.cant_prenadas,
+              e.cantidad_hembras,
+              e.cantidad_prenadas,
               e.camada,
               e.nac_m,
               e.nac_h,

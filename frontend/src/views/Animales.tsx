@@ -19,7 +19,7 @@ const emptyForm = () => ({
   sexo: 'H',
   id_raza: '',
   id_categoria: '',
-  id_jaula: '',
+  id_recinto: '',
   fecha_nacimiento: '',
   particularidad: '',
 });
@@ -60,7 +60,7 @@ const Animales = () => {
   const [bajaModal, setBajaModal] = useState(null);
   const [bajaFecha, setBajaFecha] = useState(hoyLocal());
   const [bajaMotivo, setBajaMotivo] = useState('');
-  const [form, setForm] = useState(() => loadDraft(DRAFT_KEY) || emptyForm());
+  const [form, setForm] = useState(() => ({ ...emptyForm(), ...loadDraft(DRAFT_KEY) }));
 
   const buildParams = useCallback(() => {
     const params: Record<string, string | number> = {};
@@ -70,7 +70,7 @@ const Animales = () => {
     if (idCategoria) params.id_categoria = idCategoria;
     if (idRaza) params.id_raza = idRaza;
     if (idArea) params.id_area = idArea;
-    if (idJaula) params.id_jaula = idJaula;
+    if (idJaula) params.id_recinto = idJaula;
     if (sort) params.sort = sort;
     return params;
   }, [estado, qRetardado, sexo, idCategoria, idRaza, idArea, idJaula, sort]);
@@ -151,7 +151,7 @@ const Animales = () => {
         sexo: form.sexo,
         id_raza: form.id_raza || null,
         id_categoria: form.id_categoria || null,
-        id_jaula: form.id_jaula || null,
+        id_recinto: form.id_recinto || null,
         fecha_nacimiento: form.fecha_nacimiento || null,
         particularidad: form.particularidad || null,
       };
@@ -355,8 +355,8 @@ const Animales = () => {
             <Campo etiqueta="Jaula">
               <select
                 style={s.select}
-                value={form.id_jaula}
-                onChange={(e) => setForm({ ...form, id_jaula: e.target.value })}
+                value={form.id_recinto}
+                onChange={(e) => setForm({ ...form, id_recinto: e.target.value })}
               >
                 <option value="">Sin jaula</option>
                 {jaulas.map((j) => (

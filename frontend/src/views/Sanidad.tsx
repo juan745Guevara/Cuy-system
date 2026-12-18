@@ -26,7 +26,7 @@ const emptyForm = () => ({
   diagnostico: '',
   responsable: '',
   id_animal: '',
-  id_jaula: '',
+  id_recinto: '',
   id_area: '',
 });
 
@@ -56,7 +56,7 @@ const Sanidad = () => {
     );
   }, [lista, hist.filtros]);
   const estados = useMemo(() => [...new Set(lista.map((t) => t.estado).filter(Boolean))].sort(), [lista]);
-  const [form, setForm] = useState(() => loadDraft(DRAFT_KEY) || emptyForm());
+  const [form, setForm] = useState(() => ({ ...emptyForm(), ...loadDraft(DRAFT_KEY) }));
 
   const load = useCallback(async () => {
     try {
@@ -94,7 +94,7 @@ const Sanidad = () => {
       const { data } = await api.post('/treatments', {
         ...form,
         id_animal: form.id_animal ? Number(form.id_animal) : null,
-        id_jaula: form.id_jaula ? Number(form.id_jaula) : null,
+        id_recinto: form.id_recinto ? Number(form.id_recinto) : null,
         id_area: form.id_area ? Number(form.id_area) : null,
         duracion_dias: Number(form.duracion_dias),
       });
@@ -199,8 +199,8 @@ const Sanidad = () => {
           <Campo etiqueta="Jaula completa">
             <select
               style={s.select}
-              value={form.id_jaula}
-              onChange={(e) => setForm({ ...form, id_jaula: e.target.value })}
+              value={form.id_recinto}
+              onChange={(e) => setForm({ ...form, id_recinto: e.target.value })}
             >
               <option value="">Ninguna</option>
               {jaulas.map((j) => (

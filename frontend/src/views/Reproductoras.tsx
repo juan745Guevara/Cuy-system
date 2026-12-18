@@ -5,7 +5,7 @@ import api from '@/lib/api';
 import { page as s, theme } from '@/lib/ui';
 import { listarAnimales } from '@/lib/animales';
 import CodigoAsignado from '@/components/CodigoAsignado';
-import { promedioPesos } from '@/lib/draftForm';
+import { pesosDe } from '@/lib/pesos';
 import { hoyLocal, fechaCorta } from '@/lib/fechas';
 import { mensajeDeError } from '@/lib/errores';
 import { descargarArchivo } from '@/lib/descargas';
@@ -31,7 +31,7 @@ const Reproductoras = () => {
   const [altas, setAltas] = useState(0);
   const [form, setForm] = useState({
     id_raza: '',
-    id_jaula: '',
+    id_recinto: '',
     fecha_nacimiento: '',
     particularidad: '',
   });
@@ -63,7 +63,7 @@ const Reproductoras = () => {
       // El código (siguiente UH) y la categoría reproductora los asigna el sistema al guardar.
       const { data } = await api.post('/cuyes/breedings/breeding-females', {
         id_raza: form.id_raza ? Number(form.id_raza) : null,
-        id_jaula: form.id_jaula ? Number(form.id_jaula) : null,
+        id_recinto: form.id_recinto ? Number(form.id_recinto) : null,
         fecha_nacimiento: form.fecha_nacimiento || null,
         particularidad: form.particularidad || null,
       });
@@ -71,7 +71,7 @@ const Reproductoras = () => {
       setAltas((n) => n + 1);
       setForm((f) => ({
         ...f,
-        id_jaula: '',
+        id_recinto: '',
         fecha_nacimiento: '',
         particularidad: '',
       }));
@@ -130,17 +130,16 @@ const Reproductoras = () => {
   };
 
   const fmtPesosParto = (p) => {
-    const m = [p.peso_m1, p.peso_m2, p.peso_m3].filter((x) => x != null);
-    const h = [p.peso_h1, p.peso_h2, p.peso_h3].filter((x) => x != null);
-    const prom = promedioPesos(p.peso_m1, p.peso_m2, p.peso_m3, p.peso_h1, p.peso_h2, p.peso_h3);
+    const m = pesosDe(p.pesos, 'M');
+    const h = pesosDe(p.pesos, 'H');
     const parts = [];
-    if (m.length) parts.push(`M: ${m.join(', ')} g`);
-    if (h.length) parts.push(`H: ${h.join(', ')} g`);
-    if (prom != null) parts.push(`prom ${prom} g`);
+    if (m) parts.push(`M: ${m} g`);
+    if (h) parts.push(`H: ${h} g`);
+    if (p.peso_promedio != null) parts.push(`prom ${p.peso_promedio} g`);
     return parts.length ? ` · ${parts.join(' · ')}` : '';
   };
 
-  const jaulaLabel = (a) => a?.jaula || a?.jaula_codigo || a?.id_jaula || '—';
+  const jaulaLabel = (a) => a?.jaula || a?.jaula_codigo || a?.id_recinto || '—';
 
   const visibles = lista.filter((x) => contieneTexto(fl.texto, x.codigo, x.jaula, x.area));
 
@@ -174,8 +173,8 @@ const Reproductoras = () => {
           <select
             style={s.select}
             required
-            value={form.id_jaula}
-            onChange={(e) => setForm({ ...form, id_jaula: e.target.value })}
+            value={form.id_recinto}
+            onChange={(e) => setForm({ ...form, id_recinto: e.target.value })}
           >
             <option value="">Elija una jaula</option>
             {jaulas.map((j) => (
@@ -272,13 +271,13 @@ const Reproductoras = () => {
               style={{ borderTop: `1px solid ${theme.border}`, paddingTop: '0.75rem', marginTop: '0.75rem' }}
             >
               <p>
-                Empadre #{c.id} — {String(c.fecha_empadre).slice(0, 10)} — resultado:{' '}
+                Empadre #{c.id} — {String(c.fecha).slice(0, 10)} — resultado:{' '}
                 <strong>{c.resultado || 'abierto'}</strong>
                 {c.fecha_resultado && <> el {fechaCorta(c.fecha_resultado)}</>}
               </p>
               {(c.partos || []).map((p) => (
                 <p key={p.id} style={{ margin: '0.25rem 0' }}>
-                  Parto #{p.id}: {String(p.fecha_parto).slice(0, 10)} · vivos M/H {p.vivos_m}/
+                  Parto #{p.id}: {String(p.fecha).slice(0, 10)} · vivos M/H {p.vivos_m}/
                   {p.vivos_h} · muertos {p.muertos}
                   {fmtPesosParto(p)}
                 </p>
@@ -291,7 +290,7 @@ const Reproductoras = () => {
                       type="date"
                       style={s.input}
                       value={fechaResultado}
-                      min={String(c.fecha_empadre).slice(0, 10)}
+                      min={String(c.fecha).slice(0, 10)}
                       max={hoyLocal()}
                       onChange={(e) => setFechaResultado(e.target.value)}
                     />

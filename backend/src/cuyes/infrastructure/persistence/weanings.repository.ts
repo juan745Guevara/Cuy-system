@@ -7,7 +7,7 @@ import {
   dischargeAnimals,
   lockAnimals,
 } from '../../../shared/animals/animal-discharge';
-import { promedioPesos } from '../../../shared/utils/helpers';
+import { insertarPesos, pesosSql, type PesoCria } from '../../../shared/database/pesos.sql';
 import { findCage, relocateAnimal } from './cage-moves';
 
 
@@ -24,7 +24,7 @@ export class WeaningsRepository extends WeaningsRepositoryPort {
     const { rows } = await client.query(
       `SELECT c.id, c.nombre, c.proposito_area FROM categorias c
        JOIN granjas g ON g.id_especie = c.id_especie
-       WHERE g.id = $1 AND LOWER(c.nombre) IN ('recria', 'reemplazo') AND c.activa = true
+       WHERE g.id = $1 AND LOWER(c.nombre) IN ('recria', 'reemplazo') AND c.activo = true
        ORDER BY LOWER(c.nombre) = 'recria' DESC LIMIT 1`,
       [farmId],
     );
@@ -45,12 +45,12 @@ export class WeaningsRepository extends WeaningsRepositoryPort {
 
   async listActivePups(farmId: number, partoId: number, client: any = this.db) {
     const { rows } = await client.query(
-      `SELECT id, codigo, sexo, id_jaula FROM animales
+      `SELECT id, codigo, sexo, id_recinto FROM animales
        WHERE id_parto_origen = $1 AND id_granja = $2 AND estado = 'activo'
        ORDER BY sexo DESC, id`,
       [partoId, farmId],
     );
-    return rows as { id: number; codigo: string; sexo: string; id_jaula: number | null }[];
+    return rows as { id: number; codigo: string; sexo: string; id_recinto: number | null }[];
   }
 
   async createWeaning(params: {
@@ -58,11 +58,11 @@ export class WeaningsRepository extends WeaningsRepositoryPort {
     userId: number;
     parto: any;
     data: {
-      fecha_destete: unknown;
+      fecha: unknown;
       destinos: PupDestination[];
       traslados: WeaningMove[];
-      id_jaula_m?: unknown;
-      id_jaula_h?: unknown;
+      id_recinto_m?: unknown;
+      id_recinto_h?: unknown;
     };
   }) {
     const { farmId, userId, parto, data } = params;
@@ -73,7 +73,7 @@ export class WeaningsRepository extends WeaningsRepositoryPort {
       // simultáneos no pasen a la vez esta comprobación.
       await client.query(`SELECT id FROM partos WHERE id = $1 FOR UPDATE`, [parto.id]);
       const { rows: previos } = await client.query(
-        `SELECT id, fecha_destete::text AS fecha_destete FROM destetes WHERE id_parto = $1 LIMIT 1`,
+        `SELECT id, fecha::text AS fecha FROM destetes WHERE id_parto = $1 LIMIT 1`,
         [parto.id],
       );
       if (previos.length) {
@@ -104,32 +104,28 @@ export class WeaningsRepository extends WeaningsRepositoryPort {
       const muertas = animales.filter((a) => destinoDe.get(Number(a.id))!.destino === 'muerto');
       const machos = destetadas.filter((c) => c.sexo === 'M');
       const hembras = destetadas.filter((c) => c.sexo !== 'M');
-      // El registro oficial solo tiene tres columnas de peso por sexo; el promedio cuenta a todas.
-      const pesos = (grupo: typeof destetadas) => {
-        const conPeso = grupo.filter((c) => c.peso !== null).map((c) => c.peso);
-        return [0, 1, 2].map((i) => conPeso[i] ?? null);
-      };
+      const pesos: PesoCria[] = [['M', machos] as const, ['H', hembras] as const].flatMap(([sexo, grupo]) =>
+        grupo
+          .filter((c) => c.peso !== null)
+          .map((c, i) => ({ sexo, orden: i + 1, peso_gramos: Number(c.peso) })),
+      );
 
       const { rows } = await client.query(
         `INSERT INTO destetes
-          (id_parto, fecha_destete, destetados_m, destetados_h, muertos,
-           peso_promedio, id_jaula_m, id_jaula_h,
-           peso_m1, peso_m2, peso_m3, peso_h1, peso_h2, peso_h3, created_by)
-         VALUES ($1,$2::date,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15) RETURNING *`,
+          (id_parto, fecha, destetados_m, destetados_h, muertos, id_recinto_m, id_recinto_h, created_by)
+         VALUES ($1,$2::date,$3,$4,$5,$6,$7,$8) RETURNING *`,
         [
           parto.id,
-          data.fecha_destete,
+          data.fecha,
           machos.length,
           hembras.length,
           muertas.length,
-          promedioPesos(...destetadas.map((c) => c.peso)),
-          data.id_jaula_m || null,
-          data.id_jaula_h || null,
-          ...pesos(machos),
-          ...pesos(hembras),
+          data.id_recinto_m || null,
+          data.id_recinto_h || null,
           userId,
         ],
       );
+      await insertarPesos(client, 'destete_pesos', rows[0].id, pesos);
 
       const idRecria = (await this.weaningCategory(farmId, client))?.id ?? null;
       const trasladoDe = new Map(data.traslados.map((t) => [t.id_animal, t]));
@@ -141,14 +137,14 @@ export class WeaningsRepository extends WeaningsRepositoryPort {
         );
         // CUY-09: el paso a la jaula de recría queda en el historial como un traslado.
         const t = trasladoDe.get(c.id);
-        if (t && t.id_jaula_destino !== c.id_jaula) {
+        if (t && t.id_recinto_destino !== c.id_recinto) {
           await relocateAnimal(client, {
             farmId,
             userId,
             idAnimal: c.id,
-            idJaulaOrigen: c.id_jaula,
-            idJaulaDestino: t.id_jaula_destino,
-            fecha: data.fecha_destete,
+            idJaulaOrigen: c.id_recinto,
+            idJaulaDestino: t.id_recinto_destino,
+            fecha: data.fecha,
             motivo: 'Destete',
             excedio: t.excedio,
             avisoArea: t.aviso_area,
@@ -158,24 +154,24 @@ export class WeaningsRepository extends WeaningsRepositoryPort {
           await client.query(
             `INSERT INTO pesajes (id_granja, id_animal, fecha, peso_gramos, fuera_rango, created_by)
              VALUES ($1,$2,$3::date,$4,false,$5)`,
-            [farmId, c.id, data.fecha_destete, c.peso, userId],
+            [farmId, c.id, data.fecha, c.peso, userId],
           );
         }
       }
 
       if (muertas.length) {
         const { rows: mortalidad } = await client.query(
-          `INSERT INTO mortalidad
-            (id_granja, id_animal, fecha, clasificacion, categoria, cantidad, causa, id_jaula, created_by)
+          `INSERT INTO mortalidades
+            (id_granja, id_animal, fecha, clasificacion, categoria, cantidad, causa, id_recinto, created_by)
            VALUES ($1,$2,$3::date,$4,$5,$6,'Muertos al destete',$7,$8) RETURNING id`,
           [
             farmId,
             muertas.length === 1 ? muertas[0].id : null,
-            data.fecha_destete,
+            data.fecha,
             commonValue(muertas, 'raza'),
             commonValue(muertas, 'categoria'),
             muertas.length,
-            commonValue(muertas, 'id_jaula'),
+            commonValue(muertas, 'id_recinto'),
             userId,
           ],
         );
@@ -184,7 +180,7 @@ export class WeaningsRepository extends WeaningsRepositoryPort {
           'mortalidad',
           mortalidad[0].id,
           muertas.map((a) => Number(a.id)),
-          { fecha: data.fecha_destete, motivo: 'Muerto al destete' },
+          { fecha: data.fecha, motivo: 'Muerto al destete' },
         );
       }
 
@@ -193,13 +189,13 @@ export class WeaningsRepository extends WeaningsRepositoryPort {
          VALUES ($1, $2, $3)`,
         [
           parto.id_hembra,
-          `Weaning ${data.fecha_destete}: ${machos.length}M + ${hembras.length}H (pups → rearing)`,
+          `Weaning ${data.fecha}: ${machos.length}M + ${hembras.length}H (pups → rearing)`,
           userId,
         ],
       );
 
       await client.query('COMMIT');
-      return { destete: rows[0] };
+      return { destete: { ...rows[0], pesos } };
     } catch (err) {
       await client.query('ROLLBACK');
       throw err;
@@ -210,12 +206,12 @@ export class WeaningsRepository extends WeaningsRepositoryPort {
 
   async listWeanings(farmId: number) {
     const { rows } = await this.db.query(
-      `SELECT d.*, p.fecha_parto, a.codigo AS hembra_codigo
+      `SELECT d.*, p.fecha AS fecha_parto, a.codigo AS hembra_codigo, ${pesosSql('destete_pesos', 'd.id')} AS pesos
        FROM destetes d
        JOIN partos p ON p.id = d.id_parto
        JOIN animales a ON a.id = p.id_hembra
        WHERE p.id_granja = $1
-       ORDER BY d.fecha_destete DESC`,
+       ORDER BY d.fecha DESC`,
       [farmId],
     );
     return rows;

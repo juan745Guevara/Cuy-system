@@ -12,7 +12,7 @@ export interface UserFarm {
   nombre: string;
   especie?: string;
   id_especie?: number;
-  activa?: boolean;
+  activo?: boolean;
   ubicacion?: string;
   responsable?: string;
 }

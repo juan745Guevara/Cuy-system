@@ -26,7 +26,7 @@ test('la selección rechaza cantidad sin animales, cantidad distinta e ids invá
 });
 
 test('commonValue devuelve null si el lote mezcla valores', () => {
-  const a = { id: 1, codigo: 'A', estado: 'activo', id_jaula: 1, categoria: 'recria', raza: 'Perú' };
+  const a = { id: 1, codigo: 'A', estado: 'activo', id_recinto: 1, categoria: 'recria', raza: 'Perú' };
   assert.equal(commonValue([a, { ...a, id: 2 }], 'categoria'), 'recria');
   assert.equal(commonValue([a, { ...a, id: 2, categoria: 'descarte' }], 'categoria'), null);
 });

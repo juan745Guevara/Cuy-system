@@ -19,7 +19,7 @@ const Reproductores = () => {
   const [altas, setAltas] = useState(0);
   const [form, setForm] = useState({
     id_raza: '',
-    id_jaula: '',
+    id_recinto: '',
     fecha_nacimiento: '',
     particularidad: '',
   });
@@ -61,7 +61,7 @@ const Reproductores = () => {
       // El código no se escribe: el sistema asigna el siguiente UM al guardar.
       const { data } = await api.post('/cuyes/breedings/breeding-males', {
         id_raza: form.id_raza ? Number(form.id_raza) : null,
-        id_jaula: form.id_jaula ? Number(form.id_jaula) : null,
+        id_recinto: form.id_recinto ? Number(form.id_recinto) : null,
         fecha_nacimiento: form.fecha_nacimiento || null,
         particularidad: form.particularidad || null,
       });
@@ -69,7 +69,7 @@ const Reproductores = () => {
       setAltas((n) => n + 1);
       setForm((f) => ({
         ...f,
-        id_jaula: '',
+        id_recinto: '',
         fecha_nacimiento: '',
         particularidad: '',
       }));
@@ -108,8 +108,8 @@ const Reproductores = () => {
         <Campo etiqueta="Jaula">
           <select
             style={s.select}
-            value={form.id_jaula}
-            onChange={(e) => setForm({ ...form, id_jaula: e.target.value })}
+            value={form.id_recinto}
+            onChange={(e) => setForm({ ...form, id_recinto: e.target.value })}
           >
             <option value="">Sin jaula</option>
             {jaulas.map((j) => (
@@ -154,7 +154,7 @@ const Reproductores = () => {
             <tr key={a.id}>
               <td style={s.td}>{a.codigo}</td>
               <td style={s.td}>{a.fecha_nacimiento || '—'}</td>
-              <td style={s.td}>{a.jaula_codigo || a.id_jaula || '—'}</td>
+              <td style={s.td}>{a.jaula_codigo || a.id_recinto || '—'}</td>
               <td style={s.td}>
                 <button type="button" style={s.btnGhost} onClick={() => verResultados(a.id)}>
                   Resultados
@@ -190,10 +190,10 @@ const Reproductores = () => {
             <tbody>
               {(detalle.empadres || []).map((e) => (
                 <tr key={e.id}>
-                  <td style={s.td}>{String(e.fecha_empadre).slice(0, 10)}</td>
+                  <td style={s.td}>{String(e.fecha).slice(0, 10)}</td>
                   <td style={s.td}>{e.jaula || '—'}</td>
-                  <td style={s.td}>{e.total_hembras}</td>
-                  <td style={s.td}>{e.prenadas}</td>
+                  <td style={s.td}>{e.cantidad_hembras}</td>
+                  <td style={s.td}>{e.cantidad_prenadas}</td>
                   <td style={s.td}>
                     {(Array.isArray(e.partos) ? e.partos : [])
                       .map(

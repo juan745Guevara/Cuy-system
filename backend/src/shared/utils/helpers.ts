@@ -1,3 +1,4 @@
+import type { PesoCria } from '../database/pesos.sql';
 import { hoyEnZona } from '../kernel/hoy.kernel';
 export function normalizeCodigo(codigo: unknown): string {
   if (codigo == null) return '';
@@ -8,6 +9,23 @@ export function promedioPesos(...vals: unknown[]): number | null {
   const nums = vals.map(Number).filter((n) => Number.isFinite(n) && n > 0);
   if (!nums.length) return null;
   return Math.round((nums.reduce((a, b) => a + b, 0) / nums.length) * 100) / 100;
+}
+
+/** Promedio de las crías pesadas de una camada; null si no se pesó ninguna. */
+export function promedioCamada(pesos: PesoCria[] | null | undefined): number | null {
+  return promedioPesos(...(pesos || []).map((p) => p.peso_gramos));
+}
+
+/**
+ * Lista de pesos de un formulario: cada posición es un animal y las vacías quedan en null.
+ * Si alguno no es mayor que cero devuelve su posición (desde 1) en `invalido`.
+ */
+export function leerPesos(valor: unknown): { pesos: (number | null)[]; invalido: number | null } {
+  if (valor == null || valor === '') return { pesos: [], invalido: null };
+  if (!Array.isArray(valor)) return { pesos: [], invalido: 1 };
+  const pesos = valor.map((v) => (v == null || v === '' ? null : Number(v)));
+  const i = pesos.findIndex((p) => p !== null && !(Number.isFinite(p) && p > 0));
+  return { pesos, invalido: i < 0 ? null : i + 1 };
 }
 
 export function isValidDateStr(s: unknown): boolean {

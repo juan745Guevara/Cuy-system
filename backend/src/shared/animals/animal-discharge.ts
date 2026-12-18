@@ -13,7 +13,7 @@ export type AnimalSalida = {
   id: number;
   codigo: string;
   estado: string;
-  id_jaula: number | null;
+  id_recinto: number | null;
   categoria: string | null;
   raza: string | null;
 };
@@ -26,7 +26,7 @@ const SALIDAS = {
     estado: 'baja_venta',
   },
   mortalidad: {
-    registro: 'mortalidad',
+    registro: 'mortalidades',
     detalle: 'mortalidad_animales',
     fk: 'id_mortalidad',
     estado: 'baja_muerte',
@@ -41,7 +41,7 @@ export async function lockAnimals(
   estados: string[],
 ): Promise<{ animales: AnimalSalida[]; noDisponibles: number[] }> {
   const { rows } = await client.query(
-    `SELECT a.id, a.codigo, a.estado, a.id_jaula, c.nombre AS categoria, r.nombre AS raza
+    `SELECT a.id, a.codigo, a.estado, a.id_recinto, c.nombre AS categoria, r.nombre AS raza
        FROM animales a
        LEFT JOIN categorias c ON c.id = a.id_categoria
        LEFT JOIN razas r ON r.id = a.id_raza

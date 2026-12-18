@@ -21,7 +21,7 @@ const poblacion = async (farmId: number, fecha: string) => {
 const cargar = async (granja: number, codigo: string, extra: Record<string, unknown> = {}) => {
   const c = { fecha_nacimiento: null, estado: 'activo', fecha_baja: null, ...extra };
   const { rows } = await pool.query(
-    `INSERT INTO animales (id_granja, codigo, codigo_norm, sexo, id_jaula, fecha_nacimiento, estado, fecha_baja)
+    `INSERT INTO animales (id_granja, codigo, codigo_norm, sexo, id_recinto, fecha_nacimiento, estado, fecha_baja)
      VALUES ($1, $2, $2, 'H', $1, $3::date, $4, $5::date) RETURNING id`,
     [granja, codigo, c.fecha_nacimiento, c.estado, c.fecha_baja],
   );
@@ -76,9 +76,9 @@ test('las muertes, ventas y descartes salen desde su fecha de baja', opts, async
 test('una transferencia cambia la granja solo desde su fecha', opts, async () => {
   const id = await cargar(1, 'UH01', { fecha_nacimiento: '2025-01-10' });
   // La transferencia mueve el registro a la granja 2 y deja el movimiento.
-  await pool.query(`UPDATE animales SET id_granja = 2, id_jaula = 2 WHERE id = $1`, [id]);
+  await pool.query(`UPDATE animales SET id_granja = 2, id_recinto = 2 WHERE id = $1`, [id]);
   await pool.query(
-    `INSERT INTO movimientos (tipo, id_animal, id_granja_origen, id_granja_destino, id_jaula_origen, id_jaula_destino, fecha, motivo)
+    `INSERT INTO movimientos (tipo, id_animal, id_granja_origen, id_granja_destino, id_recinto_origen, id_recinto_destino, fecha, motivo)
      VALUES ('transfer', $1, 1, 2, 1, 2, '2026-02-01', 'prueba')`,
     [id],
   );

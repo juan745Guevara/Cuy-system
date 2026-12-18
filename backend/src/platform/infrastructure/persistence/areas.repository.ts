@@ -15,12 +15,12 @@ export class AreasRepository extends AreasRepositoryPort {
   async list(farmId: number) {
     const { rows } = await this.db.query(
       `SELECT a.*,
-              (SELECT COUNT(*)::int FROM recintos j WHERE j.id_area = a.id AND j.activa) AS jaulas,
+              (SELECT COUNT(*)::int FROM recintos j WHERE j.id_area = a.id AND j.activo) AS jaulas,
               (SELECT COUNT(*)::int FROM animales an
-                 JOIN recintos j ON j.id = an.id_jaula
+                 JOIN recintos j ON j.id = an.id_recinto
                 WHERE j.id_area = a.id AND an.estado = 'activo') AS animales
        FROM areas a
-       WHERE a.id_granja = $1 AND a.activa = true
+       WHERE a.id_granja = $1 AND a.activo = true
        ORDER BY a.nombre`,
       [farmId],
     );
@@ -41,7 +41,7 @@ export class AreasRepository extends AreasRepositoryPort {
     const { rows } = await this.db.query(
       `SELECT j.id, j.codigo, a.nombre AS area
          FROM recintos j
-         JOIN areas a ON a.id = j.id_area AND a.activa = true
+         JOIN areas a ON a.id = j.id_area AND a.activo = true
         WHERE j.id_granja = $1 AND j.id = ANY($2::int[])
           AND ($3::int IS NULL OR j.id_area <> $3::int)`,
       [farmId, jaulaIds, areaId],
@@ -59,9 +59,9 @@ export class AreasRepository extends AreasRepositoryPort {
     if (!jaulaIds.length) return;
     await client.query(
       `UPDATE recintos j SET id_area = $1, updated_at = NOW()
-        WHERE j.id_granja = $2 AND j.id = ANY($3::int[]) AND j.activa = true
+        WHERE j.id_granja = $2 AND j.id = ANY($3::int[]) AND j.activo = true
           AND (j.id_area IS NULL OR j.id_area = $1
-               OR EXISTS (SELECT 1 FROM areas a WHERE a.id = j.id_area AND a.activa = false))`,
+               OR EXISTS (SELECT 1 FROM areas a WHERE a.id = j.id_area AND a.activo = false))`,
       [areaId, farmId, jaulaIds],
     );
   }
@@ -71,17 +71,17 @@ export class AreasRepository extends AreasRepositoryPort {
     id: number;
     nombre: string;
     proposito: string;
-    activa?: boolean;
+    activo?: boolean;
     jaulaIds: number[];
   }) {
-    const { farmId, id, nombre, proposito, activa, jaulaIds } = params;
+    const { farmId, id, nombre, proposito, activo, jaulaIds } = params;
     const client = await this.db.connect();
     try {
       await client.query('BEGIN');
       const { rows } = await client.query(
-        `UPDATE areas SET nombre = $1, proposito = $2, activa = COALESCE($3, activa), updated_at = NOW()
+        `UPDATE areas SET nombre = $1, proposito = $2, activo = COALESCE($3, activo), updated_at = NOW()
          WHERE id = $4 AND id_granja = $5 RETURNING *`,
-        [nombre, proposito, activa ?? null, id, farmId],
+        [nombre, proposito, activo ?? null, id, farmId],
       );
       await this.setCages(client, id, farmId, jaulaIds);
       await client.query('COMMIT');
@@ -104,13 +104,13 @@ export class AreasRepository extends AreasRepositoryPort {
                   'capacidad_maxima', j.capacidad_maxima,
                   'ocupacion', (
                     SELECT COUNT(*)::int FROM animales an
-                    WHERE an.id_jaula = j.id AND an.estado = 'activo'
+                    WHERE an.id_recinto = j.id AND an.estado = 'activo'
                   )
                 )
               ) FILTER (WHERE j.id IS NOT NULL), '[]') AS jaulas
        FROM areas a
-       LEFT JOIN recintos j ON j.id_area = a.id AND j.activa = true
-       WHERE a.id_granja = $1 AND a.activa = true
+       LEFT JOIN recintos j ON j.id_area = a.id AND j.activo = true
+       WHERE a.id_granja = $1 AND a.activo = true
        GROUP BY a.id
        ORDER BY a.nombre`,
       [farmId],
@@ -163,7 +163,7 @@ export class AreasRepository extends AreasRepositoryPort {
         [id],
       );
       const { rows } = await client.query(
-        `UPDATE areas SET activa=false, updated_at=NOW() WHERE id=$1 AND id_granja=$2 RETURNING *`,
+        `UPDATE areas SET activo=false, updated_at=NOW() WHERE id=$1 AND id_granja=$2 RETURNING *`,
         [id, farmId],
       );
       await client.query('COMMIT');

@@ -24,7 +24,7 @@ export class AuthRepository extends AuthRepositoryPort {
 
   async findFarmsForSuperadmin() {
     const rows = await this.prisma.granja.findMany({
-      where: { activa: true },
+      where: { activo: true },
       orderBy: { nombre: 'asc' },
       select: {
         id: true,
@@ -45,7 +45,7 @@ export class AuthRepository extends AuthRepositoryPort {
     const rows = await this.prisma.usuarioGranja.findMany({
       where: {
         id_usuario: userId,
-        granja: { activa: true },
+        granja: { activo: true },
       },
       orderBy: { granja: { nombre: 'asc' } },
       select: {

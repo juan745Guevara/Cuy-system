@@ -18,10 +18,10 @@ export class RecintosRepository extends RecintosRepositoryPort {
     let sql = `
         SELECT j.*, a.nombre AS area, a.proposito,
                (SELECT COUNT(*)::int FROM animales an
-                 WHERE an.id_jaula = j.id AND an.estado = 'activo') AS ocupacion
+                 WHERE an.id_recinto = j.id AND an.estado = 'activo') AS ocupacion
         FROM recintos j
         LEFT JOIN areas a ON a.id = j.id_area
-        WHERE j.id_granja = $1 AND j.activa = true`;
+        WHERE j.id_granja = $1 AND j.activo = true`;
     if (idArea) {
       params.push(Number(idArea));
       sql += ` AND j.id_area = $2`;
@@ -34,12 +34,12 @@ export class RecintosRepository extends RecintosRepositoryPort {
   async occupancyRows(farmId: number) {
     const { rows } = await this.db.query(
       `SELECT a.id AS id_area, a.nombre AS area, a.proposito,
-                j.id AS id_jaula, j.codigo AS jaula, j.capacidad_maxima,
+                j.id AS id_recinto, j.codigo AS jaula, j.capacidad_maxima,
                 COUNT(an.id)::int AS ocupacion
          FROM areas a
-         LEFT JOIN recintos j ON j.id_area = a.id AND j.activa = true
-         LEFT JOIN animales an ON an.id_jaula = j.id AND an.estado = 'activo'
-         WHERE a.id_granja = $1 AND a.activa = true
+         LEFT JOIN recintos j ON j.id_area = a.id AND j.activo = true
+         LEFT JOIN animales an ON an.id_recinto = j.id AND an.estado = 'activo'
+         WHERE a.id_granja = $1 AND a.activo = true
          GROUP BY a.id, a.nombre, a.proposito, j.id, j.codigo, j.capacidad_maxima
          ORDER BY a.nombre, j.codigo`,
       [farmId],
@@ -49,7 +49,7 @@ export class RecintosRepository extends RecintosRepositoryPort {
 
   async findAreaInFarm(farmId: number, idArea: number) {
     const { rows } = await this.db.query(
-      `SELECT id FROM areas WHERE id = $1 AND id_granja = $2 AND activa = true`,
+      `SELECT id FROM areas WHERE id = $1 AND id_granja = $2 AND activo = true`,
       [idArea, farmId],
     );
     return rows[0] || null;
@@ -59,7 +59,7 @@ export class RecintosRepository extends RecintosRepositoryPort {
     const params: unknown[] = [farmId, codigoNorm];
     let sql = `
         SELECT j.id FROM recintos j
-        WHERE j.id_granja = $1 AND UPPER(REPLACE(j.codigo,' ','')) = $2 AND j.activa = true`;
+        WHERE j.id_granja = $1 AND UPPER(REPLACE(j.codigo,' ','')) = $2 AND j.activo = true`;
     if (excludeId) {
       params.push(excludeId);
       sql += ` AND j.id <> $3`;
@@ -113,7 +113,7 @@ export class RecintosRepository extends RecintosRepositoryPort {
 
   async deactivate(farmId: number, id: number) {
     const { rows } = await this.db.query(
-      `UPDATE recintos SET activa = false, updated_at = NOW()
+      `UPDATE recintos SET activo = false, updated_at = NOW()
          WHERE id = $1 AND id_granja = $2
          RETURNING *`,
       [id, farmId],
@@ -125,7 +125,7 @@ export class RecintosRepository extends RecintosRepositoryPort {
     const { rows } = await this.db.query(
       `SELECT an.*
          FROM animales an
-         JOIN recintos j ON j.id = an.id_jaula
+         JOIN recintos j ON j.id = an.id_recinto
          WHERE j.id = $1 AND j.id_granja = $2 AND an.estado = 'activo'
          ORDER BY an.codigo`,
       [jaulaId, farmId],

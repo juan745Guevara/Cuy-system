@@ -8,6 +8,7 @@ import SelectorAnimal from '@/components/SelectorAnimal';
 import { clearDraft, loadDraft, promedioPesos, saveDraft } from '@/lib/draftForm';
 import { fechaCorta, hoyLocal } from '@/lib/fechas';
 import { mensajeDeError } from '@/lib/errores';
+import { pesosDe } from '@/lib/pesos';
 import { Campo } from '@/components/Campo';
 import { BarraFiltros, FiltroFechas, FiltroTexto, SinResultados } from '@/components/BarraFiltros';
 import { useFiltros } from '@/lib/useFiltros';
@@ -18,21 +19,17 @@ const DRAFT_KEY = 'draft:partos';
 const emptyForm = () => ({
   id_hembra: '',
   id_empadre: '',
-  fecha_parto: hoyLocal(),
+  fecha: hoyLocal(),
   vivos_m: 0,
   vivos_h: 0,
   muertos: 0,
-  peso_m1: '',
-  peso_m2: '',
-  peso_m3: '',
-  peso_h1: '',
-  peso_h2: '',
-  peso_h3: '',
+  pesos_m: ['', '', ''],
+  pesos_h: ['', '', ''],
 });
 
 const numOrNull = (v) => (v === '' || v == null ? null : Number(v));
 
-type Empadre = { id: number; fecha_empadre: string; macho_codigo: string | null; ids_hembras: number[] };
+type Empadre = { id: number; fecha: string; macho_codigo: string | null; ids_hembras: number[] };
 
 /** Partos y camadas */
 const FILTROS = { texto: '', desde: '', hasta: '' };
@@ -45,7 +42,7 @@ const Partos = () => {
   const [empadres, setEmpadres] = useState<Empadre[]>([]);
   const [error, setError] = useState('');
   const [ok, setOk] = useState('');
-  const [form, setForm] = useState(() => loadDraft(DRAFT_KEY) || emptyForm());
+  const [form, setForm] = useState(() => ({ ...emptyForm(), ...loadDraft(DRAFT_KEY) }));
   /** Empadres en los que participó la hembra elegida, del más reciente al más antiguo. */
   const empadresDeHembra = empadres.filter((e) => (e.ids_hembras || []).includes(Number(form.id_hembra)));
 
@@ -73,15 +70,10 @@ const Partos = () => {
   }, [form]);
 
   const setField = (key, value) => setForm((f) => ({ ...f, [key]: value }));
+  const setPeso = (key: 'pesos_m' | 'pesos_h', i: number, value: string) =>
+    setForm((f) => ({ ...f, [key]: f[key].map((p: string, j: number) => (j === i ? value : p)) }));
 
-  const previewPromedio = promedioPesos(
-    form.peso_m1,
-    form.peso_m2,
-    form.peso_m3,
-    form.peso_h1,
-    form.peso_h2,
-    form.peso_h3
-  );
+  const previewPromedio = promedioPesos(...form.pesos_m, ...form.pesos_h);
 
   const crear = async (e) => {
     e.preventDefault();
@@ -98,16 +90,12 @@ const Partos = () => {
       await api.post('/cuyes/births', {
         id_hembra: Number(form.id_hembra),
         id_empadre: form.id_empadre ? Number(form.id_empadre) : null,
-        fecha_parto: form.fecha_parto,
+        fecha: form.fecha,
         vivos_m: vivosM,
         vivos_h: vivosH,
         muertos,
-        peso_m1: numOrNull(form.peso_m1),
-        peso_m2: numOrNull(form.peso_m2),
-        peso_m3: numOrNull(form.peso_m3),
-        peso_h1: numOrNull(form.peso_h1),
-        peso_h2: numOrNull(form.peso_h2),
-        peso_h3: numOrNull(form.peso_h3),
+        pesos_m: form.pesos_m.map(numOrNull),
+        pesos_h: form.pesos_h.map(numOrNull),
       });
       setOk('Parto registrado');
       clearDraft(DRAFT_KEY);
@@ -118,10 +106,7 @@ const Partos = () => {
     }
   };
 
-  const rowPromedio = (p) =>
-    promedioPesos(p.peso_m1, p.peso_m2, p.peso_m3, p.peso_h1, p.peso_h2, p.peso_h3);
-
-  const visibles = lista.filter((x) => contieneTexto(fl.texto, x.hembra_codigo) && enRango(x.fecha_parto, fl.desde, fl.hasta));
+  const visibles = lista.filter((x) => contieneTexto(fl.texto, x.hembra_codigo) && enRango(x.fecha, fl.desde, fl.hasta));
 
   return (
     <div style={s.wrap}>
@@ -147,8 +132,8 @@ const Partos = () => {
               style={s.input}
               type="date"
               required
-              value={form.fecha_parto}
-              onChange={(e) => setField('fecha_parto', e.target.value)}
+              value={form.fecha}
+              onChange={(e) => setField('fecha', e.target.value)}
             />
           </Campo>
           <Campo
@@ -165,7 +150,7 @@ const Partos = () => {
               <option value="">{form.id_hembra ? 'Sin empadre' : 'Elija antes la hembra'}</option>
               {empadresDeHembra.map((e) => (
                 <option key={e.id} value={e.id}>
-                  {fechaCorta(e.fecha_empadre)} · macho {e.macho_codigo || '—'}
+                  {fechaCorta(e.fecha)} · macho {e.macho_codigo || '—'}
                 </option>
               ))}
             </select>
@@ -203,32 +188,32 @@ const Partos = () => {
         </div>
         <p style={{ margin: '0.5rem 0 0.35rem', color: theme.muted }}>Pesos al nacer (g) — machos</p>
         <div style={s.rowCampos}>
-          {['peso_m1', 'peso_m2', 'peso_m3'].map((k, i) => (
-            <Campo key={k} etiqueta={`Macho ${i + 1}`} ancho={110}>
+          {form.pesos_m.map((peso: string, i: number) => (
+            <Campo key={i} etiqueta={`Macho ${i + 1}`} ancho={110}>
               <input
                 style={s.input}
                 type="number"
                 step="0.01"
                 min="0"
                 placeholder="g"
-                value={form[k]}
-                onChange={(e) => setField(k, e.target.value)}
+                value={peso}
+                onChange={(e) => setPeso('pesos_m', i, e.target.value)}
               />
             </Campo>
           ))}
         </div>
         <p style={{ margin: '0.5rem 0 0.35rem', color: theme.muted }}>Pesos al nacer (g) — hembras</p>
         <div style={s.rowCampos}>
-          {['peso_h1', 'peso_h2', 'peso_h3'].map((k, i) => (
-            <Campo key={k} etiqueta={`Hembra ${i + 1}`} ancho={110}>
+          {form.pesos_h.map((peso: string, i: number) => (
+            <Campo key={i} etiqueta={`Hembra ${i + 1}`} ancho={110}>
               <input
                 style={s.input}
                 type="number"
                 step="0.01"
                 min="0"
                 placeholder="g"
-                value={form[k]}
-                onChange={(e) => setField(k, e.target.value)}
+                value={peso}
+                onChange={(e) => setPeso('pesos_h', i, e.target.value)}
               />
             </Campo>
           ))}
@@ -261,19 +246,17 @@ const Partos = () => {
         </thead>
         <tbody>
           {visibles.map((p) => {
-            const prom = rowPromedio(p);
-            const pesM = [p.peso_m1, p.peso_m2, p.peso_m3].filter((x) => x != null).join(', ');
-            const pesH = [p.peso_h1, p.peso_h2, p.peso_h3].filter((x) => x != null).join(', ');
+            const prom = p.peso_promedio_nacimiento;
             return (
               <tr key={p.id}>
-                <td style={s.td}>{String(p.fecha_parto).slice(0, 10)}</td>
+                <td style={s.td}>{String(p.fecha).slice(0, 10)}</td>
                 <td style={s.td}>{p.hembra_codigo}</td>
                 <td style={s.td}>
                   {p.vivos_m}/{p.vivos_h}
                 </td>
                 <td style={s.td}>{p.muertos}</td>
-                <td style={s.td}>{pesM || '—'}</td>
-                <td style={s.td}>{pesH || '—'}</td>
+                <td style={s.td}>{pesosDe(p.pesos, 'M') || '—'}</td>
+                <td style={s.td}>{pesosDe(p.pesos, 'H') || '—'}</td>
                 <td style={s.td}>{prom != null ? `${prom} g` : '—'}</td>
               </tr>
             );
