@@ -176,6 +176,11 @@ La matriz está implementada en una sola tabla por lado: `backend/src/shared/aut
 - Las áreas y jaulas visibles son las de la **granja activa** (que ya implica la especie).
 - **Nada se elimina en silencio:** anular un registro deja constancia de quién lo hizo y cuándo (NUC-41).
 - Todo registro guarda **autor y fecha**, para trazabilidad.
+- **Una cuenta desactivada o con el rol cambiado pierde el acceso en la siguiente petición**, sin esperar a que venza su sesión.
+- **Un admin solo agrega o quita de su granja las cuentas que administra** (las que él creó); el superadmin no tiene ese límite.
+- **La auditoría no guarda ni muestra hashes de contraseña.**
+- **Los registros de auditoría sin granja** (inicios de sesión, cambios de granjas) **son solo del superadmin**; un admin ve los de sus granjas. Hoy el superadmin no tiene pantalla de auditoría (sección 4), así que se consultan en la base de datos.
+- **Sin el permiso `ventas_consultar`** no se ven la pantalla ni la fase de ventas, ni las transferencias entre granjas en los historiales. El resumen mensual de inventario sí muestra sus totales, y la ficha del animal, si fue vendido.
 
 ---
 

@@ -98,7 +98,10 @@ export class FarmsController {
   @Put(':id/users')
   @UseGuards(JwtAuthGuard, LoadUserFarmsGuard, RolesGuard)
   @Roles(...PERMISOS.granjas_asignar_usuarios)
-  @ApiOperation({ summary: 'Reemplazar los usuarios asignados a la granja' })
+  @ApiOperation({
+    summary: 'Reemplazar los usuarios asignados a la granja',
+    description: 'El administrador solo puede agregar o quitar las cuentas que creó.',
+  })
   @ApiJsonBody({ usuario_ids: 'integer[]' }, ['usuario_ids'])
   async assignUsers(
     @CurrentUser() user: AuthUser,

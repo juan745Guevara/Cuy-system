@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { FASES, nombreDelMes } from '../src/lib/flujo.ts';
+import { FASES, fasesVisibles, nombreDelMes } from '../src/lib/flujo.ts';
 import { RUTAS_PRINCIPALES, SECCION_DE, seccionDeRuta } from '../src/lib/rutas.ts';
 
 test('cada paso del flujo lleva a una pantalla declarada y con ícono', () => {
@@ -16,6 +16,11 @@ test('cada paso del flujo lleva a una pantalla declarada y con ícono', () => {
 test('el flujo tiene las tres fases del resumen y es una sección propia', () => {
   assert.deepEqual(FASES.map((f) => f.id), ['fase_crianza', 'fase_reproduccion', 'fase_ventas']);
   assert.equal(seccionDeRuta('/flujo'), '/flujo');
+});
+
+test('sin acceso a ventas no se muestra la fase de ventas', () => {
+  assert.deepEqual(fasesVisibles(false).map((f) => f.id), ['fase_crianza', 'fase_reproduccion']);
+  assert.deepEqual(fasesVisibles(true), FASES);
 });
 
 test('nombre del mes en español', () => {

@@ -83,6 +83,11 @@ export const FASES: Fase[] = [
   },
 ];
 
+/** Sin acceso a ventas, el resumen no trae `fase_ventas`: la fase se oculta en vez de mostrar ceros. */
+export function fasesVisibles(conVentas: boolean): Fase[] {
+  return conVentas ? FASES : FASES.filter((f) => f.id !== 'fase_ventas');
+}
+
 /** «2026-12» → «diciembre de 2026». */
 export function nombreDelMes(mes: string): string {
   const [anio, m] = mes.split('-').map(Number);

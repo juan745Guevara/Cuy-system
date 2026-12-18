@@ -7,9 +7,9 @@ import { ProcesosRepositoryPort } from '../domain/ports/procesos.repository.port
 export class ProcesosService {
   constructor(private readonly repository: ProcesosRepositoryPort) {}
 
-  async resumen(farmId: number) {
+  async resumen(farmId: number, conVentas = true) {
     try {
-      return ok(await this.repository.resumenFases(farmId, hoyEnZona()));
+      return ok(await this.repository.resumenFases(farmId, hoyEnZona(), conVentas));
     } catch (err) {
       return fromError(err);
     }

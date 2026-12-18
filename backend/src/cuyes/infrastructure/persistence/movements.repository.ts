@@ -152,7 +152,7 @@ export class MovementsRepository extends MovementsRepositoryPort {
         client.release();
       }
     }
-  async animalHistory(animalId, farmId) {
+  async animalHistory(animalId, farmId, conTransferencias = true) {
       const { rows } = await this.db.query(
         `SELECT m.*,
                 jo.codigo AS jaula_origen, ao.nombre AS area_origen,
@@ -167,8 +167,9 @@ export class MovementsRepository extends MovementsRepositoryPort {
          LEFT JOIN granjas gd ON gd.id = m.id_granja_destino
          WHERE m.id_animal = $1
            AND (m.id_granja_origen = $2 OR m.id_granja_destino = $2)
+           AND ($3::boolean OR m.tipo <> 'transfer')
          ORDER BY m.fecha DESC, m.id DESC`,
-        [animalId, farmId]
+        [animalId, farmId, conTransferencias]
       );
       return rows;
     }
@@ -221,7 +222,7 @@ export class MovementsRepository extends MovementsRepositoryPort {
       );
       return rows;
     }
-  async cageHistory(jaulaId, fecha, farmId) {
+  async cageHistory(jaulaId, fecha, farmId, conTransferencias = true) {
       const { rows } = await this.db.query(
         `SELECT m.*, an.codigo,
                 jo.codigo AS jaula_origen, ao.nombre AS area_origen,
@@ -235,13 +236,14 @@ export class MovementsRepository extends MovementsRepositoryPort {
          WHERE (m.id_recinto_origen = $1 OR m.id_recinto_destino = $1)
            AND m.fecha <= $2::date
            AND (m.id_granja_origen = $3 OR m.id_granja_destino = $3)
+           AND ($4::boolean OR m.tipo <> 'transfer')
          ORDER BY m.fecha DESC, m.id DESC
          LIMIT 100`,
-        [jaulaId, fecha, farmId]
+        [jaulaId, fecha, farmId, conTransferencias]
       );
       return rows;
     }
-  async listRecent(farmId) {
+  async listRecent(farmId, conTransferencias = true) {
       const { rows } = await this.db.query(
         `SELECT m.*, an.codigo,
                 jo.codigo AS jaula_origen, jd.codigo AS jaula_destino
@@ -249,10 +251,11 @@ export class MovementsRepository extends MovementsRepositoryPort {
          JOIN animales an ON an.id = m.id_animal
          LEFT JOIN recintos jo ON jo.id = m.id_recinto_origen
          LEFT JOIN recintos jd ON jd.id = m.id_recinto_destino
-         WHERE m.id_granja_origen = $1 OR m.id_granja_destino = $1
+         WHERE (m.id_granja_origen = $1 OR m.id_granja_destino = $1)
+           AND ($2::boolean OR m.tipo <> 'transfer')
          ORDER BY m.fecha DESC, m.id DESC
          LIMIT 200`,
-        [farmId]
+        [farmId, conTransferencias]
       );
       return rows;
     }

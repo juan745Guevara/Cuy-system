@@ -159,7 +159,17 @@ export class FarmsService {
       return fail('No tiene acceso a esa granja', 403);
     }
     if (!(await this.repository.findById(farmId))) return fail('Granja no encontrada', 404);
-    const ids = (usuario_ids || []).map(Number);
+    const ids = [...new Set((usuario_ids || []).map(Number))];
+    const actuales: number[] = await this.repository.findFarmUserIds(farmId);
+    const cambian = [
+      ...ids.filter((id) => !actuales.includes(id)),
+      ...actuales.filter((id) => !ids.includes(id)),
+    ];
+    const cuentas: { id: number; created_by: number | null }[] = await this.repository.findUsersByIds(cambian);
+    if (cuentas.length !== cambian.length) return fail('Uno o más usuarios no existen', 400);
+    if (userRol !== 'superadmin' && cuentas.some((c) => c.created_by !== userId)) {
+      return fail('Solo puede agregar o quitar de la granja las cuentas que usted creó', 403);
+    }
     await this.repository.assignUsers(farmId, ids);
     await this.audit.write({
       userId,

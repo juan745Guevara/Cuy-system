@@ -34,8 +34,12 @@ export class AuditController {
   @Get()
   @Roles(...PERMISOS.auditoria)
   @ApiOperation({ summary: 'Bitácora de auditoría de la granja' })
-  async list(@FarmId() farmId: number, @Query() query: Record<string, string>) {
-    return unwrapServiceResult(await this.auditService.list(farmId, query));
+  async list(
+    @FarmId() farmId: number,
+    @CurrentUser() user: AuthUser,
+    @Query() query: Record<string, string>,
+  ) {
+    return unwrapServiceResult(await this.auditService.list(farmId, query, user.rol));
   }
 
   @Post('void/mortality/:id')

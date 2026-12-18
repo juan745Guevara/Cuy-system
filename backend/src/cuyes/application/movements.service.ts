@@ -231,10 +231,10 @@ export class MovementsService {
         return fromError(err);
       }
     }
-    async animalHistory({ farmId, animalId }) {
-      return ok(await this.repository.animalHistory(animalId, farmId));
+    async animalHistory({ farmId, animalId, conTransferencias = true }) {
+      return ok(await this.repository.animalHistory(animalId, farmId, conTransferencias));
     }
-    async cageHistory({ farmId, jaulaId, query }) {
+    async cageHistory({ farmId, jaulaId, query, conTransferencias = true }) {
       const fecha = query?.fecha || hoyISO();
       const jaula = await this.repository.findCageInFarm(jaulaId, farmId);
       if (!jaula) return fail('Jaula no encontrada', 404);
@@ -242,7 +242,7 @@ export class MovementsService {
       const [actuales, enFecha, historial] = await Promise.all([
         this.repository.currentAnimalsInCage(jaulaId, farmId),
         this.repository.animalsOnDate(jaulaId, fecha, farmId),
-        this.repository.cageHistory(jaulaId, fecha, farmId),
+        this.repository.cageHistory(jaulaId, fecha, farmId, conTransferencias),
       ]);
 
       return ok({
@@ -253,8 +253,8 @@ export class MovementsService {
         historial
       });
     }
-    async list(farmId) {
-      return ok(await this.repository.listRecent(farmId));
+    async list(farmId, conTransferencias = true) {
+      return ok(await this.repository.listRecent(farmId, conTransferencias));
     }
     async listOvercapacity(farmId) {
       return ok(await this.repository.listOvercapacity(farmId));
