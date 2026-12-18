@@ -20,6 +20,7 @@ import { AuthUser } from '../../../shared/auth/auth-user.types';
 import { unwrapServiceResult } from '../../../shared/http/service-result';
 import { AREAS_SERVICE } from '../../platform.tokens';
 import { IdPipe } from '../../../shared/http/id.pipe';
+import { PERMISOS } from '../../../shared/auth/permisos';
 
 @ApiTags('Áreas')
 @Controller('areas')
@@ -41,7 +42,7 @@ export class AreasController {
 
   @Post()
   @UseGuards(RolesGuard)
-  @Roles('superadmin', 'admin', 'encargado')
+  @Roles(...PERMISOS.estructura_administrar)
   @ApiOperation({
     summary: 'Crear área',
     description:
@@ -64,7 +65,7 @@ export class AreasController {
 
   @Patch(':id')
   @UseGuards(RolesGuard)
-  @Roles('superadmin', 'admin', 'encargado')
+  @Roles(...PERMISOS.estructura_administrar)
   @ApiOperation({
     summary: 'Editar área',
     description:
@@ -88,7 +89,7 @@ export class AreasController {
 
   @Patch(':id/deactivate')
   @UseGuards(RolesGuard)
-  @Roles('superadmin', 'admin', 'encargado')
+  @Roles(...PERMISOS.estructura_administrar)
   @ApiOperation({ summary: 'Eliminar área (borrado lógico; sus jaulas quedan sin área)' })
   async deactivate(
     @FarmId() farmId: number,

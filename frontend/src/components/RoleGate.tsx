@@ -4,35 +4,16 @@ import { usePathname } from 'next/navigation';
 import { Navigate } from '@/lib/navigation';
 import type { ReactNode } from 'react';
 import type { UserRole } from '@/types/auth';
-import {
-  isSuperadmin,
-  isSuperadminRouteAllowed,
-  SUPERADMIN_HOME,
-} from '@/lib/roles';
+import { inicioDe, puedeVerRuta } from '@/lib/permisos';
 
-/** Restricts admin-only routes (replaces nested RoleRoute). */
-export default function RoleGate({
-  children,
-  paths,
-  roles,
-  userRole,
-}: {
-  children: ReactNode;
-  paths: string[];
-  roles: UserRole[];
-  userRole?: UserRole;
-}) {
+/**
+ * Protege las rutas según la tabla de permisos (lib/permisos.ts): si el rol no puede ver la
+ * pantalla, lo lleva a su pantalla de inicio. El backend igual responde 403.
+ */
+export default function RoleGate({ children, userRole }: { children: ReactNode; userRole?: UserRole }) {
   const pathname = usePathname() || '/';
-
-  if (isSuperadmin(userRole) && !isSuperadminRouteAllowed(pathname)) {
-    return <Navigate to={SUPERADMIN_HOME} replace />;
-  }
-
-  const restricted = paths.some(
-    (p) => pathname === p || pathname.startsWith(`${p}/`),
-  );
-  if (restricted && userRole && !roles.includes(userRole)) {
-    return <Navigate to="/dashboard" replace />;
+  if (userRole && !puedeVerRuta(userRole, pathname)) {
+    return <Navigate to={inicioDe(userRole)} replace />;
   }
   return children;
 }

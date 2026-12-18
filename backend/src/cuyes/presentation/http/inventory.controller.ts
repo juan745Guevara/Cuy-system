@@ -11,6 +11,7 @@ import { UserFarm } from '../../../shared/auth/auth-user.types';
 import { unwrapServiceResult } from '../../../shared/http/service-result';
 import { FarmScope } from '../../../shared/decorators/farm-scope.decorator';
 import { INVENTORY_SERVICE } from '../../cuyes.tokens';
+import { PERMISOS } from '../../../shared/auth/permisos';
 
 @ApiTags('Cuyes · Inventario')
 @Controller('cuyes/inventory')
@@ -63,7 +64,7 @@ export class InventoryController {
 
   @Post('counts')
   @UseGuards(RolesGuard)
-  @Roles('superadmin', 'admin', 'encargado', 'supervisor', 'auxiliar')
+  @Roles(...PERMISOS.inventario_contar)
   @ApiOperation({ summary: 'Registrar conteo físico de una jaula y conciliarlo con el sistema' })
   @ApiJsonBody(
     {
@@ -87,6 +88,8 @@ export class InventoryController {
   }
 
   @Get('consolidated')
+  @UseGuards(RolesGuard)
+  @Roles(...PERMISOS.consolidado_consultar)
   @ApiOperation({ summary: 'Inventario consolidado de todas las granjas del usuario' })
   async consolidated(
     @UserFarms() userFarms: UserFarm[],

@@ -16,6 +16,7 @@ import { AuthUser } from '../../../shared/auth/auth-user.types';
 import { unwrapServiceResult } from '../../../shared/http/service-result';
 import { FarmScope } from '../../../shared/decorators/farm-scope.decorator';
 import { MORTALITY_SERVICE } from '../../platform.tokens';
+import { PERMISOS } from '../../../shared/auth/permisos';
 
 @ApiTags('Mortalidad')
 @Controller('mortality')
@@ -31,7 +32,7 @@ export class MortalityController {
 
   @Post()
   @UseGuards(RolesGuard)
-  @Roles('superadmin', 'admin', 'encargado', 'auxiliar')
+  @Roles(...PERMISOS.mortalidad_registrar)
   @ApiOperation({ summary: 'Registrar mortalidad de uno o varios animales' })
   @ApiJsonBody(
     {

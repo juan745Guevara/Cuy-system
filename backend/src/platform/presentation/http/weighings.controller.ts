@@ -20,6 +20,7 @@ import { unwrapServiceResult } from '../../../shared/http/service-result';
 import { FarmScope } from '../../../shared/decorators/farm-scope.decorator';
 import { WEIGHINGS_SERVICE } from '../../platform.tokens';
 import { IdPipe } from '../../../shared/http/id.pipe';
+import { PERMISOS } from '../../../shared/auth/permisos';
 
 @ApiTags('Pesajes')
 @Controller('weighings')
@@ -57,7 +58,7 @@ export class WeighingsController {
 
   @Post('batch')
   @UseGuards(RolesGuard)
-  @Roles('superadmin', 'admin', 'encargado', 'auxiliar', 'supervisor')
+  @Roles(...PERMISOS.pesajes_registrar)
   @ApiOperation({ summary: 'Registrar pesajes por lote' })
   @ApiJsonBody(
     {
@@ -83,7 +84,7 @@ export class WeighingsController {
 
   @Post()
   @UseGuards(RolesGuard)
-  @Roles('superadmin', 'admin', 'encargado', 'auxiliar', 'supervisor')
+  @Roles(...PERMISOS.pesajes_registrar)
   @ApiOperation({ summary: 'Registrar pesaje individual' })
   @ApiJsonBody(
     {
@@ -106,7 +107,7 @@ export class WeighingsController {
 
   @Put('ranges')
   @UseGuards(RolesGuard)
-  @Roles('superadmin', 'admin', 'encargado')
+  @Roles(...PERMISOS.configurar)
   @ApiOperation({
     summary: 'Actualizar rangos de peso',
     description: 'Objeto con una entrada por categoría: `{ "<categoria>": { "min": number, "max": number } }`.',

@@ -13,6 +13,8 @@ import { BarraFiltros, FiltroTexto } from '@/components/BarraFiltros';
 import { useFiltros } from '@/lib/useFiltros';
 import { contieneTexto } from '@/lib/filtros';
 
+import { puede } from '@/lib/permisos';
+import { usePuede } from '@/components/SoloSi';
 type Alerta = {
   key: string;
   tipo: string;
@@ -44,7 +46,8 @@ const FILTROS = { tipo: '', texto: '' };
 
 const Alertas = () => {
   const { user } = useAuth();
-  const admin = user?.rol === 'superadmin' || user?.rol === 'admin' || user?.rol === 'supervisor';
+  const admin = puede(user?.rol, 'configurar');
+  const p = usePuede();
   const [datos, setDatos] = useState<Respuesta>({});
   const [error, setError] = useState('');
   const [ok, setOk] = useState('');
@@ -158,9 +161,11 @@ const Alertas = () => {
                           {TIPOS[a.tipo]?.accion || 'Abrir'} →
                         </Link>
                       )}
-                      <button type="button" style={{ ...s.btnRow, ...s.btnRowDanger }} onClick={() => descartar(a)}>
-                        Descartar
-                      </button>
+                      {p('alertas_atender') && (
+                        <button type="button" style={{ ...s.btnRow, ...s.btnRowDanger }} onClick={() => descartar(a)}>
+                          Descartar
+                        </button>
+                      )}
                     </div>
                   )}
                 </article>

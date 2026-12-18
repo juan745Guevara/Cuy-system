@@ -20,6 +20,7 @@ import { unwrapServiceResult } from '../../../shared/http/service-result';
 import { FarmScope } from '../../../shared/decorators/farm-scope.decorator';
 import { RANKING_SERVICE } from '../../cuyes.tokens';
 import { IdPipe } from '../../../shared/http/id.pipe';
+import { PERMISOS } from '../../../shared/auth/permisos';
 
 @ApiTags('Cuyes · Ranking')
 @Controller('cuyes/ranking')
@@ -41,7 +42,7 @@ export class RankingController {
 
   @Put('config')
   @UseGuards(RolesGuard)
-  @Roles('superadmin', 'admin', 'supervisor')
+  @Roles(...PERMISOS.configurar)
   @ApiOperation({ summary: 'Actualizar la ponderación de los criterios del ranking' })
   @ApiJsonBody({
     ponderacion_partos: { type: 'number', example: 20 },
@@ -64,7 +65,7 @@ export class RankingController {
 
   @Post(':id_animal/mark')
   @UseGuards(RolesGuard)
-  @Roles('superadmin', 'admin', 'encargado', 'supervisor')
+  @Roles(...PERMISOS.alertas_atender)
   @ApiOperation({ summary: 'Marcar un reproductor para descarte o reemplazo' })
   @ApiJsonBody(
     { accion: { type: 'string', enum: ['descarte', 'reemplazo'] } },

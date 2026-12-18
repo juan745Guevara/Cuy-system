@@ -4,6 +4,8 @@ import React, { useMemo, useState, type CSSProperties, type ReactNode } from 're
 import { useNavigate } from '@/lib/navigation';
 import { page as s, theme } from '@/lib/ui';
 import type { Tarjeta } from '@/lib/rutas';
+import { useAuth } from '@/context/AuthContext';
+import { puedeVerRuta } from '@/lib/permisos';
 import IconoRuta from './IconoRuta';
 
 type Props = {
@@ -31,8 +33,11 @@ const normalizar = (t: string) =>
     .replace(/[̀-ͯ]/g, '');
 
 /** Pantalla de sección: título, buscador opcional y tarjetas que llevan a cada subpágina. */
-const Hub = ({ titulo, subtitulo, tarjetas, desde, buscador, conCategorias, accion = 'Abrir', aviso }: Props) => {
+const Hub = ({ titulo, subtitulo, tarjetas: todas, desde, buscador, conCategorias, accion = 'Abrir', aviso }: Props) => {
   const navigate = useNavigate();
+  const { user } = useAuth();
+  // Solo las pantallas que el rol puede abrir (lib/permisos.ts).
+  const tarjetas = useMemo(() => todas.filter((t) => puedeVerRuta(user?.rol, t.path)), [todas, user?.rol]);
   const [query, setQuery] = useState('');
   const [categoria, setCategoria] = useState(TODAS);
 

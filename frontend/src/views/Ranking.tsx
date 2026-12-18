@@ -6,6 +6,8 @@ import { page as s } from '@/lib/ui';
 import { useAuth } from '../context/AuthContext';
 import { mensajeDeError } from '@/lib/errores';
 
+import { puede } from '@/lib/permisos';
+import { usePuede } from '@/components/SoloSi';
 /** Ranking de reproductores · ponderación de indicadores · descarte/reemplazo */
 /** Peso de cada dato en el puntaje (ranking.service.ts). La mortalidad resta. */
 const PONDERACION: Array<[string, string]> = [
@@ -20,7 +22,8 @@ const PONDERACION: Array<[string, string]> = [
 
 const Ranking = () => {
   const { user } = useAuth();
-  const admin = user?.rol === 'superadmin' || user?.rol === 'admin' || user?.rol === 'supervisor';
+  const admin = puede(user?.rol, 'configurar');
+  const p = usePuede();
   const [sexo, setSexo] = useState('H');
   const [ranking, setRanking] = useState([]);
   const [config, setConfig] = useState(null);
@@ -140,12 +143,16 @@ const Ranking = () => {
                   : `empadres ${r.empadres} · preñez ${r.pct_prenez}% · camada ${r.camada_promedio}`}
               </td>
               <td style={s.td}>
-                <button type="button" style={s.btnGhost} onClick={() => mark(r.id, 'reemplazo')}>
-                  Reemplazo
-                </button>{' '}
-                <button type="button" style={s.btnDanger} onClick={() => mark(r.id, 'descarte')}>
-                  Descarte
-                </button>
+                {p('alertas_atender') && (
+                  <button type="button" style={s.btnGhost} onClick={() => mark(r.id, 'reemplazo')}>
+                    Reemplazo
+                  </button>
+                )}{' '}
+                {p('alertas_atender') && (
+                  <button type="button" style={s.btnDanger} onClick={() => mark(r.id, 'descarte')}>
+                    Descarte
+                  </button>
+                )}
               </td>
             </tr>
           ))}

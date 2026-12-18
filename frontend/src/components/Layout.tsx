@@ -7,6 +7,7 @@ import { useAuth } from '../context/AuthContext';
 import { theme } from '@/lib/ui';
 import api from '@/lib/api';
 import { isSuperadmin } from '@/lib/roles';
+import { puedeVerRuta } from '@/lib/permisos';
 import { RUTAS_PRINCIPALES, SECCION_DE, seccion, seccionDeRuta } from '@/lib/rutas';
 
 const icons = {
@@ -183,7 +184,10 @@ const Layout = ({ children }) => {
   const location = useLocation();
   const granja = (granjas || []).find((g) => g.id === granjaActiva);
   const superadmin = isSuperadmin(user?.rol);
-  const activeNavSections = superadmin ? superadminNavSections : navSections;
+  // Cada entrada del menú aparece solo si el rol puede abrir esa pantalla (lib/permisos.ts).
+  const activeNavSections = (superadmin ? superadminNavSections : navSections)
+    .map((sec) => ({ ...sec, items: sec.items.filter((i) => puedeVerRuta(user?.rol, i.to)) }))
+    .filter((sec) => sec.items.length > 0);
   const activeMainNavItems = activeNavSections.flatMap((s) => s.items);
 
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem('sidebarCollapsed') === '1');

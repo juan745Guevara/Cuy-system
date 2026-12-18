@@ -12,6 +12,7 @@ import { Campo } from '@/components/Campo';
 import { BarraFiltros } from '@/components/BarraFiltros';
 import { confirmar as pedirConfirmacion } from '@/components/Confirmaciones';
 
+import { usePuede } from '@/components/SoloSi';
 const DRAFT_KEY = 'draft:empadres:wizard';
 
 const emptyForm = () => ({
@@ -36,6 +37,7 @@ type Resultado = {
 };
 
 const Empadres = () => {
+  const p = usePuede();
   const [step, setStep] = useState(1);
   const [loading, setLoading] = useState(false);
   const [hembras, setHembras] = useState<AnimalListado[]>([]);
@@ -179,7 +181,7 @@ const Empadres = () => {
         </div>
       </div>
 
-      {step === 1 && (
+      {p('reproduccion_registrar') && step === 1 && (
         <div style={s.card}>
           <div style={s.rowCampos}>
             <Campo etiqueta="Fecha del empadre" obligatorio ancho={150}>
@@ -318,7 +320,7 @@ const Empadres = () => {
         </div>
       )}
 
-      {step === 2 && (
+      {p('reproduccion_registrar') && step === 2 && (
         <div style={s.card}>
           <h3 style={{ marginTop: 0 }}>Confirmación de datos de empadre</h3>
           <div style={{ marginBottom: '0.75rem' }}>
@@ -370,7 +372,7 @@ const Empadres = () => {
         </div>
       )}
 
-      {step === 3 && (
+      {p('reproduccion_registrar') && step === 3 && (
         <div style={s.card}>
           <h3 style={{ marginTop: 0 }}>Resultados / Resumen</h3>
           {result ? (

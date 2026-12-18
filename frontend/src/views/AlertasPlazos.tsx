@@ -8,12 +8,13 @@ import { useAuth } from '../context/AuthContext';
 import { mensajeDeError } from '@/lib/errores';
 import { DIAS_MAX, DIAS_MIN, PLAZOS, nombrePlazo } from '@/lib/plazos';
 
+import { puede } from '@/lib/permisos';
 type Config = { tipo: string; dias: number | string; activo?: boolean };
 
 /** Configuración de plazos del ciclo biológico (admin). */
 const AlertasPlazos = () => {
   const { user } = useAuth();
-  const admin = user?.rol === 'superadmin' || user?.rol === 'admin' || user?.rol === 'supervisor';
+  const admin = puede(user?.rol, 'configurar');
   const [config, setConfig] = useState<Config[]>([]);
   const [error, setError] = useState('');
   const [ok, setOk] = useState('');

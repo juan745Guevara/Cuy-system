@@ -13,6 +13,7 @@ import { BarraFiltros, FiltroFechas, FiltroTexto, SinResultados } from '@/compon
 import { useFiltros } from '@/lib/useFiltros';
 import { contieneTexto, enRango } from '@/lib/filtros';
 
+import { SoloSi } from '@/components/SoloSi';
 const DRAFT_KEY = 'draft:mortalidad';
 
 const emptyForm = () => ({
@@ -102,48 +103,50 @@ const Mortalidad = () => {
       {error && <div style={s.error}>{error}</div>}
       {ok && <div style={s.ok}>{ok}</div>}
 
-      <form onSubmit={crear} style={{ ...s.cardRow, alignItems: 'flex-end' }}>
-        <SelectorAnimales
-          animales={animales}
-          value={form.id_animales}
-          onChange={(id_animales) => setForm((f) => ({ ...f, id_animales }))}
-        />
-        <Campo etiqueta="Fecha" obligatorio ancho={150}>
-          <input
-            style={s.input}
-            type="date"
-            required
-            value={form.fecha}
-            onChange={(e) => setForm({ ...form, fecha: e.target.value })}
+      <SoloSi permiso="mortalidad_registrar" aviso="Su rol solo permite consultar esta información.">
+        <form onSubmit={crear} style={{ ...s.cardRow, alignItems: 'flex-end' }}>
+          <SelectorAnimales
+            animales={animales}
+            value={form.id_animales}
+            onChange={(id_animales) => setForm((f) => ({ ...f, id_animales }))}
           />
-        </Campo>
-        <Campo etiqueta="Jaula">
-          <select
-            style={s.select}
-            value={form.id_recinto}
-            onChange={(e) => setForm({ ...form, id_recinto: e.target.value })}
-          >
-            <option value="">La del animal</option>
-            {jaulas.map((j) => (
-              <option key={j.id} value={j.id}>
-                {j.area ? `${j.area} / ` : ''}
-                {j.codigo}
-              </option>
-            ))}
-          </select>
-        </Campo>
-        <Campo etiqueta="Causa" ancho={200}>
-          <input
-            style={s.input}
-            placeholder="Ej. neumonía"
-            value={form.causa}
-            onChange={(e) => setForm({ ...form, causa: e.target.value })}
-          />
-        </Campo>
-        <button type="submit" style={s.btn}>
-          Registrar
-        </button>
-      </form>
+          <Campo etiqueta="Fecha" obligatorio ancho={150}>
+            <input
+              style={s.input}
+              type="date"
+              required
+              value={form.fecha}
+              onChange={(e) => setForm({ ...form, fecha: e.target.value })}
+            />
+          </Campo>
+          <Campo etiqueta="Jaula">
+            <select
+              style={s.select}
+              value={form.id_recinto}
+              onChange={(e) => setForm({ ...form, id_recinto: e.target.value })}
+            >
+              <option value="">La del animal</option>
+              {jaulas.map((j) => (
+                <option key={j.id} value={j.id}>
+                  {j.area ? `${j.area} / ` : ''}
+                  {j.codigo}
+                </option>
+              ))}
+            </select>
+          </Campo>
+          <Campo etiqueta="Causa" ancho={200}>
+            <input
+              style={s.input}
+              placeholder="Ej. neumonía"
+              value={form.causa}
+              onChange={(e) => setForm({ ...form, causa: e.target.value })}
+            />
+          </Campo>
+          <button type="submit" style={s.btn}>
+            Registrar
+          </button>
+        </form>
+      </SoloSi>
 
       <BarraFiltros activos={flt.activos} onLimpiar={flt.limpiar} resultados={visibles.length}>
         <FiltroTexto etiqueta="Buscar animal o causa" placeholder="Buscar código o causa…" valor={fl.texto} onCambio={(v) => flt.poner('texto', v)} />

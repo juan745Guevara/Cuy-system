@@ -9,6 +9,7 @@ import { BarraFiltros, FiltroFechas, FiltroTexto, SinResultados } from '@/compon
 import { useFiltros } from '@/lib/useFiltros';
 import { contieneTexto } from '@/lib/filtros';
 
+import { SoloSi } from '@/components/SoloSi';
 /** Ruta de la API para anular cada tipo de registro. */
 const RUTA_ANULAR = { mortalidad: 'mortality', venta: 'sale' };
 
@@ -65,41 +66,43 @@ const Auditoria = () => {
       {error && <div style={s.error}>{error}</div>}
       {ok && <div style={s.ok}>{ok}</div>}
 
-      <form onSubmit={enviarAnular} style={{ ...s.cardRow, alignItems: 'flex-end' }}>
-        <Campo etiqueta="Registro de" obligatorio ancho={140}>
-          <select
-            style={s.select}
-            value={anular.tipo}
-            onChange={(e) => setAnular({ ...anular, tipo: e.target.value })}
-          >
-            <option value="mortalidad">Mortalidad</option>
-            <option value="venta">Venta</option>
-          </select>
-        </Campo>
-        <Campo etiqueta="N.º de registro" obligatorio ancho={130}>
-          <input
-            style={s.input}
-            required
-            type="number"
-            min="1"
-            placeholder="Ej. 12"
-            value={anular.id}
-            onChange={(e) => setAnular({ ...anular, id: e.target.value })}
-          />
-        </Campo>
-        <Campo etiqueta="Motivo de la anulación" obligatorio ancho={220}>
-          <input
-            style={s.input}
-            required
-            placeholder="Ej. registro duplicado"
-            value={anular.motivo}
-            onChange={(e) => setAnular({ ...anular, motivo: e.target.value })}
-          />
-        </Campo>
-        <button type="submit" style={s.btn}>
-          Anular
-        </button>
-      </form>
+      <SoloSi permiso="auditoria" aviso="Su rol solo permite consultar esta información.">
+        <form onSubmit={enviarAnular} style={{ ...s.cardRow, alignItems: 'flex-end' }}>
+          <Campo etiqueta="Registro de" obligatorio ancho={140}>
+            <select
+              style={s.select}
+              value={anular.tipo}
+              onChange={(e) => setAnular({ ...anular, tipo: e.target.value })}
+            >
+              <option value="mortalidad">Mortalidad</option>
+              <option value="venta">Venta</option>
+            </select>
+          </Campo>
+          <Campo etiqueta="N.º de registro" obligatorio ancho={130}>
+            <input
+              style={s.input}
+              required
+              type="number"
+              min="1"
+              placeholder="Ej. 12"
+              value={anular.id}
+              onChange={(e) => setAnular({ ...anular, id: e.target.value })}
+            />
+          </Campo>
+          <Campo etiqueta="Motivo de la anulación" obligatorio ancho={220}>
+            <input
+              style={s.input}
+              required
+              placeholder="Ej. registro duplicado"
+              value={anular.motivo}
+              onChange={(e) => setAnular({ ...anular, motivo: e.target.value })}
+            />
+          </Campo>
+          <button type="submit" style={s.btn}>
+            Anular
+          </button>
+        </form>
+      </SoloSi>
 
       <BarraFiltros activos={activos} onLimpiar={limpiar} resultados={visibles.length}>
         <select style={s.select} aria-label="Filtrar por entidad" value={entidad} onChange={(e) => poner('entidad', e.target.value)}>

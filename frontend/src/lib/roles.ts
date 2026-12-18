@@ -1,16 +1,12 @@
 import type { UserRole } from '@/types/auth';
+import { inicioDe, puedeVerRuta } from '@/lib/permisos';
 
 export const isSuperadmin = (rol?: UserRole | null): boolean => rol === 'superadmin';
 
-/** Pantalla principal del superadmin (solo administración de cuentas). */
-export const SUPERADMIN_HOME = '/usuarios';
+/** Pantalla principal del superadmin (solo administración de cuentas y granjas). */
+export const SUPERADMIN_HOME = inicioDe('superadmin');
 
-/** Rutas permitidas para superadmin (crear cuentas, granjas y alcance). */
-export const SUPERADMIN_ALLOWED_PREFIXES = ['/usuarios', '/granjas'] as const;
-
+/** ¿Puede el superadmin abrir esta ruta? Sale de la tabla de permisos (lib/permisos.ts). */
 export function isSuperadminRouteAllowed(pathname: string): boolean {
-  const path = pathname || '/';
-  return SUPERADMIN_ALLOWED_PREFIXES.some(
-    (p) => path === p || path.startsWith(`${p}/`),
-  );
+  return puedeVerRuta('superadmin', pathname || '/');
 }

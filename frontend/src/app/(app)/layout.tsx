@@ -6,10 +6,6 @@ import Layout from '@/components/Layout';
 import RoleGate from '@/components/RoleGate';
 import { isSuperadmin } from '@/lib/roles';
 
-const ADMIN_PATHS = ['/usuarios', '/auditoria'];
-const ADMIN_ROLES = ['superadmin', 'admin'];
-const SUPERADMIN_PATHS = ['/granjas'];
-const SUPERADMIN_ROLES = ['superadmin'];
 
 export default function AuthenticatedLayout({ children }) {
   const { token, loading, granjaActiva, user } = useAuth();
@@ -22,10 +18,8 @@ export default function AuthenticatedLayout({ children }) {
   if (!superadmin && !granjaActiva) return <Navigate to="/seleccionar-granja" replace />;
 
   return (
-    <RoleGate paths={ADMIN_PATHS} roles={ADMIN_ROLES} userRole={user?.rol}>
-      <RoleGate paths={SUPERADMIN_PATHS} roles={SUPERADMIN_ROLES} userRole={user?.rol}>
-        <Layout>{children}</Layout>
-      </RoleGate>
+    <RoleGate userRole={user?.rol}>
+      <Layout>{children}</Layout>
     </RoleGate>
   );
 }

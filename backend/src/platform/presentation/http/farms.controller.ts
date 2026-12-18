@@ -22,6 +22,7 @@ import { AuthUser, UserFarm } from '../../../shared/auth/auth-user.types';
 import { unwrapServiceResult } from '../../../shared/http/service-result';
 import { FARMS_SERVICE } from '../../platform.tokens';
 import { IdPipe } from '../../../shared/http/id.pipe';
+import { PERMISOS } from '../../../shared/auth/permisos';
 
 @ApiTags('Granjas')
 @ApiBearerAuth('jwt')
@@ -38,7 +39,7 @@ export class FarmsController {
 
   @Post()
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles('superadmin')
+  @Roles(...PERMISOS.granjas_administrar)
   @ApiOperation({
     summary: 'Crear granja',
     description:
@@ -64,7 +65,7 @@ export class FarmsController {
 
   @Patch(':id')
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles('superadmin')
+  @Roles(...PERMISOS.granjas_administrar)
   @ApiOperation({
     summary: 'Editar granja',
     description: 'Cambia nombre y ubicación. La especie no se puede cambiar.',
@@ -82,7 +83,7 @@ export class FarmsController {
 
   @Patch(':id/deactivate')
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles('superadmin')
+  @Roles(...PERMISOS.granjas_administrar)
   @ApiOperation({ summary: 'Eliminar granja (borrado lógico: queda inactiva)' })
   async deactivate(@CurrentUser() user: AuthUser, @Param('id', IdPipe) id: number) {
     return unwrapServiceResult(
@@ -96,7 +97,7 @@ export class FarmsController {
 
   @Put(':id/users')
   @UseGuards(JwtAuthGuard, LoadUserFarmsGuard, RolesGuard)
-  @Roles('superadmin', 'admin')
+  @Roles(...PERMISOS.granjas_asignar_usuarios)
   @ApiOperation({ summary: 'Reemplazar los usuarios asignados a la granja' })
   @ApiJsonBody({ usuario_ids: 'integer[]' }, ['usuario_ids'])
   async assignUsers(

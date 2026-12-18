@@ -39,13 +39,12 @@ Cada usuario tiene:
 
 ### 2.1 Superadmin
 
-Rol único de la institución. Configura el sistema completo.
+Rol único de la institución. Administra las cuentas y las granjas; no registra ni consulta la operación de las granjas.
 
-- Crea cuentas de **Admin** y, si lo necesita, de **Encargado** o **Supervisor** con cualquier alcance.
+- Crea cuentas de **Admin** y, si lo necesita, de **Encargado**, **Supervisor** o **Auxiliar** con cualquier alcance.
 - Crea granjas indicando **la especie** de cada una (cada granja es de un solo animal).
-- Define los roles operativos disponibles (encargado, supervisor, y los que se agreguen).
 - Ve y administra todas las granjas, especies y usuarios.
-- Puede hacer todo lo que un Admin puede, sin restricción de alcance.
+- No entra a la operación de las granjas (registros, inventario, auditoría): para eso existe el Admin (decisión de la issue #69).
 
 Normalmente lo usa el responsable de informática o el jefe máximo de la facultad.
 
@@ -102,7 +101,7 @@ Rol operativo restringido, creado por un Admin dentro de su alcance.
 - Registra pesajes, tratamientos y traslados.
 - No elimina registros, no vende, no configura nada.
 
-> Pendiente de confirmar con la unidad si se implementa desde el inicio.
+> Implementado (issue #69): sus permisos están en la matriz de la sección 4.
 
 ---
 
@@ -124,34 +123,51 @@ El alcance se asigna como **lista de granjas**. Cada granja tiene **una sola esp
 
 ## 4. Matriz de permisos por rol
 
-Leyenda: **C** crear · **L** leer · **E** editar · **X** eliminar/anular · **–** sin acceso · **alc.** solo dentro del alcance asignado
+Leyenda: **C** crear · **L** leer · **E** editar · **X** eliminar/anular · **–** sin acceso. Todo lo operativo es **dentro del alcance asignado** (las granjas del usuario).
+
+La matriz está implementada en una sola tabla por lado: `backend/src/shared/auth/permisos.ts` (cada endpoint usa `@Roles(...PERMISOS.<acción>)`) y `frontend/src/lib/permisos.ts` (menú, hubs, rutas y botones). Una prueba falla si las dos tablas difieren, y otra recorre todos los endpoints con los cinco roles (issue #69).
 
 | Funcionalidad | Superadmin | Admin | Encargado | Supervisor | Auxiliar |
 |---|---|---|---|---|---|
-| Ficha de animal | C L E X | C L E X (alc.) | C L E X (alc.) | L (alc.) | L (alc.) |
-| Empadre / parto / destete | C L E X | C L E X (alc.) | C L E X (alc.) | L (alc.) | L (alc.) |
-| Pesaje | C L E | C L E (alc.) | C L E (alc.) | L (alc.) | C L (alc.) |
-| Sanidad y tratamientos | C L E | C L E (alc.) | C L E (alc.) | L (alc.) | C L (alc.) |
-| Traslados entre jaulas | C L E | C L E (alc.) | C L E (alc.) | L (alc.) | C L (alc.) |
-| Transferencia entre granjas | C L + autoriza | C L (alc.) | C L (alc.) | L + autoriza (alc.) | – |
-| Mortalidad | C L E X | C L E X (alc.) | C L E X (alc.) | L (alc.) | L (alc.) |
-| Ventas | C L E X | C L E X (alc.) | C L E X (alc.) | L (alc.) | – |
-| Inventario y resumen mensual | L | L (alc.) | L (alc.) | L (alc.) | L (alc.) |
-| Consolidado institucional | L | L (alc.) | – | L (alc.) | – |
-| Exportación a Excel | L | L (alc.) | L (alc.) | L (alc.) | – |
-| Alertas (ver / atender) | L E | L E (alc.) | L E (alc.) | L (alc.) | L (alc.) |
-| Catálogos: razas y categorías | C L E X | C L E X (alc.) | L (alc.) | L (alc.) | L (alc.) |
-| Áreas y jaulas | C L E X | C L E X (alc.) | L (alc.) | L (alc.) | L (alc.) |
-| Granjas | C L E X | L (alc.) | – | – | – |
+| Ficha de animal y reproductores | – | C L E X | C L E X | L | L |
+| Empadre / parto / destete | – | C L E X | C L E X | L | L |
+| Pesaje | – | C L E | C L E | L | C L |
+| Sanidad y tratamientos | – | C L E | C L E | L | C L |
+| Traslados entre jaulas | – | C L E | C L E | L | C L |
+| Transferencia entre granjas | – | C L | C L | C L (autoriza) | – |
+| Mortalidad | – | C L E X | C L E X | L | L |
+| Ventas | – | C L E X | C L E X | L | – |
+| Inventario y resumen mensual | – | L | L | L | L |
+| Conteo físico de inventario | – | C L | C L | L | L |
+| Consolidado institucional | – | L | – | L | – |
+| Exportación a Excel | – | L | L | L | – |
+| Alertas y ranking (ver / atender) | – | L E | L E | L | L |
+| Configurar plazos de alertas, ranking y rangos de peso | – | E | – | – | – |
+| Catálogos: razas y categorías | – | C L E X | L | L | L |
+| Áreas y jaulas | – | C L E X | L | L | L |
+| Auditoría (ver y anular) | – | L X | – | – | – |
+| Granjas | C L E X | L | – | – | – |
 | Crear cuentas Admin | C L E X | – | – | – | – |
-| Crear cuentas operativas | C L E X | C L E X (alc.) | – | – | – |
-| Asignar alcance a usuarios | C L E X | C L E (alc., sin escalar) | – | – | – |
+| Crear cuentas operativas | C L E X | C L E X | – | – | – |
+| Asignar alcance a usuarios | C L E X | C L E (sin escalar) | – | – | – |
+
+**Superadmin.** Solo administra cuentas, granjas y alcance. No entra a ninguna granja: el backend le responde 403 en cualquier otra ruta (`SuperadminScopeGuard`) y la interfaz lo lleva a *Usuarios*.
+
+**Qué ve cada rol en pantalla.** El menú, las tarjetas de los hubs y los pasos de *Flujo de procesos* muestran solo las pantallas que el rol puede abrir; una ruta no permitida lleva a la pantalla de inicio del rol. Dentro de cada pantalla, los formularios de registro y los botones de crear, editar, anular y exportar solo aparecen si el rol tiene el permiso; si no, la pantalla queda en modo consulta.
+
+| Rol | Pantalla de inicio | Menú |
+|---|---|---|
+| Superadmin | Usuarios y cuentas | Usuarios y permisos, Granjas |
+| Admin | Panel | Todas las secciones de la granja, incluidas Usuarios y Auditoría |
+| Encargado | Panel | Panel, Flujo, Eventos, Ventas, Animales, Estructura (consulta), Buscar, Configuración (catálogos en consulta) |
+| Supervisor | Panel | Igual que el encargado, en modo consulta salvo transferencias entre granjas |
+| Auxiliar | Panel | Igual que el encargado sin Ventas; registra pesajes, tratamientos y traslados |
 
 ---
 
 ## 5. Reglas transversales
 
-- **Superadmin crea Admins; Admin crea Encargados y Supervisores.** Nadie más crea cuentas.
+- **Superadmin crea Admins; Admin crea Encargados, Supervisores y Auxiliares.** Nadie más crea cuentas.
 - **Eliminar usuario** en la interfaz **no borra** el registro: marca `activo = false`. El **mismo email** al crear una cuenta de nuevo **reactiva** esa fila y actualiza nombre, contraseña, rol y granjas.
 - **Al crear un usuario, solo se asignan granjas del alcance del creador** (regla de no escalada; NUC-08).
 - **Cada granja es de una sola especie.** No se elige especie y granja por separado al asignar alcance: la especie viene dada por la granja.

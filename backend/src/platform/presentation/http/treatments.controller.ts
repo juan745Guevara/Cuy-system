@@ -20,6 +20,7 @@ import { unwrapServiceResult } from '../../../shared/http/service-result';
 import { FarmScope } from '../../../shared/decorators/farm-scope.decorator';
 import { TREATMENTS_SERVICE } from '../../platform.tokens';
 import { IdPipe } from '../../../shared/http/id.pipe';
+import { PERMISOS } from '../../../shared/auth/permisos';
 
 @ApiTags('Tratamientos')
 @Controller('treatments')
@@ -46,7 +47,7 @@ export class TreatmentsController {
 
   @Post()
   @UseGuards(RolesGuard)
-  @Roles('superadmin', 'admin', 'encargado', 'auxiliar', 'supervisor')
+  @Roles(...PERMISOS.sanidad_registrar)
   @ApiOperation({
     summary: 'Registrar tratamiento',
     description: 'Destino: un animal (`id_animal`), varios (`ids_animales`), una jaula (`id_recinto`) o un área (`id_area`).',
@@ -85,7 +86,7 @@ export class TreatmentsController {
 
   @Patch(':id/complete')
   @UseGuards(RolesGuard)
-  @Roles('superadmin', 'admin', 'encargado', 'auxiliar', 'supervisor')
+  @Roles(...PERMISOS.sanidad_registrar)
   @ApiOperation({ summary: 'Finalizar tratamiento' })
   @ApiJsonBody({ motivo_cierre: 'string' })
   async complete(

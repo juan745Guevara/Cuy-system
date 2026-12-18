@@ -21,23 +21,25 @@ import { AuthUser } from '../../../shared/auth/auth-user.types';
 import { unwrapServiceResult } from '../../../shared/http/service-result';
 import { AUDIT_SERVICE } from '../../platform.tokens';
 import { IdPipe } from '../../../shared/http/id.pipe';
+import { PERMISOS } from '../../../shared/auth/permisos';
 
 @ApiTags('Auditoría')
 @ApiBearerAuth('jwt')
 @ApiHeader({ name: 'x-farm-id', description: 'ID de la granja activa', required: true })
 @Controller('audit')
 @UseGuards(JwtAuthGuard, LoadUserFarmsGuard, FarmAccessGuard, RolesGuard)
-@Roles('superadmin', 'admin', 'supervisor', 'encargado')
 export class AuditController {
   constructor(@Inject(AUDIT_SERVICE) private readonly auditService: any) {}
 
   @Get()
+  @Roles(...PERMISOS.auditoria)
   @ApiOperation({ summary: 'Bitácora de auditoría de la granja' })
   async list(@FarmId() farmId: number, @Query() query: Record<string, string>) {
     return unwrapServiceResult(await this.auditService.list(farmId, query));
   }
 
   @Post('void/mortality/:id')
+  @Roles(...PERMISOS.auditoria)
   @ApiOperation({ summary: 'Anular un registro de mortalidad' })
   @ApiJsonBody({ motivo: 'string' }, ['motivo'])
   async voidMortality(
@@ -57,6 +59,7 @@ export class AuditController {
   }
 
   @Post('void/sale/:id')
+  @Roles(...PERMISOS.auditoria)
   @ApiOperation({ summary: 'Anular una venta' })
   @ApiJsonBody({ motivo: 'string' }, ['motivo'])
   async voidSale(

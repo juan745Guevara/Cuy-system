@@ -9,6 +9,7 @@ import { Dialogo } from '@/components/Dialogo';
 import { propositoLabel } from '@/lib/areas';
 
 import { numero } from '@/lib/formato';
+import { usePuede } from '@/components/SoloSi';
 /** Estilos locales del Dashboard Operativo 2.0 (mockup UNAS v2.0) */
 const gridKpi = {
   display: 'grid',
@@ -233,6 +234,8 @@ const Dashboard = () => {
   const granja = (granjas || []).find((g) => g.id === granjaActiva);
   const navigate = useNavigate();
 
+  const p = usePuede();
+
   const [loading, setLoading] = useState(true);
   const [pob, setPob] = useState(null);
   const [resumen, setResumen] = useState(null);
@@ -409,12 +412,14 @@ const Dashboard = () => {
             <span>+ Nuevo Registro Rápido</span>
           </Link>
 
-          <Link to="/empadres" style={{ ...s.btnGhost, padding: '0.62rem 1rem', display: 'flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.88rem' }}>
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-              <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
-            </svg>
-            <span>+ Nuevo Empadre</span>
-          </Link>
+          {p('reproduccion_registrar') && (
+            <Link to="/empadres" style={{ ...s.btnGhost, padding: '0.62rem 1rem', display: 'flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.88rem' }}>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
+              </svg>
+              <span>+ Nuevo Empadre</span>
+            </Link>
+          )}
         </div>
       </div>
 

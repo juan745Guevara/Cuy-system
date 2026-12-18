@@ -8,10 +8,12 @@ import { propositoLabel } from '@/lib/areas';
 import { useAuth } from '../context/AuthContext';
 
 import { soles } from '@/lib/formato';
+import { puede } from '@/lib/permisos';
 const BusquedaGlobal = () => {
   const { user } = useAuth();
   // Solo el administrador puede listar usuarios; a los demás /users les responde 403.
-  const veUsuarios = user?.rol === 'superadmin' || user?.rol === 'admin';
+  const veUsuarios = puede(user?.rol, 'usuarios_administrar');
+  const veVentas = puede(user?.rol, 'ventas_consultar');
   const [query, setQuery] = useState('');
   const [activeTab, setActiveTab] = useState('todos');
   const [loading, setLoading] = useState(false);
@@ -36,7 +38,7 @@ const BusquedaGlobal = () => {
         api.get('/animals'),
         api.get('/recintos'),
         api.get('/areas'),
-        api.get('/cuyes/sales'),
+        veVentas ? api.get('/cuyes/sales') : Promise.resolve({ data: [] }),
         api.get('/cuyes/breedings'),
         api.get('/cuyes/births'),
         api.get('/mortality'),
@@ -59,7 +61,7 @@ const BusquedaGlobal = () => {
     } finally {
       setLoading(false);
     }
-  }, [veUsuarios]);
+  }, [veUsuarios, veVentas]);
 
   useEffect(() => {
     fetchAll();
@@ -242,7 +244,7 @@ const BusquedaGlobal = () => {
             { id: 'animales', label: 'Cuyes / Animales', count: resAnimales.length },
             { id: 'jaulas', label: 'Jaulas & Áreas', count: resJaulas.length + resAreas.length },
             { id: 'eventos', label: 'Eventos (Partos/Empadres/Bajas)', count: totalEventosCount },
-            { id: 'ventas', label: 'Ventas (S/)', count: resVentas.length },
+            ...(veVentas ? [{ id: 'ventas', label: 'Ventas (S/)', count: resVentas.length }] : []),
           ].map((tab) => {
             const active = activeTab === tab.id;
             return (

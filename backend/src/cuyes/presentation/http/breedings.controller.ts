@@ -19,6 +19,7 @@ import { unwrapServiceResult } from '../../../shared/http/service-result';
 import { FarmScope } from '../../../shared/decorators/farm-scope.decorator';
 import { BREEDINGS_SERVICE } from '../../cuyes.tokens';
 import { IdPipe } from '../../../shared/http/id.pipe';
+import { PERMISOS } from '../../../shared/auth/permisos';
 
 const BREEDER_BODY = ApiJsonBody(
   {
@@ -73,7 +74,7 @@ export class BreedingsController {
 
   @Post('breeding-females')
   @UseGuards(RolesGuard)
-  @Roles('superadmin', 'admin', 'encargado', 'auxiliar')
+  @Roles(...PERMISOS.animales_registrar)
   @ApiOperation({ summary: 'Registrar hembra reproductora' })
   @BREEDER_BODY
   async createBreedingFemale(
@@ -92,7 +93,7 @@ export class BreedingsController {
 
   @Post('breeding-males')
   @UseGuards(RolesGuard)
-  @Roles('superadmin', 'admin', 'encargado', 'auxiliar')
+  @Roles(...PERMISOS.animales_registrar)
   @ApiOperation({ summary: 'Registrar macho reproductor' })
   @BREEDER_BODY
   async createBreedingMale(
@@ -111,7 +112,7 @@ export class BreedingsController {
 
   @Post()
   @UseGuards(RolesGuard)
-  @Roles('superadmin', 'admin', 'encargado', 'auxiliar')
+  @Roles(...PERMISOS.reproduccion_registrar)
   @ApiOperation({ summary: 'Crear empadre' })
   @ApiJsonBody(
     {
@@ -138,7 +139,7 @@ export class BreedingsController {
 
   @Post(':id/close')
   @UseGuards(RolesGuard)
-  @Roles('superadmin', 'admin', 'encargado', 'auxiliar')
+  @Roles(...PERMISOS.reproduccion_registrar)
   @ApiOperation({ summary: 'Cerrar empadre y devolver el macho a una jaula' })
   @ApiJsonBody({ id_recinto_retorno: 'integer', peso_despues: 'number', fecha: 'date' }, ['id_recinto_retorno'])
   async closeBreeding(
@@ -159,7 +160,7 @@ export class BreedingsController {
 
   @Patch(':id/females/:femaleId')
   @UseGuards(RolesGuard)
-  @Roles('superadmin', 'admin', 'encargado', 'auxiliar')
+  @Roles(...PERMISOS.reproduccion_registrar)
   @ApiOperation({ summary: 'Registrar resultado de una hembra en el empadre' })
   @ApiJsonBody({ resultado: 'string', fecha: 'date' }, ['resultado', 'fecha'])
   async updateFemaleResult(
