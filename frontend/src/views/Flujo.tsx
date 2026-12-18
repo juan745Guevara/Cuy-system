@@ -9,6 +9,7 @@ import { FASES, nombreDelMes, type Contador } from '@/lib/flujo';
 import { SECCIONES } from '@/lib/rutas';
 import IconoRuta from '@/components/IconoRuta';
 
+import { soles } from '@/lib/formato';
 type Resumen = { mes?: string } & Record<string, Record<string, number> | string | undefined>;
 
 const DESDE = '/flujo';
@@ -19,11 +20,10 @@ const PANTALLAS: Record<string, { titulo: string; icono: string }> = {
   '/ventas': { titulo: 'Ventas', icono: 'ventas' },
 };
 
-const soles = new Intl.NumberFormat('es-PE', { style: 'currency', currency: 'PEN' });
 
 function valor(c: Contador, fase: unknown): string {
   const n = Number((fase as Record<string, unknown> | undefined)?.[c.campo] ?? 0);
-  return c.moneda ? soles.format(n) : String(n);
+  return c.moneda ? soles(n) : String(n);
 }
 
 /** Vista de flujo de procesos: las tres fases, sus números y dónde se registra cada paso (#12). */

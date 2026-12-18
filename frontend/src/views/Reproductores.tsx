@@ -8,6 +8,7 @@ import CodigoAsignado from '@/components/CodigoAsignado';
 import { mensajeDeError } from '@/lib/errores';
 import { Campo } from '@/components/Campo';
 
+import { fechaCorta } from '@/lib/fechas';
 /** Registrar macho reproductor */
 const Reproductores = () => {
   const [razas, setRazas] = useState([]);
@@ -190,7 +191,7 @@ const Reproductores = () => {
             <tbody>
               {(detalle.empadres || []).map((e) => (
                 <tr key={e.id}>
-                  <td style={s.td}>{String(e.fecha).slice(0, 10)}</td>
+                  <td style={s.td}>{fechaCorta(e.fecha)}</td>
                   <td style={s.td}>{e.jaula || '—'}</td>
                   <td style={s.td}>{e.cantidad_hembras}</td>
                   <td style={s.td}>{e.cantidad_prenadas}</td>

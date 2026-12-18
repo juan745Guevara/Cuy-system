@@ -11,7 +11,8 @@
   --fz-cream-soft: #fffdfa;
   --fz-border: #e0d3bf;
   --fz-ink: #2c181a;
-  --fz-muted: #7a6358;
+  --fz-muted: #705a4f;
+  --fz-danger: #9b1c1f;
   --fz-font-display: var(--font-display), 'Libre Baskerville', Georgia, serif;
   --fz-font-body: var(--font-body), 'Segoe UI', system-ui, sans-serif;
 }
@@ -44,6 +45,12 @@ a {
 ::selection {
   background: rgba(122, 18, 22, 0.16);
   color: var(--fz-ink);
+}
+
+/* Campo que rechazó el servidor (lib/campoConError.ts). */
+[aria-invalid='true'] {
+  border-color: var(--fz-danger) !important;
+  box-shadow: 0 0 0 3px rgba(155, 28, 31, 0.15) !important;
 }
 
 :focus-visible {

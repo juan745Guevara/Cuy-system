@@ -76,7 +76,7 @@ const Hub = ({ titulo, subtitulo, tarjetas, desde, buscador, conCategorias, acci
                 placeholder={buscador}
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                style={{ ...est.buscar, border: `1.5px solid ${query ? theme.maroon : theme.border}` }}
+                style={{ ...est.buscar, border: `1.5px solid ${query ? theme.maroon : theme.borderInput}` }}
                 autoFocus
               />
             </div>

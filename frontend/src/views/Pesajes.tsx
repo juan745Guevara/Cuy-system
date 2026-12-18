@@ -6,7 +6,7 @@ import { page as s, theme } from '@/lib/ui';
 import { listarAnimales } from '@/lib/animales';
 import SelectorAnimal from '@/components/SelectorAnimal';
 import { clearDraft, loadDraft, saveDraft } from '@/lib/draftForm';
-import { hoyLocal } from '@/lib/fechas';
+import { hoyLocal, fechaCorta } from '@/lib/fechas';
 import { mensajeDeError } from '@/lib/errores';
 import { Campo } from '@/components/Campo';
 import { BarraFiltros, FiltroFechas } from '@/components/BarraFiltros';
@@ -362,7 +362,7 @@ const Pesajes = () => {
               <tbody>
                 {historial.map((h) => (
                   <tr key={h.id}>
-                    <td style={s.td}>{String(h.fecha).slice(0, 10)}</td>
+                    <td style={s.td}>{fechaCorta(h.fecha)}</td>
                     <td style={s.td}>{h.peso_gramos}</td>
                     <td style={s.td}>{h.ganancia_gramos ?? '—'}</td>
                   </tr>
@@ -382,7 +382,7 @@ const Pesajes = () => {
               <tbody>
                 {promedio.map((p) => (
                   <tr key={p.fecha}>
-                    <td style={s.td}>{String(p.fecha).slice(0, 10)}</td>
+                    <td style={s.td}>{fechaCorta(p.fecha)}</td>
                     <td style={s.td}>{p.promedio}</td>
                     <td style={s.td}>{p.n}</td>
                   </tr>

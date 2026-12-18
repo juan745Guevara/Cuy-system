@@ -12,14 +12,16 @@ export const theme = {
   maroonDeep: '#4F0C10',
   maroonSoft: '#A33A3E',
   ink: '#2C181A',
-  muted: '#7A6358',
+  muted: '#705A4F',
   border: '#E0D3BF',
+  /** Borde de campos y selectores: 3:1 frente al blanco y la crema (WCAG 1.4.11). */
+  borderInput: '#96806E',
   white: '#FFFFFF',
   danger: '#9B1C1F',
   okBg: '#EFE8DA',
   errorBg: '#FBECEC',
-  success: '#15803D',
-  warning: '#B45309',
+  success: '#166534',
+  warning: '#9A4A0B',
   fontDisplay: 'var(--font-display), "Libre Baskerville", Georgia, serif',
   fontBody: 'var(--font-body), "Segoe UI", system-ui, sans-serif',
   shadow: '0 1px 2px rgba(79, 12, 16, 0.05), 0 10px 26px rgba(79, 12, 16, 0.09), 0 28px 60px rgba(79, 12, 16, 0.06)',
@@ -64,7 +66,7 @@ export const page: Record<string, CSSProperties> = {
   },
   input: {
     padding: '0.66rem 0.95rem',
-    border: `1px solid ${theme.border}`,
+    border: `1px solid ${theme.borderInput}`,
     borderRadius: theme.radiusSm,
     minWidth: 'min(160px, 100%)',
     // Igual de alto que un <select> o un campo de fecha: en una fila con etiquetas quedan alineados.
@@ -78,7 +80,7 @@ export const page: Record<string, CSSProperties> = {
   },
   select: {
     padding: '0.66rem 0.95rem',
-    border: `1px solid ${theme.border}`,
+    border: `1px solid ${theme.borderInput}`,
     borderRadius: theme.radiusSm,
     minWidth: 'min(140px, 100%)',
     minHeight: 42,

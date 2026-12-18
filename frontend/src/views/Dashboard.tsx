@@ -8,6 +8,7 @@ import { useAuth } from '../context/AuthContext';
 import { Dialogo } from '@/components/Dialogo';
 import { propositoLabel } from '@/lib/areas';
 
+import { numero } from '@/lib/formato';
 /** Estilos locales del Dashboard Operativo 2.0 (mockup UNAS v2.0) */
 const gridKpi = {
   display: 'grid',
@@ -430,7 +431,7 @@ const Dashboard = () => {
               badge="Plantel UNAS"
               badgeBg="rgba(46,125,50,0.12)"
               badgeColor="#2E7D32"
-              value={totalAnimales.toLocaleString()}
+              value={numero(totalAnimales)}
               valueColor={theme.maroonDeep}
               footer={`${repos.hembrasRepro + repos.machosRepro} Reproductores · ${repos.recria + repos.engorde} Recría/Engorde`}
             />
@@ -439,7 +440,7 @@ const Dashboard = () => {
               badge="Partos"
               badgeBg="rgba(156,39,176,0.1)"
               badgeColor="#7B1FA2"
-              value={`+${nacimientosMes.toLocaleString()}`}
+              value={`+${numero(nacimientosMes)}`}
               valueColor="#7B1FA2"
               footer={`♂ ${nacimientosM} · ♀ ${nacimientosH}${nacidosMuertos ? ` · ${nacidosMuertos} nacidos muertos` : ''}`}
             />
@@ -591,7 +592,7 @@ const Dashboard = () => {
                   }}
                 >
                   <span>{label}</span>
-                  <strong style={{ fontVariantNumeric: 'tabular-nums' }}>{Number(val).toLocaleString()}</strong>
+                  <strong style={{ fontVariantNumeric: 'tabular-nums' }}>{numero(val)}</strong>
                 </div>
               ))}
               <div
@@ -605,7 +606,7 @@ const Dashboard = () => {
               >
                 <span style={{ fontWeight: 700, color: theme.maroonDeep }}>Población final</span>
                 <strong style={{ fontFamily: theme.fontDisplay, fontSize: '1.25rem', color: theme.maroonDeep }}>
-                  {(resumen?.poblacion_final ?? 0).toLocaleString()}
+                  {numero(resumen?.poblacion_final ?? 0)}
                 </strong>
               </div>
               <div style={{ marginTop: '0.75rem' }}>

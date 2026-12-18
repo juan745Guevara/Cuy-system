@@ -6,13 +6,15 @@ import { page as s, theme } from '@/lib/ui';
 import { listarAnimales } from '@/lib/animales';
 import SelectorAnimales from '@/components/SelectorAnimales';
 import { clearDraft, loadDraft, saveDraft } from '@/lib/draftForm';
-import { hoyLocal } from '@/lib/fechas';
+import { hoyLocal, fechaCorta } from '@/lib/fechas';
 import { mensajeDeError } from '@/lib/errores';
 import { Campo } from '@/components/Campo';
 import { BarraFiltros, FiltroFechas, FiltroTexto, SinResultados } from '@/components/BarraFiltros';
 import { useFiltros } from '@/lib/useFiltros';
 import { contieneTexto, enRango } from '@/lib/filtros';
 
+import { soles } from '@/lib/formato';
+import { campoDelError, limpiarCampos, marcarCampo } from '@/lib/campoConError';
 const DRAFT_KEY = 'draft:ventas';
 
 const TIPOS_COMPROBANTE = [
@@ -142,6 +144,8 @@ const Ventas = () => {
 
   const crear = async (e) => {
     e.preventDefault();
+    const formEl = e.currentTarget as HTMLFormElement;
+    limpiarCampos(formEl);
     setError('');
     setOk('');
     if (!form.id_animales.length) {
@@ -164,6 +168,7 @@ const Ventas = () => {
       load();
     } catch (err) {
       setError(mensajeVenta(err, 'No se pudo registrar la venta'));
+      marcarCampo(formEl, campoDelError(err));
       if (err.response?.status === 409) {
         clearApiCache();
         load();
@@ -191,6 +196,7 @@ const Ventas = () => {
             style={s.input}
             type="date"
             required
+            name="fecha"
             value={form.fecha}
             onChange={(e) => setForm({ ...form, fecha: e.target.value })}
           />
@@ -199,6 +205,7 @@ const Ventas = () => {
           <input
             style={s.input}
             placeholder="Ej. Juan Pérez"
+            name="comprador"
             value={form.comprador}
             onChange={(e) => setForm({ ...form, comprador: e.target.value })}
           />
@@ -209,6 +216,7 @@ const Ventas = () => {
             type="number"
             step="0.01"
             placeholder="Ej. 25.00"
+            name="precio"
             value={form.precio}
             onChange={(e) => setForm({ ...form, precio: e.target.value })}
           />
@@ -217,6 +225,7 @@ const Ventas = () => {
           <select
             style={s.select}
             required
+            name="tipo_comprobante"
             value={form.tipo_comprobante}
             onChange={(e) => setForm({ ...form, tipo_comprobante: e.target.value })}
           >
@@ -233,6 +242,7 @@ const Ventas = () => {
             style={s.input}
             placeholder="Ej. B001"
             required
+            name="serie"
             value={form.serie}
             onChange={(e) => setForm({ ...form, serie: e.target.value })}
           />
@@ -242,6 +252,7 @@ const Ventas = () => {
             style={s.input}
             placeholder="Ej. 000123"
             required
+            name="numero"
             value={form.numero}
             onChange={(e) => setForm({ ...form, numero: e.target.value })}
           />
@@ -372,13 +383,13 @@ const Ventas = () => {
           {visibles.map((v) => (
             <tr key={v.id} style={v.anulado ? { opacity: 0.55 } : undefined}>
               <td style={s.td}>{v.id}</td>
-              <td style={s.td}>{String(v.fecha).slice(0, 10)}</td>
+              <td style={s.td}>{fechaCorta(v.fecha)}</td>
               <td style={s.td}>{v.cantidad}</td>
               <td style={s.td}>{v.animales?.length ? v.animales.join(', ') : '—'}</td>
               <td style={s.td}>{v.categoria || '—'}</td>
               <td style={s.td}>{v.clasificacion || '—'}</td>
               <td style={s.td}>{v.comprador || '—'}</td>
-              <td style={s.td}>{v.precio ?? '—'}</td>
+              <td style={s.td}>{soles(v.precio)}</td>
               <td style={s.td}>
                 {v.tipo_comprobante
                   ? `${v.tipo_comprobante} ${v.serie || ''}-${v.numero || ''}`

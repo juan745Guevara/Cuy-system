@@ -271,13 +271,13 @@ const Reproductoras = () => {
               style={{ borderTop: `1px solid ${theme.border}`, paddingTop: '0.75rem', marginTop: '0.75rem' }}
             >
               <p>
-                Empadre #{c.id} — {String(c.fecha).slice(0, 10)} — resultado:{' '}
+                Empadre #{c.id} — {fechaCorta(c.fecha)} — resultado:{' '}
                 <strong>{c.resultado || 'abierto'}</strong>
                 {c.fecha_resultado && <> el {fechaCorta(c.fecha_resultado)}</>}
               </p>
               {(c.partos || []).map((p) => (
                 <p key={p.id} style={{ margin: '0.25rem 0' }}>
-                  Parto #{p.id}: {String(p.fecha).slice(0, 10)} · vivos M/H {p.vivos_m}/
+                  Parto #{p.id}: {fechaCorta(p.fecha)} · vivos M/H {p.vivos_m}/
                   {p.vivos_h} · muertos {p.muertos}
                   {fmtPesosParto(p)}
                 </p>

@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import api from '@/lib/api';
 import { page as s, theme } from '@/lib/ui';
-import { hoyLocal } from '@/lib/fechas';
+import { hoyLocal, fechaCorta } from '@/lib/fechas';
 import { mensajeDeError } from '@/lib/errores';
 
 /** Mensaje en español según el campo que el backend rechazó. */
@@ -239,7 +239,7 @@ const ConteoInventario = () => {
             <tbody>
               {conteos.map((c) => (
                 <tr key={c.id}>
-                  <td style={s.td}>{String(c.fecha).slice(0, 10)}</td>
+                  <td style={s.td}>{fechaCorta(c.fecha)}</td>
                   <td style={s.td}>
                     {c.jaula}
                     {c.area ? ` · ${c.area}` : ''}

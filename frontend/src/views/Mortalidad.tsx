@@ -6,7 +6,7 @@ import { page as s, theme } from '@/lib/ui';
 import { listarAnimales } from '@/lib/animales';
 import SelectorAnimales from '@/components/SelectorAnimales';
 import { clearDraft, loadDraft, saveDraft } from '@/lib/draftForm';
-import { hoyLocal } from '@/lib/fechas';
+import { hoyLocal, fechaCorta } from '@/lib/fechas';
 import { mensajeDeError } from '@/lib/errores';
 import { Campo } from '@/components/Campo';
 import { BarraFiltros, FiltroFechas, FiltroTexto, SinResultados } from '@/components/BarraFiltros';
@@ -171,7 +171,7 @@ const Mortalidad = () => {
           {visibles.map((m) => (
             <tr key={m.id} style={m.anulado ? { opacity: 0.55 } : undefined}>
               <td style={s.td}>{m.id}</td>
-              <td style={s.td}>{String(m.fecha).slice(0, 10)}</td>
+              <td style={s.td}>{fechaCorta(m.fecha)}</td>
               <td style={s.td}>{m.cantidad}</td>
               <td style={s.td}>{m.animales?.length ? m.animales.join(', ') : '—'}</td>
               <td style={s.td}>{m.categoria || '—'}</td>
