@@ -13,6 +13,9 @@ const ROLE_RANK: Record<string, number> = {
   auxiliar: 1,
 };
 
+/** Copia de la cuenta para la auditoría, sin el hash de la contraseña. */
+const sinClave = ({ password_hash: _clave, ...cuenta }: Record<string, any>) => cuenta;
+
 @Injectable()
 export class UsersService {
   constructor(
@@ -163,7 +166,7 @@ export class UsersService {
           accion: 'reactivar',
           entidad: 'usuario',
           idEntidad: existing.id,
-          antes: existing,
+          antes: sinClave(existing),
           despues: full || reactivated,
           detalle: `Cuenta reactivada: ${emailNorm}`,
         });
@@ -276,7 +279,7 @@ export class UsersService {
       accion,
       entidad: 'usuario',
       idEntidad: id,
-      antes: target,
+      antes: sinClave(target),
       despues: updated,
       detalle: `Usuario actualizado: ${target.email}`,
     });

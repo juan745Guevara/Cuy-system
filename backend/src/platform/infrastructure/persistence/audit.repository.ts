@@ -14,14 +14,24 @@ export class AuditRepository extends AuditRepositoryPort {
 
   list(
     farmId: number,
-    filters: { entidad?: string; idEntidad?: number | null; desde?: string | null; hasta?: string | null },
+    filters: {
+      entidad?: string;
+      idEntidad?: number | null;
+      desde?: string | null;
+      hasta?: string | null;
+      sinGranja?: boolean;
+    },
   ) {
     const params: unknown[] = [farmId];
+    // Los registros antiguos de cuentas guardaron el hash de la contraseña: nunca se devuelve.
     let sql = `
-      SELECT a.*, u.nombre AS usuario_nombre, u.email AS usuario_email
+      SELECT a.id, a.id_usuario, a.accion, a.detalle, a.created_at, a.entidad, a.id_entidad, a.id_granja,
+             CASE WHEN jsonb_typeof(a.antes) = 'object' THEN a.antes - 'password_hash' ELSE a.antes END AS antes,
+             CASE WHEN jsonb_typeof(a.despues) = 'object' THEN a.despues - 'password_hash' ELSE a.despues END AS despues,
+             u.nombre AS usuario_nombre, u.email AS usuario_email
       FROM audit_log a
       LEFT JOIN usuarios u ON u.id = a.id_usuario
-      WHERE (a.id_granja = $1 OR a.id_granja IS NULL)`;
+      WHERE (a.id_granja = $1${filters.sinGranja ? ' OR a.id_granja IS NULL' : ''})`;
     if (filters.entidad) {
       params.push(filters.entidad);
       sql += ` AND a.entidad = $${params.length}`;

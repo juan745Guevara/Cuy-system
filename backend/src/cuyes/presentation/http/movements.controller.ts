@@ -20,7 +20,7 @@ import { unwrapServiceResult } from '../../../shared/http/service-result';
 import { FarmScope } from '../../../shared/decorators/farm-scope.decorator';
 import { MOVEMENTS_SERVICE } from '../../cuyes.tokens';
 import { IdPipe } from '../../../shared/http/id.pipe';
-import { PERMISOS } from '../../../shared/auth/permisos';
+import { PERMISOS, puede } from '../../../shared/auth/permisos';
 
 @ApiTags('Cuyes · Movimientos')
 @Controller('cuyes/movements')
@@ -30,8 +30,8 @@ export class MovementsController {
 
   @Get()
   @ApiOperation({ summary: 'Listar movimientos' })
-  async list(@FarmId() farmId: number) {
-    return unwrapServiceResult(await this.service.list(farmId));
+  async list(@FarmId() farmId: number, @CurrentUser() user: AuthUser) {
+    return unwrapServiceResult(await this.service.list(farmId, puede(user.rol, 'ventas_consultar')));
   }
 
   @Get('overcapacity')
@@ -71,9 +71,14 @@ export class MovementsController {
   async animalHistory(
     @FarmId() farmId: number,
     @Param('id_animal', IdPipe) animalId: number,
+    @CurrentUser() user: AuthUser,
   ) {
     return unwrapServiceResult(
-      await this.service.animalHistory({ farmId, animalId }),
+      await this.service.animalHistory({
+        farmId,
+        animalId,
+        conTransferencias: puede(user.rol, 'ventas_consultar'),
+      }),
     );
   }
 
@@ -83,12 +88,14 @@ export class MovementsController {
     @FarmId() farmId: number,
     @Param('cage_id', IdPipe) cageId: number,
     @Query() query: Record<string, string>,
+    @CurrentUser() user: AuthUser,
   ) {
     return unwrapServiceResult(
       await this.service.cageHistory({
         farmId,
         jaulaId: cageId,
         query,
+        conTransferencias: puede(user.rol, 'ventas_consultar'),
       }),
     );
   }

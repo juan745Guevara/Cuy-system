@@ -57,6 +57,21 @@ export class FarmsRepository extends FarmsRepositoryPort {
     }
   }
 
+  async findFarmUserIds(farmId: number) {
+    const rows = await this.prisma.usuarioGranja.findMany({
+      where: { id_granja: farmId },
+      select: { id_usuario: true },
+    });
+    return rows.map((r) => r.id_usuario);
+  }
+
+  findUsersByIds(ids: number[]) {
+    return this.prisma.usuario.findMany({
+      where: { id: { in: ids } },
+      select: { id: true, created_by: true },
+    });
+  }
+
   assignUsers(farmId: number, usuarioIds: number[]) {
     return this.prisma.$transaction(async (tx) => {
       await tx.usuarioGranja.deleteMany({ where: { id_granja: farmId } });

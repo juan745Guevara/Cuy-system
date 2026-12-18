@@ -15,7 +15,7 @@ export class AuditService {
     return this.sharedDeps.audit;
   }
 
-  async list(farmId: number, query: Record<string, string>) {
+  async list(farmId: number, query: Record<string, string>, rol?: string) {
     // Rango de fechas (ambos extremos incluidos), para que el filtro no dependa de las 200 filas más recientes.
     for (const campo of ['desde', 'hasta'] as const) {
       if (query[campo] && !isValidDateStr(query[campo])) return fail('Fecha inválida', 400, { campo });
@@ -28,6 +28,8 @@ export class AuditService {
       idEntidad: query.id_entidad ? Number(query.id_entidad) : null,
       desde: query.desde || null,
       hasta: query.hasta || null,
+      // Los registros sin granja (sesiones, cuentas, granjas) pueden ser de cuentas ajenas al alcance.
+      sinGranja: rol === 'superadmin',
     });
     return ok(rows);
   }

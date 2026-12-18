@@ -31,7 +31,15 @@ export class AnimalsService {
     return ok({ codigo: await this.repository.nextCode(farmId, sexo) });
   }
 
-  async findByCode({ farmId, codigoRaw }: { farmId: number; codigoRaw: string }) {
+  async findByCode({
+    farmId,
+    codigoRaw,
+    conTransferencias = true,
+  }: {
+    farmId: number;
+    codigoRaw: string;
+    conTransferencias?: boolean;
+  }) {
     const codigoNorm = NormalizedCode.normalize(codigoRaw);
     const animal = await this.repository.findByNormalizedCode(farmId, codigoNorm);
     if (!animal) {
@@ -44,7 +52,11 @@ export class AnimalsService {
       this.repository.getHistory(animal.id),
       this.repository.getTreatments(animal.id),
     ]);
-    return ok({ ...animal, historial, tratamientos });
+    return ok({
+      ...animal,
+      historial: conTransferencias ? historial : historial.filter((h) => h.tipo !== 'transfer'),
+      tratamientos,
+    });
   }
 
   async create({
