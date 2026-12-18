@@ -96,9 +96,9 @@ Implementar una plataforma web modular que gestione y dé trazabilidad al ciclo 
 
 El modelo conceptual describe **qué conceptos existen en la crianza de cuyes y cómo se relacionan**, sin detalles de implementación; su traducción a tablas se presenta en el Diseño de datos (sección 4). Se organiza en cuatro vistas.
 
-![Figura 5. Modelo conceptual: alojamiento, razas e identificación](img/0a9aa0521d6f.png){ width=6.19in }
+![Figura 5. Modelo conceptual: alojamiento, razas e identificación](img/0a9aa0521d6f.png){ width=6.2in }
 
-![Figura 6. Modelo conceptual: reproducción, camadas y genealogía](img/a1b1ba5f5055.png){ width=5.61in }
+![Figura 6. Modelo conceptual: reproducción, camadas y genealogía](img/a1b1ba5f5055.png){ width=5.83in }
 
 ![Figura 7. Modelo conceptual: destete, crecimiento y sanidad](img/b3d07b110490.png){ width=6.2in }
 
@@ -136,7 +136,7 @@ Los atributos de cada concepto figuran en los diagramas; la tabla resume su sign
 | CU-06 | Conciliar inventario físico | Encargado (el supervisor consulta) | Contrastar el conteo en jaulas con las existencias del sistema. |
 | CU-07 | Registrar descarte o mortalidad | Encargado | Dar de baja definitiva a un animal de la población activa. |
 
-![Figura 9. Diagrama general de casos de uso y actores](img/f0d325dff93a.png){ width=3.54in }
+![Figura 9. Diagrama general de casos de uso y actores](img/f0d325dff93a.png){ width=3.59in }
 
 ![Figura 10. Casos de uso del ciclo productivo y reproductivo](img/c4e4aa11e037.png){ width=6.2in }
 
@@ -403,7 +403,7 @@ Las flechas indican "depende de".
 
 ![Figura 13. Paquetes del frontend y sus dependencias](img/02f61cd3c3ef.png){ width=6.2in }
 
-![Figura 14. Paquetes del backend y dependencias entre módulos](img/91d142c290db.png){ width=5.69in }
+![Figura 14. Paquetes del backend y dependencias entre módulos](img/91d142c290db.png){ width=4.93in }
 
 ![Figura 15. Estructura interna de un módulo del backend](img/e4fe7f805bf7.png){ width=5.38in }
 
@@ -421,7 +421,7 @@ Las flechas indican "depende de".
 
 ## Diagrama de componentes
 
-![Figura 16. Componentes de presentación](img/0f4f0adaf548.png){ width=3.19in }
+![Figura 16. Componentes de presentación](img/0f4f0adaf548.png){ width=3.04in }
 
 ![Figura 17. Componentes del servidor de API y base de datos](img/2bafc9dd9e29.png){ width=2.27in }
 
@@ -590,7 +590,7 @@ El esquema se define en un único archivo SQL (`backend/database/schema.sql`) es
 
 Todo dato del sistema recorre el mismo camino: se captura en un formulario, se valida en tres capas, se guarda dentro de una transacción junto con su registro de auditoría, se consulta en pantallas y reportes y, si deja de ser válido, se anula o desactiva en lugar de borrarse.
 
-![Figura 23. Ciclo de vida de un dato en Cuy-System](img/cfb978aab7dc.png){ width=4.84in }
+![Figura 23. Ciclo de vida de un dato en Cuy-System](img/cfb978aab7dc.png){ width=5.1in }
 
 #### Creación
 
@@ -671,7 +671,7 @@ El modelo físico tiene **31 tablas**. Para que sea legible se presenta en cuatr
 
 ![Figura 25. MER — Seguridad y estructura](img/95de6a6e181b.png){ width=6.2in }
 
-![Figura 26. MER — Animal y reproducción](img/9e4df5bfaa8b.png){ width=4.53in }
+![Figura 26. MER — Animal y reproducción](img/9e4df5bfaa8b.png){ width=4.69in }
 
 ![Figura 27. MER — Eventos y salidas](img/06b5db3452a3.png){ width=6.2in }
 
@@ -1727,7 +1727,7 @@ La prueba de concepto es el caso de uso **CU-01 Registrar nacimiento y generar c
 
 **Pruebas automatizadas que la respaldan** (`backend/test/partos.integration.test.ts`, ocho casos): cada peso queda en su cría; un peso que no es mayor que cero responde 400 y no guarda el parto; los nacidos muertos crean su mortalidad y el balance cuadra; todos los reportes cuentan los nacimientos igual; si el parto falla, tampoco queda la mortalidad. En el frontend, `test/hallazgos-gui.test.mjs` comprueba que el formulario nombra sus campos y marca el que rechaza el servidor.
 
-**Verificación de roles y resultados de las pruebas.** Con el sistema levantado en Docker se comprobó cada rol en el navegador: el encargado llega a su panel si intenta abrir Usuarios o Auditoría, el admin llega a su panel si intenta abrir Granjas, y el superadmin llega a Usuarios si intenta abrir el panel (capturas en `entrega_03/capturas/navegador-*.png`). El backend responde 403 a cada rol sin permiso: `permisos.integration.test.ts` recorre todas las rutas de la API y falla si alguna responde distinto de lo que indica la matriz de permisos. La suite completa pasa: **153 de 153 pruebas del backend** y **35 de 35 del frontend**, con el detalle por suite en `entrega_04/capturas/evidencia-pruebas-backend-por-suite.png` y `entrega_04/capturas/evidencia-pruebas-frontend-por-suite.png`.
+**Verificación de roles y resultados de las pruebas.** Con el sistema levantado en Docker se comprobó cada rol en el navegador: el encargado llega a su panel si intenta abrir Usuarios o Auditoría, el admin llega a su panel si intenta abrir Granjas, y el superadmin llega a Usuarios si intenta abrir el panel (capturas en `entrega_03/capturas/navegador-*.png`). El backend responde 403 a cada rol sin permiso: `permisos.integration.test.ts` recorre todas las rutas de la API y falla si alguna responde distinto de lo que indica la matriz de permisos. La suite completa pasa: **161 pruebas del backend** y **36 del frontend**, que se ejecutan en la integración continua de GitHub Actions en cada pull request junto con la verificación de tipos y el despliegue con Docker.
 
 ![Figura 51. Superadmin: el menú se limita a Usuarios y Granjas](entrega_03/capturas/navegador-superadmin-usuarios.png){ width=6.2in }
 
@@ -1739,15 +1739,11 @@ La prueba de concepto es el caso de uso **CU-01 Registrar nacimiento y generar c
 
 ![Figura 55. Superadmin que abre el panel: redirigido a Usuarios](entrega_03/capturas/navegador-superadmin-redirige-dashboard.png){ width=6.2in }
 
-![Figura 56. Resultado de la suite del backend: 153 de 153 pruebas](entrega_04/capturas/evidencia-pruebas-backend-resumen-total.png){ width=6.2in }
-
-![Figura 57. Resultado de la suite del frontend: 35 de 35 pruebas](entrega_04/capturas/evidencia-pruebas-frontend-resumen-total.png){ width=6.2in }
-
 Las secuencias de la sección 3.5 muestran esta misma operación y otras dos (empadre y venta) objeto por objeto.
 
 ## Cobertura de normalización y permisos
 
-Las pruebas de normalización del modelo (issue #67) y de permisos por rol (issue #70) forman parte de las suites de integración del backend y de la suite del frontend. La tabla resume qué verifica cada archivo.
+Las pruebas de normalización del modelo (issue #67) y de permisos por rol (issue #69) forman parte de las suites de integración del backend y de la suite del frontend. La tabla resume qué verifica cada archivo.
 
 | Archivo de prueba | Pruebas | Qué verifica |
 |------------------|---------|--------------|

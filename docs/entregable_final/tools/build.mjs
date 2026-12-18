@@ -8,7 +8,8 @@
  *
  * Salidas:
  *   - ENTREGABLE_FINAL.md    Markdown consolidado (legible, con las figuras como imágenes).
- *   - ENTREGABLE_FINAL.docx  Documento Word con carátula, índice y secciones numeradas.
+ *   - ENTREGABLE_FINAL.docx  Documento Word con el formato de la UNAS (tools/formato_unas.py).
+ *   - entrega_03/ENTREGABLE3_CuySystem.docx y entrega_04/ENTREGABLE4_CuySystem.docx.
  *
  * Estilos: tools/reference.docx (generado con tools/make_reference.py).
  * Reutiliza de entrega_01: tools/plantuml.jar y tools/mermaid.config.json.
@@ -334,4 +335,27 @@ const args = [
 ];
 if (await existe(REFERENCE)) args.push('--reference-doc', REFERENCE);
 await run('pandoc', args, { maxBuffer: 1024 * 1024 * 64 });
-console.log(`Word: ${DOCX}`);
+console.log(`Word (pandoc): ${DOCX}`);
+
+/* ------------------------------------------------------------------ */
+/* Formato UNAS y entregables 3 y 4 (tools/formato_unas.py)            */
+/* ------------------------------------------------------------------ */
+
+// Aplica las normas de redacción de la UNAS (Res. 067-2021-CU-R-UNAS) al Word de pandoc y genera
+// entrega_03/ENTREGABLE3_CuySystem.docx y entrega_04/ENTREGABLE4_CuySystem.docx. Requiere Python 3 con lxml.
+const FORMATO = path.join(HERE, 'formato_unas.py');
+let formateado = false;
+for (const python of ['python', 'python3', 'py']) {
+  try {
+    const { stdout } = await run(python, [FORMATO, DOCX], { maxBuffer: 1024 * 1024 * 16 });
+    process.stdout.write(stdout);
+    formateado = true;
+    break;
+  } catch (err) {
+    if (err.code === 'ENOENT') continue; // ese comando de Python no existe en este equipo
+    throw new Error(`formato_unas.py falló:\n${err.stderr || err.message}`);
+  }
+}
+if (!formateado) {
+  throw new Error('No se encontró Python. Instale Python 3 y la librería lxml (pip install lxml).');
+}

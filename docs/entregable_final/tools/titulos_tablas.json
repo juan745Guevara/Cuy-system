@@ -1,0 +1,189 @@
+{
+  "Contexto y problemática": [
+    "Problemas identificados en los registros históricos de la unidad"
+  ],
+  "Procesos de negocio AS-IS": [
+    "Subprocesos del ciclo productivo y sus reglas de negocio"
+  ],
+  "Del proceso manual (AS-IS) a la solución (TO-BE)": [
+    "Comparación entre el proceso manual (AS-IS) y la solución propuesta (TO-BE)"
+  ],
+  "Modelo conceptual del dominio": [
+    "Conceptos del modelo del dominio y su significado en el negocio"
+  ],
+  "Casos de uso principales": [
+    "Casos de uso principales del sistema"
+  ],
+  "CU-01. Registrar nacimiento y generar camada": [
+    "Caso de uso CU-01: registrar nacimiento y generar camada"
+  ],
+  "CU-02. Registrar empadre y seguimiento reproductivo": [
+    "Caso de uso CU-02: registrar empadre y seguimiento reproductivo"
+  ],
+  "CU-03. Gestionar y registrar venta de cuyes": [
+    "Caso de uso CU-03: gestionar y registrar la venta de cuyes"
+  ],
+  "CU-04. Registrar destete": [
+    "Caso de uso CU-04: registrar destete"
+  ],
+  "CU-05. Registrar atención y tratamiento sanitario": [
+    "Caso de uso CU-05: registrar atención y tratamiento sanitario"
+  ],
+  "CU-06. Realizar toma y conciliación de inventario físico": [
+    "Caso de uso CU-06: realizar la toma y conciliación del inventario físico"
+  ],
+  "CU-07. Registrar descarte zootécnico o mortalidad": [
+    "Caso de uso CU-07: registrar descarte zootécnico o mortalidad"
+  ],
+  "Glosario de términos del negocio": [
+    "Glosario de términos del negocio",
+    "Glosario de términos técnicos"
+  ],
+  "Estilo elegido": [
+    "Estilo arquitectónico elegido por nivel",
+    "Módulos del sistema y sus responsabilidades"
+  ],
+  "Justificación": [
+    "Alternativas de arquitectura evaluadas y motivo de descarte"
+  ],
+  "Atributos de calidad (ISO/IEC 25010)": [
+    "Atributos de calidad ISO/IEC 25010 considerados en la arquitectura"
+  ],
+  "Compromisos aceptados": [
+    "Compromisos de diseño aceptados y mejoras previstas"
+  ],
+  "Diagrama de paquetes": [
+    "Paquetes del sistema y su contenido"
+  ],
+  "Diagrama de componentes": [
+    "Componentes del sistema, responsabilidades e interfaces"
+  ],
+  "Diagrama de clases de diseño": [
+    "Clases de diseño agrupadas por capa"
+  ],
+  "Asignación de responsabilidades (GRASP)": [
+    "Asignación de responsabilidades según los patrones GRASP"
+  ],
+  "Aplicación de principios SOLID": [
+    "Aplicación de los principios SOLID"
+  ],
+  "Patrones creacionales": [
+    "Patrones de diseño creacionales aplicados"
+  ],
+  "Patrones estructurales": [
+    "Patrones de diseño estructurales aplicados"
+  ],
+  "Patrones de comportamiento": [
+    "Patrones de diseño de comportamiento aplicados"
+  ],
+  "Patrones de arquitectura empresarial": [
+    "Patrones de arquitectura empresarial aplicados"
+  ],
+  "Patrones considerados y descartados": [
+    "Patrones considerados y descartados"
+  ],
+  "Tipo de almacenamiento elegido": [
+    "Decisiones sobre el tipo de almacenamiento"
+  ],
+  "Operaciones por entidad y rol": [
+    "Operaciones de escritura por entidad y rol"
+  ],
+  "Comparativa SQL vs. NoSQL vs. híbrido": [
+    "Comparativa entre almacenamiento relacional, NoSQL documental e híbrido"
+  ],
+  "Riesgos y mejoras previstas": [
+    "Riesgos de la estrategia de persistencia y mejoras previstas"
+  ],
+  "Del modelo conceptual al modelo físico": [
+    "Correspondencia entre el modelo conceptual y el modelo físico"
+  ],
+  "Integridad referencial": [
+    "Mecanismos de integridad referencial"
+  ],
+  "Punto de partida: las planillas de Excel": [
+    "Estructura de una planilla individual de Excel de la unidad"
+  ],
+  "Desnormalizaciones controladas": [
+    "Desnormalizaciones controladas y su justificación",
+    "Etapas de la normalización aplicada al esquema (issue #67)"
+  ],
+  "Línea base: datos reales de la unidad": [
+    "Línea base de datos reales de la unidad"
+  ],
+  "Estimación por tabla (una granja, por año)": [
+    "Estimación del volumen de almacenamiento por tabla (una granja, por año)"
+  ],
+  "Crecimiento": [
+    "Proyección del crecimiento del almacenamiento"
+  ],
+  "Política de respaldo": [
+    "Política de respaldo implementada",
+    "Programación del respaldo según el sistema del servidor"
+  ],
+  "Protección de datos": [
+    "Amenazas a los datos y medidas de protección implementadas"
+  ],
+  "Leyes de la Gestalt": [
+    "Aplicación de las leyes de la Gestalt en la interfaz"
+  ],
+  "Heurísticas de Nielsen": [
+    "Aplicación de las heurísticas de Nielsen en la interfaz"
+  ],
+  "Diagrama de navegación": [
+    "Pantalla de inicio y funciones visibles para cada rol"
+  ],
+  "Prototipo interactivo": [
+    "Pantallas del prototipo interactivo y sus interacciones"
+  ],
+  "Adaptación a dispositivos": [
+    "Adaptación de la interfaz por tipo de dispositivo"
+  ],
+  "Colores": [
+    "Paleta de colores de la interfaz"
+  ],
+  "Tipografía": [
+    "Tipografía de la interfaz"
+  ],
+  "Componentes reutilizables": [
+    "Componentes reutilizables de la interfaz"
+  ],
+  "Consideraciones de accesibilidad": [
+    "Cumplimiento de los criterios WCAG 2.1"
+  ],
+  "Contraste de la paleta": [
+    "Contraste de la paleta de colores según WCAG 2.1"
+  ],
+  "Hallazgos de la auditoría": [
+    "Hallazgos de la auditoría de accesibilidad y correcciones aplicadas"
+  ],
+  "Localización e internacionalización": [
+    "Formatos localizados en la interfaz"
+  ],
+  "Trazabilidad de los casos de uso": [
+    "Trazabilidad de los casos de uso entre interfaz, aplicación, datos y pruebas"
+  ],
+  "Lo que comparten las tres capas": [
+    "Elementos compartidos por las tres capas"
+  ],
+  "Matriz de permisos por rol": [
+    "Matriz de permisos por rol"
+  ],
+  "Evaluación de atributos de calidad (ISO/IEC 25010)": [
+    "Evaluación de los atributos de calidad ISO/IEC 25010"
+  ],
+  "Prueba de concepto funcional": [
+    "Recorrido de la prueba de concepto CU-01 por cada capa"
+  ],
+  "Cobertura de normalización y permisos": [
+    "Pruebas de normalización y permisos por archivo"
+  ],
+  "Trabajo futuro": [
+    "Mejoras previstas como trabajo futuro"
+  ],
+  "Convenciones": [
+    "Convenciones de la API REST"
+  ],
+  "Anexo B. Puertos de repositorio e implementaciones": [
+    "Puertos de repositorio y sus implementaciones"
+  ]
+}
