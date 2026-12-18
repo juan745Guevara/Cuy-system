@@ -18,11 +18,14 @@ La interfaz es una aplicación web (Next.js 15 y React 18) que se usa en la ofic
 | **Semejanza** | Las tarjetas de los hubs comparten forma, y su color de acento indica la categoría: reproducción en granate, sanidad en rojo, manejo en verde. Todos los botones principales son granates y los secundarios, contorneados. | El usuario reconoce una acción del mismo tipo en cualquier pantalla. |
 | **Región común** | Indicadores del panel en tarjetas con borde y fondo propios; formularios dentro de una tarjeta; diálogos en una caja sobre un fondo oscurecido. | Separa bloques de información sin necesidad de líneas o títulos adicionales. |
 | **Figura y fondo** | Los diálogos oscurecen y bloquean la página de atrás (`Dialogo`), y el foco queda dentro de la caja. | Queda claro que hay que terminar o cancelar la tarea antes de seguir. |
-| **Continuidad** | El asistente de empadre avanza en pasos numerados (jaula y hembras, macho y pesos, resumen), y la vista *Flujo de procesos* muestra el ciclo nacimiento → destete → recría → empadre → parto como una línea continua. | El usuario sigue el orden real del proceso productivo. |
+| **Continuidad** | El panel muestra el ciclo biológico como una fila de pasos numerados unidos por flechas (empadre, gestación, parto, destete, recría y venta); el asistente de empadre avanza en tres pasos numerados (selección, confirmación y resultado). | El usuario sigue el orden real del proceso productivo. |
 | **Cierre y simplicidad (Prägnanz)** | Tema de dos colores (crema y granate), íconos de línea simples y un solo tipo de tarjeta para todo el sistema. | Pocas formas distintas, fáciles de reconocer. |
 
-<!-- captura: hub-eventos.png — Hub de Eventos: tarjetas agrupadas por categoría y color (semejanza y proximidad) -->
-<!-- captura: formulario-parto.png — Formulario de parto: etiquetas sobre cada campo y campos agrupados (proximidad) -->
+![Hub de Eventos: tarjetas con la misma forma, color de acento por categoría y filtro por categoría (semejanza y proximidad)](entrega_03/capturas/hub-eventos.png)
+
+![Panel: indicadores en tarjetas (región común), ciclo biológico en pasos continuos y ocupación de jaulas con color según el estado](entrega_03/capturas/panel.png)
+
+![Registro de partos: cada etiqueta sobre su campo y los pesos de las crías agrupados por sexo (proximidad)](entrega_03/capturas/partos.png)
 
 ### Heurísticas de Nielsen
 
@@ -36,11 +39,14 @@ La interfaz es una aplicación web (Next.js 15 y React 18) que se usa en la ofic
 | 6. Reconocer antes que recordar | Selector de animales con búsqueda por código; tarjetas de cada hub con descripción y buscador por palabras clave; búsqueda global de animales, ventas y eventos; el código asignado se muestra en lugar de pedir que se recuerde la numeración. |
 | 7. Flexibilidad y eficiencia de uso | Registro por lote (pesajes, ventas y mortalidad de varios animales a la vez); los filtros de cada lista se recuerdan durante la sesión; Enter envía el diálogo; los borradores de formularios largos se conservan si se cambia de pantalla. |
 | 8. Diseño estético y minimalista | Cada pantalla muestra solo lo necesario para su tarea; las opciones de administración no aparecen para quien no puede usarlas; la jerarquía se marca con tamaño y peso de letra, no con colores adicionales. |
-| 9. Ayudar a reconocer, diagnosticar y recuperarse de errores | El backend indica el campo que falló y el formulario lo señala; los mensajes dicen qué hacer («La fecha de empadre no puede ser anterior al último parto de la hembra»); si se pierde la conexión, el mensaje lo dice en lugar de un código técnico. |
+| 9. Ayudar a reconocer, diagnosticar y recuperarse de errores | Los errores se muestran sobre el formulario, en lenguaje de la granja y diciendo qué hacer («Indica cuántas crías nacieron, vivas o muertas», «La fecha de empadre no puede ser anterior al último parto de la hembra»); el backend indica además el campo que falló, y las pantallas de ventas, mortalidad, destetes y conteos lo usan para dar un mensaje preciso; si se pierde la conexión, el mensaje lo dice en lugar de un código técnico. |
 | 10. Ayuda y documentación | Notas de ayuda debajo de los campos que lo requieren; la vista *Flujo de procesos* explica el ciclo productivo; los plazos (destete a 15 días, gestación de 67 días) se explican junto a las alertas; el manual de instalación está en el README del repositorio. |
 
-<!-- captura: error-por-campo.png — Error señalado en el campo (heurística 9) -->
-<!-- captura: confirmacion-sobrecupo.png — Confirmación antes de exceder la capacidad de la jaula (heurística 5) -->
+![Mensaje de error en lenguaje del usuario, que indica qué corregir (heurística 9)](entrega_03/capturas/error-parto.png)
+
+![Confirmación antes de una acción destructiva: el fondo se oscurece, el botón peligroso va en rojo y Cancelar tiene el foco (heurísticas 3 y 5; figura y fondo)](entrega_03/capturas/confirmacion.png)
+
+![Lista de animales con un filtro activo: «Limpiar filtros (1)» y el número de resultados (heurísticas 1 y 3)](entrega_03/capturas/filtros-activos.png)
 
 ## Diagrama de navegación
 
@@ -85,7 +91,17 @@ flowchart LR
 
 ### Prototipo interactivo
 
-<!-- Pendiente: enlace al prototipo en Figma y capturas de alta resolución de las pantallas principales. -->
+<!-- Pendiente: enlace al prototipo interactivo en Figma. -->
+
+Las pantallas de alta resolución son las de la aplicación construida, con datos de demostración. Además de las mostradas en 5.1, estas son las principales del ciclo productivo:
+
+![Inicio de sesión](entrega_03/capturas/login.png)
+
+![Flujo de procesos: las tres fases de la granja con sus indicadores del mes y los pasos que llevan a cada pantalla](entrega_03/capturas/flujo.png)
+
+![Asistente de empadre en tres pasos](entrega_03/capturas/empadres.png)
+
+![Registro de venta: selección de animales con filtros y comprobante obligatorio](entrega_03/capturas/ventas.png)
 
 ### Adaptación a dispositivos
 
@@ -99,7 +115,11 @@ La interfaz es adaptable (*responsive*) y no tiene una versión aparte para móv
 
 Los títulos usan tamaños fluidos (`clamp()`) que crecen con el ancho de la pantalla, y las imágenes nunca superan el ancho de su contenedor.
 
-<!-- captura: responsivo-escritorio.png, responsivo-tableta.png, responsivo-telefono.png — Panel en los tres anchos -->
+![Panel en tableta (820 px): menú plegado en íconos e indicadores en dos columnas](entrega_03/capturas/panel-tableta.png)
+
+![Panel en teléfono (390 px): barra superior con botón de menú y tarjetas apiladas](entrega_03/capturas/panel-telefono.png)
+
+![Menú en teléfono: cajón lateral con la sección actual marcada](entrega_03/capturas/menu-telefono.png)
 
 ## Guía de estilo
 
@@ -147,7 +167,7 @@ Ambas fuentes se cargan con `next/font` desde el propio servidor de la aplicaci�
 | `CodigoAsignado` | Mostrar el código que recibirá el animal antes de guardarlo. | Es una vista previa: si otra persona registra antes, el código final es el siguiente. |
 | `RoleGate` | Ocultar o bloquear una ruta según el rol. | El backend sigue siendo la autoridad; esto evita mostrar lo que el usuario no puede usar. |
 
-<!-- captura: componentes.png — Campo, BarraFiltros y Dialogo en uso -->
+Las figuras de 5.1 muestran estos componentes en uso: `Campo` en el registro de partos, `BarraFiltros` en la lista de animales y `Dialogo` con `Confirmaciones` al eliminar una jaula.
 
 ## Consideraciones de accesibilidad
 
@@ -165,13 +185,15 @@ El objetivo es el nivel AA de WCAG 2.1. La tabla resume los criterios que más a
 | 2.1.2 Sin trampas para el foco | A | El diálogo retiene el foco mientras está abierto, pero Esc lo cierra y el foco vuelve al botón que lo abrió. | `Dialogo.tsx`. |
 | 2.3.3 Animación por interacciones | AAA (adoptado) | Con «reducir movimiento» activado en el sistema operativo, las animaciones y transiciones se anulan. | Regla `prefers-reduced-motion` en `globals.css`. |
 | 2.4.3 Orden del foco | A | El orden del foco sigue el orden visual; al abrir un diálogo, el foco va a su primer campo. | Recorrido con Tab. |
-| 2.4.7 Foco visible | AA | Contorno granate de 2 px en todo elemento enfocado con teclado (`:focus-visible`), y anillo y borde granate en los campos. | `globals.css` y `lib/ui.ts`. |
+| 2.4.7 Foco visible | AA | Contorno granate de 2 px en todo elemento enfocado con teclado (`:focus-visible`), y anillo y borde granate en los campos. | `globals.css`, `lib/ui.ts` y figura siguiente. |
 | 3.1.1 Idioma de la página | A | `<html lang="es">`. | `app/layout.tsx`. |
 | 3.3.1 Identificación de errores | A | El error se describe con texto y señala el campo; no depende solo del color. | Mensajes por campo del backend. |
 | 3.3.2 Etiquetas o instrucciones | A | Todo campo tiene etiqueta visible; los obligatorios llevan asterisco y las ayudas van debajo. | Componente `Campo` (#60). |
 | 3.3.4 Prevención de errores (legales, financieros, datos) | AA | Las ventas piden comprobante y no admiten uno repetido; las bajas y las anulaciones piden confirmación y motivo, y se pueden revertir. | CU-03 y auditoría. |
 | 4.1.2 Nombre, función y valor | A | Controles nativos de HTML; los diálogos declaran `role`, `aria-modal` y su título. | `Dialogo.tsx`. |
 | 4.1.3 Mensajes de estado | AA | El contador de resultados y los avisos usan `aria-live` o `role="alert"`, de modo que el lector de pantalla los anuncia sin mover el foco. | `BarraFiltros.tsx` y vistas. |
+
+![Foco visible al recorrer con Tab: la tarjeta enfocada muestra un contorno granate (WCAG 2.4.7)](entrega_03/capturas/foco-teclado.png)
 
 ### Contraste de la paleta
 
@@ -190,7 +212,18 @@ El objetivo es el nivel AA de WCAG 2.1. La tabla resume los criterios que más a
 
 ### Hallazgos de la auditoría
 
-<!-- Pendiente: hallazgos y correcciones (borde de los campos 1,47:1 frente a 3:1 de 1.4.11; pares de color por debajo de 4,5:1). Se completan con la rama de correcciones. -->
+La revisión del código y de las capturas encontró los siguientes problemas. Todos se corrigen en la rama de correcciones de la issue #68.
+
+| # | Hallazgo | Criterio | Corrección |
+|---|------------------------------------------|----------------|--------------------------------------------|
+| 1 | El borde de los campos (`#E0D3BF` sobre blanco) tiene un contraste de 1,47:1, y el criterio pide 3:1 para el borde de un control. | WCAG 1.4.11 | Oscurecer el borde de los campos y selectores hasta al menos 3:1. |
+| 2 | Tres combinaciones de color quedan por debajo de 4,5:1 (verde sobre `okBg`, ámbar sobre crema y gris sobre crema oscuro). | WCAG 1.4.3 | Usarlas solo en texto grande o elementos no textuales, u oscurecer el color del texto. |
+| 3 | En el teléfono, el botón para cerrar el menú se superpone al nombre del sistema. | Heurística 8 | Reservar espacio para el botón en la cabecera del menú. |
+| 4 | El registro de animales no deja confirmar el ingreso a una jaula llena: el backend pide confirmación, pero la pantalla solo muestra el error (Traslados y Destetes sí lo permiten). | Heurísticas 3 y 5 | Pedir la confirmación con `confirmar()` y reenviar con `confirmar_capacidad`. |
+| 5 | Los errores del servidor se muestran sobre el formulario, pero no marcan el campo que falló (`aria-invalid`) ni le llevan el foco. | WCAG 3.3.1 (mejora) | Marcar el campo indicado por el backend y enfocarlo. |
+| 6 | Algunas tablas (por ejemplo, la de partos) muestran la fecha como aaaa-mm-dd. | Heurística 4 y localización | Usar `fechaCorta()` en todas las tablas. |
+| 7 | El panel formatea los números con `toLocaleString()` sin indicar la configuración regional, y la moneda aparece como «S/» y como «S/.». | Localización | Pasar `'es-PE'` siempre y unificar en «S/». |
+
 
 ## Localización e internacionalización
 
@@ -204,7 +237,7 @@ Lo que sí se localiza son los formatos:
 
 | Elemento | Formato | Ejemplo | Implementación |
 |------------------|----------------|----------------|--------------------------------------------------------|
-| Fecha mostrada | dd/mm/aaaa | 17/12/2026 | `fechaCorta()` en `lib/fechas.ts` |
+| Fecha mostrada | dd/mm/aaaa | 17/12/2026 | `fechaCorta()` en `lib/fechas.ts` y campos de fecha del navegador (ver «Hallazgos»: algunas tablas todavía muestran aaaa-mm-dd) |
 | Fecha guardada y enviada a la API | aaaa-mm-dd (ISO 8601) | 2026-12-17 | `<input type="date">` y `hoyLocal()` |
 | Mes y año | nombre del mes en español | diciembre de 2026 | `Intl.DateTimeFormat('es-PE', { month: 'long', year: 'numeric' })` |
 | Zona horaria | America/Lima (UTC−5) | — | El día se calcula en la hora local, no en UTC: después de las 19:00 la fecha en UTC ya es la de mañana. |
@@ -214,4 +247,3 @@ Lo que sí se localiza son los formatos:
 
 La aplicación queda preparada para incorporar otro idioma: los textos viven en los componentes y en `lib/rutas.ts`, el idioma está declarado en `<html lang="es">` y los formatos usan `Intl`, que acepta cualquier configuración regional. Agregarlo requeriría extraer los textos a archivos de mensajes (por ejemplo, con `next-intl`) y traducir los reportes.
 
-<!-- Pendiente: corregir los toLocaleString() sin configuración regional del panel y unificar «S/» y «S/.» (rama de correcciones). -->
