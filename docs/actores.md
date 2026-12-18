@@ -142,10 +142,17 @@ Leyenda: **C** crear · **L** leer · **E** editar · **X** eliminar/anular · *
 | Alertas (ver / atender) | L E | L E (alc.) | L E (alc.) | L (alc.) | L (alc.) |
 | Catálogos: razas y categorías | C L E X | C L E X (alc.) | L (alc.) | L (alc.) | L (alc.) |
 | Áreas y jaulas | C L E X | C L E X (alc.) | L (alc.) | L (alc.) | L (alc.) |
+| Configuración: plazos de alertas, ponderación del ranking y rangos de peso | L E | L E (alc.) | L (alc.) | L (alc.) | L (alc.) |
+| Conteo físico de inventario (CU-06) | C L | C L (alc.) | C L (alc.) | L (alc.) | L (alc.) |
+| Marcar en el ranking (descarte o reemplazo) | L E | L E (alc.) | L E (alc.) | L (alc.) | L (alc.) |
 | Granjas | C L E X | L (alc.) | – | – | – |
 | Crear cuentas Admin | C L E X | – | – | – | – |
 | Crear cuentas operativas | C L E X | C L E X (alc.) | – | – | – |
 | Asignar alcance a usuarios | C L E X | C L E (alc., sin escalar) | – | – | – |
+
+> **Pendiente — transferencias del encargado.** La matriz le permite crear transferencias, pero necesitan la autorización de un supervisor o admin con alcance en ambas granjas (NUC-20) y el sistema todavía no tiene ese paso de aprobación. Hasta que exista, solo transfieren el superadmin, el admin y el supervisor. El flujo de solicitud con aprobación se hará en un issue aparte.
+
+> **Dónde se aplica.** El servidor es la autoridad: los grupos de roles están en `backend/src/shared/auth/roles.ts` y los usan los `@Roles` de cada controlador. `frontend/src/lib/permisos.ts` repite la matriz solo para decidir qué se muestra. Un cambio en esta tabla se hace en los dos archivos y en sus pruebas.
 
 ---
 

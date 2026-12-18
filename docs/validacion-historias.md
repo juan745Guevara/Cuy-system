@@ -63,7 +63,7 @@ En la revisión del 14/12 el total coincidía con la anterior, pero no eran las 
 | NUC-17 | ✅ | `GET /areas/summary`; `Areas.tsx` | Distingue jaulas vacías y ocupadas. |
 | NUC-18 | ✅ | `cage-checks.ts` (409 que se confirma), `GET /cuyes/movements/overcapacity` | La misma regla vale para Movimientos y destete (#9). |
 | NUC-19 | ✅ | `area-purpose.ts`, `GET /cuyes/movements/out-of-area` | Confirmar en Movimientos pide motivo. |
-| NUC-20 | ✅ | `POST /cuyes/movements/transfer` (roles superadmin, admin, supervisor) | Misma especie, choque de código y alcance en ambas granjas. |
+| NUC-20 | ✅ | `POST /cuyes/movements/transfer` (roles superadmin, admin, supervisor) | Misma especie, choque de código y alcance en ambas granjas. Pendiente: la solicitud del encargado con aprobación. |
 
 ### Épica N4 — Pesaje (NUC-21 a NUC-23)
 

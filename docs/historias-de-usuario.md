@@ -240,6 +240,7 @@ Criterios de aceptación:
 - La transferencia aparece en el inventario de ambas granjas como movimiento de entrada y de salida, separada de las ventas.
 - Si el código del animal ya existe en la granja de destino, el sistema lo advierte y pide resolverlo antes de completar la transferencia.
 - La transferencia requiere autorización de un supervisor o admin con alcance en ambas granjas.
+- *Pendiente:* el encargado todavía no puede solicitarla. Mientras no exista el paso de aprobación, la registran directamente el superadmin, el admin o el supervisor.
 
 ---
 
