@@ -1727,7 +1727,38 @@ La prueba de concepto es el caso de uso **CU-01 Registrar nacimiento y generar c
 
 **Pruebas automatizadas que la respaldan** (`backend/test/partos.integration.test.ts`, ocho casos): cada peso queda en su cría; un peso que no es mayor que cero responde 400 y no guarda el parto; los nacidos muertos crean su mortalidad y el balance cuadra; todos los reportes cuentan los nacimientos igual; si el parto falla, tampoco queda la mortalidad. En el frontend, `test/hallazgos-gui.test.mjs` comprueba que el formulario nombra sus campos y marca el que rechaza el servidor.
 
+**Verificación de roles y resultados de las pruebas.** Con el sistema levantado en Docker se comprobó cada rol en el navegador: el encargado llega a su panel si intenta abrir Usuarios o Auditoría, el admin llega a su panel si intenta abrir Granjas, y el superadmin llega a Usuarios si intenta abrir el panel (capturas en `entrega_03/capturas/navegador-*.png`). El backend responde 403 a cada rol sin permiso: `permisos.integration.test.ts` recorre todas las rutas de la API y falla si alguna responde distinto de lo que indica la matriz de permisos. La suite completa pasa: **153 de 153 pruebas del backend** y **35 de 35 del frontend**, con el detalle por suite en `entrega_04/capturas/evidencia-pruebas-backend-por-suite.png` y `entrega_04/capturas/evidencia-pruebas-frontend-por-suite.png`.
+
+![Figura 51. Superadmin: el menú se limita a Usuarios y Granjas](entrega_03/capturas/navegador-superadmin-usuarios.png){ width=6.2in }
+
+![Figura 52. Admin: panel de la granja con sus módulos](entrega_03/capturas/navegador-admin-dashboard.png){ width=6.2in }
+
+![Figura 53. Encargado: panel operativo, sin Usuarios ni Auditoría](entrega_03/capturas/navegador-encargado-dashboard.png){ width=6.2in }
+
+![Figura 54. Admin que abre Granjas: redirigido a su panel](entrega_03/capturas/navegador-admin-redirige-granjas.png){ width=6.2in }
+
+![Figura 55. Superadmin que abre el panel: redirigido a Usuarios](entrega_03/capturas/navegador-superadmin-redirige-dashboard.png){ width=6.2in }
+
+![Figura 56. Resultado de la suite del backend: 153 de 153 pruebas](entrega_04/capturas/evidencia-pruebas-backend-resumen-total.png){ width=6.2in }
+
+![Figura 57. Resultado de la suite del frontend: 35 de 35 pruebas](entrega_04/capturas/evidencia-pruebas-frontend-resumen-total.png){ width=6.2in }
+
 Las secuencias de la sección 3.5 muestran esta misma operación y otras dos (empadre y venta) objeto por objeto.
+
+## Cobertura de normalización y permisos
+
+Las pruebas de normalización del modelo (issue #67) y de permisos por rol (issue #70) forman parte de las suites de integración del backend y de la suite del frontend. La tabla resume qué verifica cada archivo.
+
+| Archivo de prueba | Pruebas | Qué verifica |
+|------------------|---------|--------------|
+| `normalizacion-a.integration.test.ts` | 2 | Una base nueva ya tiene la forma normalizada, y una base antigua se migra sin perder datos y la migración se puede repetir. |
+| `normalizacion-bcd.integration.test.ts` | 8 | Una base anterior queda con la misma forma, sin restricciones duplicadas; repetir la migración no cambia nada; cierre de empadre y pesos; pesos de crías y muestras; las tablas renombradas conservan sus datos. |
+| `permisos.integration.test.ts` | 2 | Todas las rutas del recorrido existen, y cada ruta responde 403 a los roles que no tienen permiso. |
+| `permisos.unit.test.ts` | 6 | La matriz de permisos por rol en el backend. |
+| `seguridad.integration.test.ts` | 8 | La auditoría no guarda el hash de contraseñas; una cuenta desactivada o con otro rol pierde el acceso con su token anterior; el admin solo gestiona las cuentas de su granja; sin acceso a ventas, esa fase no aparece en los resúmenes. |
+| `frontend/test/permisos.test.mjs` | 5 | Las rutas que cada rol puede abrir en la interfaz. |
+
+Las pruebas existentes cubren los escenarios revisados en la issue #70, así que no se agregaron archivos de prueba nuevos.
 
 # Conclusiones y trabajo futuro
 
