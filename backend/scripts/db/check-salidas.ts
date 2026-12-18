@@ -18,7 +18,7 @@ async function main() {
       UNION ALL
       SELECT 'mortalidad', m.id, g.nombre, m.fecha::text, m.categoria, m.cantidad,
              COUNT(d.id_animal)::int, m.causa
-        FROM mortalidad m JOIN granjas g ON g.id = m.id_granja
+        FROM mortalidades m JOIN granjas g ON g.id = m.id_granja
         LEFT JOIN mortalidad_animales d ON d.id_mortalidad = m.id
        WHERE m.anulado IS NOT TRUE AND m.tipo IS DISTINCT FROM 'neonatal'
        GROUP BY m.id, g.nombre HAVING COUNT(d.id_animal) < m.cantidad

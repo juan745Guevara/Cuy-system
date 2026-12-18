@@ -160,7 +160,7 @@ export class CatalogsService {
   /**
    * Animales que por su edad deberían cambiar de categoría:
    * gazapo → recría desde `edad_recria` días y recría → reproductora/reproductor
-   * desde `edad_empadre` días (plazos de la granja en alerta_config).
+   * desde `edad_empadre` días (plazos de la granja en config_alertas).
    */
   private async calcularPropuestas(farmId: number) {
     const conf = await this.repository.getAlertConfig(farmId);
@@ -170,7 +170,7 @@ export class CatalogsService {
 
     const idEspecie = await this.especieDeGranja(farmId);
     const cats = ((await this.repository.listCategories(idEspecie!)) as any[]).filter(
-      (c) => c.activa !== false,
+      (c) => c.activo !== false,
     );
     const catDe = (tipo: TipoCategoria) => cats.find((c) => tipoCategoria(c.nombre) === tipo) || null;
     const recria = catDe('recria');

@@ -31,29 +31,29 @@ export class MovementsService {
     async relocate({ farmId, userId, body }) {
       const {
         fecha,
-        id_jaula_destino,
+        id_recinto_destino,
         motivo,
         ids_animales,
-        id_jaula_origen_completa,
+        id_recinto_origen_completa,
         confirmar_capacidad,
         confirmar_area
       } = body || {};
 
-      if (!fecha || !id_jaula_destino) {
+      if (!fecha || !id_recinto_destino) {
         return fail('Indique la fecha y la jaula de destino');
       }
       const errorFecha = validarFecha(fecha);
       if (errorFecha) return errorFecha;
 
       try {
-        const destino = await this.repository.getCage(null, id_jaula_destino, farmId);
+        const destino = await this.repository.getCage(null, id_recinto_destino, farmId);
         if (!destino) return fail('La jaula de destino no existe en esta granja');
 
         let animalIds = Array.isArray(ids_animales) ? ids_animales.map(Number) : [];
-        if (id_jaula_origen_completa) {
+        if (id_recinto_origen_completa) {
           animalIds = await this.repository.getAnimalsFromCage(
             null,
-            id_jaula_origen_completa,
+            id_recinto_origen_completa,
             farmId
           );
         }
@@ -87,7 +87,7 @@ export class MovementsService {
           farmId,
           userId,
           fecha,
-          idJaulaDestino: id_jaula_destino,
+          idJaulaDestino: id_recinto_destino,
           motivo,
           animales,
           excedio,
@@ -101,7 +101,7 @@ export class MovementsService {
           entidad: 'movimiento',
           idEntidad: creados[0].id,
           despues: creados,
-          detalle: `${creados.length} animal(es) trasladado(s) a la jaula ${id_jaula_destino}`
+          detalle: `${creados.length} animal(es) trasladado(s) a la jaula ${id_recinto_destino}`
         });
 
         return ok(
@@ -136,13 +136,13 @@ export class MovementsService {
       const {
         fecha,
         id_granja_destino,
-        id_jaula_destino,
+        id_recinto_destino,
         ids_animales,
         motivo,
         confirmar_capacidad
       } = body || {};
 
-      if (!fecha || !id_granja_destino || !id_jaula_destino || !ids_animales?.length) {
+      if (!fecha || !id_granja_destino || !id_recinto_destino || !ids_animales?.length) {
         return fail(
           'Indique la fecha, la granja y la jaula de destino y los animales'
         );
@@ -169,7 +169,7 @@ export class MovementsService {
       }
 
       try {
-        const jaulaDest = await this.repository.getCage(null, id_jaula_destino, id_granja_destino);
+        const jaulaDest = await this.repository.getCage(null, id_recinto_destino, id_granja_destino);
         if (!jaulaDest) return fail('Jaula de destino inválida');
 
         const animalIds = ids_animales.map(Number);
@@ -203,7 +203,7 @@ export class MovementsService {
           granjaDestino: id_granja_destino,
           userId,
           fecha,
-          idJaulaDestino: id_jaula_destino,
+          idJaulaDestino: id_recinto_destino,
           motivo,
           animales,
           excedio

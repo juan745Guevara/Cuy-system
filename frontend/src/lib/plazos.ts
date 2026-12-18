@@ -1,5 +1,5 @@
 /**
- * Plazos de la granja (tabla alerta_config). Los cuatro primeros generan alertas y se pueden
+ * Plazos de la granja (tabla config_alertas). Los cuatro primeros generan alertas y se pueden
  * apagar; los dos de edad son reglas: el empadre y los cambios de categoría siempre los usan.
  */
 export type Plazo = {

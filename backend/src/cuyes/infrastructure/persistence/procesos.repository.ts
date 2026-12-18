@@ -27,11 +27,11 @@ export class ProcesosRepository extends ProcesosRepositoryPort {
       this.db.query(
         `SELECT
            (SELECT COALESCE(SUM(COALESCE(p.vivos_m, 0) + COALESCE(p.vivos_h, 0)), 0)::int FROM partos p
-             WHERE p.id_granja = $1 AND ${mes('p.fecha_parto')}) AS nacimientos_mes,
+             WHERE p.id_granja = $1 AND ${mes('p.fecha')}) AS nacimientos_mes,
            (SELECT COUNT(*)::int FROM destetes d
              JOIN partos p ON p.id = d.id_parto
-             WHERE p.id_granja = $1 AND ${mes('d.fecha_destete')}) AS destetes_mes,
-           (SELECT COALESCE(SUM(m.cantidad), 0)::int FROM mortalidad m
+             WHERE p.id_granja = $1 AND ${mes('d.fecha')}) AS destetes_mes,
+           (SELECT COALESCE(SUM(m.cantidad), 0)::int FROM mortalidades m
              WHERE m.id_granja = $1 AND m.anulado IS NOT TRUE AND ${mes('m.fecha')}) AS mortalidad_mes,
            (SELECT COUNT(*)::int FROM animales a
              LEFT JOIN categorias c ON c.id = a.id_categoria
@@ -48,15 +48,15 @@ export class ProcesosRepository extends ProcesosRepositoryPort {
              LEFT JOIN categorias c ON c.id = a.id_categoria
              WHERE a.id_granja = $1 AND a.estado = 'activo' AND a.sexo = 'M' AND ${reproductor}) AS reproductores,
            (SELECT COUNT(*)::int FROM empadres e
-             WHERE e.id_granja = $1 AND ${mes('e.fecha_empadre')}) AS empadres_mes,
+             WHERE e.id_granja = $1 AND ${mes('e.fecha')}) AS empadres_mes,
            (SELECT COUNT(DISTINCT eh.id_hembra)::int FROM empadre_hembras eh
              JOIN empadres e ON e.id = eh.id_empadre
              JOIN animales a ON a.id = eh.id_hembra AND a.estado = 'activo'
              WHERE e.id_granja = $1 AND eh.resultado = 'prenez'
                AND NOT EXISTS (SELECT 1 FROM partos p
-                                WHERE p.id_hembra = eh.id_hembra AND p.fecha_parto >= e.fecha_empadre)) AS hembras_prenadas,
+                                WHERE p.id_hembra = eh.id_hembra AND p.fecha >= e.fecha)) AS hembras_prenadas,
            (SELECT COUNT(*)::int FROM partos p
-             WHERE p.id_granja = $1 AND ${mes('p.fecha_parto')}) AS partos_mes`,
+             WHERE p.id_granja = $1 AND ${mes('p.fecha')}) AS partos_mes`,
         [farmId, hoy],
       ),
       this.db.query(

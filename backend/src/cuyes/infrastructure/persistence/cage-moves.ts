@@ -25,10 +25,10 @@ export async function findCage(
     `SELECT j.id, j.codigo, j.capacidad_maxima, j.id_area, a.nombre AS area,
             a.proposito, j.id_granja,
             (SELECT COUNT(*)::int FROM animales an
-              WHERE an.id_jaula = j.id AND an.estado = 'activo') AS ocupacion
+              WHERE an.id_recinto = j.id AND an.estado = 'activo') AS ocupacion
      FROM recintos j
      LEFT JOIN areas a ON a.id = j.id_area
-     WHERE j.id = $1 AND j.id_granja = $2 AND j.activa = true`,
+     WHERE j.id = $1 AND j.id_granja = $2 AND j.activo = true`,
     [idJaula, farmId],
   );
   return rows[0] || null;
@@ -52,13 +52,13 @@ export async function relocateAnimal(
   const { rows } = await client.query(
     `INSERT INTO movimientos
       (tipo, id_animal, id_granja_origen, id_granja_destino,
-       id_jaula_origen, id_jaula_destino, fecha, motivo,
+       id_recinto_origen, id_recinto_destino, fecha, motivo,
        excedio_capacidad, aviso_area, created_by)
      VALUES ('relocate',$1,$2,$2,$3,$4,$5::date,$6,$7,$8,$9) RETURNING *`,
     [m.idAnimal, m.farmId, m.idJaulaOrigen, m.idJaulaDestino, m.fecha, m.motivo,
      m.excedio, m.avisoArea, m.userId],
   );
-  await client.query(`UPDATE animales SET id_jaula = $1, updated_at = NOW() WHERE id = $2`, [
+  await client.query(`UPDATE animales SET id_recinto = $1, updated_at = NOW() WHERE id = $2`, [
     m.idJaulaDestino,
     m.idAnimal,
   ]);

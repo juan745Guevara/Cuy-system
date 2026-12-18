@@ -40,13 +40,13 @@ export class AreasService {
       const existing = await this.repository.findByName(farmId, nombre);
       const takenErr = await this.checkTaken(farmId, existing?.id ?? null, jaulaIds);
       if (takenErr) return takenErr;
-      if (existing && existing.activa === false) {
+      if (existing && existing.activo === false) {
         const area = await this.repository.updateWithCages({
           farmId,
           id: existing.id,
           nombre,
           proposito: prop,
-          activa: true,
+          activo: true,
           jaulaIds,
         });
         await this.audit.write({
@@ -93,7 +93,7 @@ export class AreasService {
   }
 
   private parseBody(body: Record<string, unknown>) {
-    const { nombre, proposito, jaula_ids = [] } = body || {};
+    const { nombre, proposito, ids_recintos = [] } = body || {};
     const nombreStr = String(nombre ?? '').trim();
     if (!nombreStr) {
       return { error: fail('Indique el nombre') };
@@ -102,7 +102,7 @@ export class AreasService {
     if (prop.length > 50) {
       return { error: fail('El propósito es demasiado largo (máximo 50 caracteres)') };
     }
-    const jaulaIds = (Array.isArray(jaula_ids) ? jaula_ids : [])
+    const jaulaIds = (Array.isArray(ids_recintos) ? ids_recintos : [])
       .map(Number)
       .filter(Boolean);
     return { nombre: nombreStr, prop, jaulaIds };
@@ -122,7 +122,7 @@ export class AreasService {
     body: Record<string, unknown>;
   }) {
     const antes = await this.repository.findById(farmId, id);
-    if (!antes || antes.activa === false) return fail('Área no encontrada', 404);
+    if (!antes || antes.activo === false) return fail('Área no encontrada', 404);
     const parsed = this.parseBody(body);
     if ('error' in parsed) return parsed.error;
     const takenErr = await this.checkTaken(farmId, id, parsed.jaulaIds);
@@ -142,7 +142,7 @@ export class AreasService {
         entidad: 'area',
         idEntidad: id,
         antes,
-        despues: { ...area, jaula_ids: parsed.jaulaIds },
+        despues: { ...area, ids_recintos: parsed.jaulaIds },
         detalle: `Área actualizada: ${area.nombre}`,
       });
       return ok(area);
@@ -164,7 +164,7 @@ export class AreasService {
     id: number;
   }) {
     const antes = await this.repository.findById(farmId, id);
-    if (!antes || antes.activa === false) return fail('Área no encontrada', 404);
+    if (!antes || antes.activo === false) return fail('Área no encontrada', 404);
 
     try {
       const result = await this.repository.deactivate({ farmId, id });

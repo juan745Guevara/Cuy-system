@@ -49,9 +49,9 @@ export class RecintosService {
           jaulas: [],
         };
       }
-      if (!r.id_jaula) continue;
+      if (!r.id_recinto) continue;
       const item = {
-        id: r.id_jaula,
+        id: r.id_recinto,
         codigo: r.jaula,
         capacidad_maxima: r.capacidad_maxima,
         ocupacion: r.ocupacion,

@@ -22,10 +22,10 @@ let audit: AuditService;
 let cerrar: () => Promise<void>;
 
 const parir = (extra = {}) =>
-  births.register({ farmId: 1, userId: 1, body: { id_hembra: 1, fecha_parto: hoy, ...extra } }) as any;
+  births.register({ farmId: 1, userId: 1, body: { id_hembra: 1, fecha: hoy, ...extra } }) as any;
 const resumen = async () =>
   ((await inventory.getMonthlySummary({ farmId: 1, query: { anio, mes } as any })) as any).data;
-const mortalidad = async () => (await pool.query('SELECT * FROM mortalidad ORDER BY id')).rows;
+const mortalidad = async () => (await pool.query('SELECT * FROM mortalidades ORDER BY id')).rows;
 
 before(async () => {
   if (!url) return;
@@ -56,8 +56,34 @@ beforeEach(async () => {
     INSERT INTO razas (id_especie,nombre) VALUES (1,'Peru');
     INSERT INTO areas (id_granja,nombre,proposito) VALUES (1,'A','reproduccion');
     INSERT INTO recintos (id_granja,id_area,codigo) VALUES (1,1,'J1');
-    INSERT INTO animales (id_granja,codigo,codigo_norm,sexo,id_raza,id_categoria,id_jaula,created_at)
+    INSERT INTO animales (id_granja,codigo,codigo_norm,sexo,id_raza,id_categoria,id_recinto,created_at)
       VALUES (1,'MADRE','MADRE','H',1,2,1,NOW() - INTERVAL '90 days');`);
+});
+
+test('cada peso al nacer queda en su cría y la camada conserva su lugar', opts, async () => {
+  // El segundo macho no se pesó: el tercero sigue siendo el tercero.
+  const r = await parir({ vivos_m: 4, vivos_h: 1, pesos_m: [120, null, '118.5', 90], pesos_h: [110] });
+  assert.equal(r.status, 201);
+  assert.equal(r.data.peso_promedio_nacimiento, 109.63);
+  const [fila] = ((await births.list(1)) as any).data;
+  assert.deepEqual(fila.pesos.map((p: any) => [p.sexo, p.orden, p.peso_gramos]), [['M', 1, 120], ['M', 3, 118.5], ['M', 4, 90], ['H', 1, 110]]);
+  assert.equal(fila.peso_promedio_nacimiento, 109.63);
+  const { rows } = await pool.query(
+    `SELECT a.codigo, p.peso_gramos::float AS peso FROM animales a LEFT JOIN pesajes p ON p.id_animal = a.id
+      WHERE a.id_parto_origen = 1 ORDER BY a.sexo DESC, a.id`);
+  assert.deepEqual(rows.map((x) => x.peso), [120, null, 118.5, 90, 110]);
+});
+
+test('un peso de cría que no es mayor que cero responde 400 y no guarda el parto', opts, async () => {
+  for (const [extra, campo, posicion] of [
+    [{ pesos_m: [100, 0] }, 'pesos_m', 2],
+    [{ pesos_h: ['abc'] }, 'pesos_h', 1],
+    [{ pesos_m: 120 }, 'pesos_m', 1],
+  ] as const) {
+    const r = await parir({ vivos_m: 2, vivos_h: 1, ...extra });
+    assert.deepEqual([r.status, r.campo, r.posicion], [400, campo, posicion]);
+  }
+  assert.equal((await pool.query('SELECT * FROM partos')).rowCount, 0);
 });
 
 test('los nacidos muertos crean su mortalidad y el balance cuadra', opts, async () => {
@@ -65,7 +91,7 @@ test('los nacidos muertos crean su mortalidad y el balance cuadra', opts, async 
   const [m, ...resto] = await mortalidad();
   assert.equal(resto.length, 0);
   assert.deepEqual(
-    [m.tipo, m.categoria, m.cantidad, m.id_jaula, m.clasificacion, m.id_animal, m.causa],
+    [m.tipo, m.categoria, m.cantidad, m.id_recinto, m.clasificacion, m.id_animal, m.causa],
     ['neonatal', 'gazapo', 2, 1, 'Peru', null, 'Nacidos muertos (parto #1)'],
   );
   const r = await resumen();
@@ -104,7 +130,7 @@ test('la alerta de destete sigue para las camadas con crías y termina si mueren
 });
 
 test('el balance cuadra en partos antiguos y al anular la mortalidad neonatal', opts, async () => {
-  await pool.query(`INSERT INTO partos (id_granja,id_hembra,fecha_parto,muertos) VALUES (1,1,CURRENT_DATE,5)`);
+  await pool.query(`INSERT INTO partos (id_granja,id_hembra,fecha,muertos) VALUES (1,1,CURRENT_DATE,5)`);
   assert.deepEqual([(await resumen()).nacimientos, (await resumen()).continuidad_ok], [0, true]);
 
   await parir({ vivos_m: 1, muertos: 2 });

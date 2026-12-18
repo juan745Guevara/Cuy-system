@@ -28,7 +28,7 @@ export class RankingController {
   constructor(@Inject(RANKING_SERVICE) private readonly service: any) {}
 
   @Get('config')
-  @ApiOperation({ summary: 'Pesos de los criterios del ranking' })
+  @ApiOperation({ summary: 'Ponderación de los criterios del ranking' })
   async getConfig(@FarmId() farmId: number) {
     return unwrapServiceResult(await this.service.getConfig(farmId));
   }
@@ -42,15 +42,15 @@ export class RankingController {
   @Put('config')
   @UseGuards(RolesGuard)
   @Roles('superadmin', 'admin', 'supervisor')
-  @ApiOperation({ summary: 'Actualizar pesos de los criterios del ranking' })
+  @ApiOperation({ summary: 'Actualizar la ponderación de los criterios del ranking' })
   @ApiJsonBody({
-    peso_partos: { type: 'number', example: 20 },
-    peso_camada: { type: 'number', example: 25 },
-    peso_destete: { type: 'number', example: 20 },
-    peso_mortalidad: { type: 'number', example: 15 },
-    peso_peso_nac: { type: 'number', example: 10 },
-    peso_peso_dest: { type: 'number', example: 10 },
-    peso_prenez_macho: { type: 'number', example: 30 },
+    ponderacion_partos: { type: 'number', example: 20 },
+    ponderacion_camada: { type: 'number', example: 25 },
+    ponderacion_destete: { type: 'number', example: 20 },
+    ponderacion_mortalidad: { type: 'number', example: 15 },
+    ponderacion_peso_nacimiento: { type: 'number', example: 10 },
+    ponderacion_peso_destete: { type: 'number', example: 10 },
+    ponderacion_prenez_macho: { type: 'number', example: 30 },
   })
   async updateConfig(
     @FarmId() farmId: number,

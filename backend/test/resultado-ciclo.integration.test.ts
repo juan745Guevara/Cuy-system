@@ -39,10 +39,10 @@ beforeEach(async () => {
     INSERT INTO recintos (id_granja,id_area,codigo,capacidad_maxima) VALUES (1,1,'E-01',50);`);
   hembras = [];
   for (let i = 0; i < 2; i++) {
-    const h: any = await svc.createBreedingFemale({ farmId: 1, userId: 1, body: { id_jaula: 1, fecha_nacimiento: '2025-06-01' } });
+    const h: any = await svc.createBreedingFemale({ farmId: 1, userId: 1, body: { id_recinto: 1, fecha_nacimiento: '2025-06-01' } });
     hembras.push(h.data.id);
   }
-  const e: any = await svc.createBreeding({ farmId: 1, userId: 1, body: { fecha_empadre: '2026-03-01', hembras, id_jaula: 1 } });
+  const e: any = await svc.createBreeding({ farmId: 1, userId: 1, body: { fecha: '2026-03-01', hembras, id_recinto: 1 } });
   assert.equal(e.ok, true, e.error);
   empadreId = e.data.id;
 });
@@ -72,7 +72,7 @@ test('«murió» registra la mortalidad con la fecha del resultado', opts, async
   assert.equal(r.ok, true, r.error);
   const { rows } = await pool.query(
     `SELECT to_char(m.fecha, 'YYYY-MM-DD') AS fecha, a.estado, to_char(a.fecha_baja, 'YYYY-MM-DD') AS baja
-       FROM mortalidad m JOIN animales a ON a.id = m.id_animal WHERE a.id = $1`,
+       FROM mortalidades m JOIN animales a ON a.id = m.id_animal WHERE a.id = $1`,
     [hembras[1]],
   );
   assert.deepEqual(rows[0], { fecha: '2026-03-20', estado: 'baja_muerte', baja: '2026-03-20' });

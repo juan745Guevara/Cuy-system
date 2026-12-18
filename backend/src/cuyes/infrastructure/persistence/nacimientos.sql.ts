@@ -7,12 +7,12 @@
  * unidad decide contar solo a los vivos, este es el lugar que cambia, junto con la mortalidad.
  */
 export const nacimientosSql = `(
-  SELECT id_granja, fecha_parto AS fecha, COALESCE(vivos_m,0) AS vivos_m,
+  SELECT id_granja, fecha, COALESCE(vivos_m,0) AS vivos_m,
          COALESCE(vivos_h,0) AS vivos_h, 0 AS muertos,
          COALESCE(vivos_m,0) + COALESCE(vivos_h,0) AS total
     FROM partos
   UNION ALL
   SELECT id_granja, fecha, 0, 0, cantidad, cantidad
-    FROM mortalidad
+    FROM mortalidades
    WHERE tipo = 'neonatal' AND anulado IS NOT TRUE
 )`;

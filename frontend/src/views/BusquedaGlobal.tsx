@@ -117,7 +117,7 @@ const BusquedaGlobal = () => {
       (e.macho_codigo && e.macho_codigo.toLowerCase().includes(q)) ||
       (e.hembra_codigo && e.hembra_codigo.toLowerCase().includes(q)) ||
       (e.jaula_codigo && e.jaula_codigo.toLowerCase().includes(q)) ||
-      (e.fecha_empadre && e.fecha_empadre.includes(q))
+      (e.fecha && e.fecha.includes(q))
     );
   });
 
@@ -510,10 +510,10 @@ const BusquedaGlobal = () => {
               >
                 <div style={{ fontSize: '0.75rem', color: theme.maroon, fontWeight: 700 }}>EMPADRE / MONTA</div>
                 <div style={{ fontSize: '0.95rem', fontWeight: 700, margin: '4px 0', color: theme.ink }}>
-                  Macho: {e.macho_codigo || '—'} · Fecha: {e.fecha_empadre || '—'}
+                  Macho: {e.macho_codigo || '—'} · Fecha: {e.fecha || '—'}
                 </div>
                 <div style={{ fontSize: '0.82rem', color: theme.muted }}>
-                  Jaula: {e.jaula_codigo || '—'} · Hembras: {e.total_hembras || 1}
+                  Jaula: {e.jaula_codigo || '—'} · Hembras: {e.cantidad_hembras}
                 </div>
               </div>
             ))}

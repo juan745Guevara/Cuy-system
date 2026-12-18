@@ -5,7 +5,7 @@ export type AnimalListado = {
   id: number;
   codigo: string;
   sexo?: string;
-  id_jaula?: number | null;
+  id_recinto?: number | null;
   [campo: string]: unknown;
 };
 

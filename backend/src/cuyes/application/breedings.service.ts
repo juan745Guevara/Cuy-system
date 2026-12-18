@@ -8,7 +8,7 @@ import {
   normalizeCodigo,
   isValidDateStr,
   todayISO,
-  promedioPesos,
+  promedioCamada,
   fechaISO,
 } from '../../shared/utils/helpers';
 
@@ -75,8 +75,8 @@ export class BreedingsService {
      * (reproductora o reproductor de la especie), sin importar lo que envíe el formulario.
      */
     private async altaReproductor({ farmId, userId, body, sexo }: { farmId: number; userId: number; body: any; sexo: 'H' | 'M' }) {
-      const { codigo, id_raza, id_jaula, fecha_nacimiento, particularidad } = body || {};
-      if (sexo === 'H' && !id_jaula) return fail('Elija la jaula', 400, { campo: 'id_jaula' });
+      const { codigo, id_raza, id_recinto, fecha_nacimiento, particularidad } = body || {};
+      if (sexo === 'H' && !id_recinto) return fail('Elija la jaula', 400, { campo: 'id_recinto' });
       const errFecha = fechaNacimientoInvalida(fecha_nacimiento);
       if (errFecha) return errFecha;
       const tipo = sexo === 'H' ? 'reproductora' : 'reproductor';
@@ -97,7 +97,7 @@ export class BreedingsService {
           sexo,
           id_raza,
           id_categoria: categoria.id,
-          id_jaula,
+          id_recinto,
           fecha_nacimiento,
           userId,
         });
@@ -114,42 +114,38 @@ export class BreedingsService {
       const {
         id_macho,
         hembras = [],
-        id_jaula,
-        fecha_empadre,
+        id_recinto,
+        fecha,
         peso_antes,
         peso_despues,
         fecha_peso_despues,
-        cantidad_prenadas,
         notas,
         confirmar_sin_edad,
       } = body || {};
-      if (!fecha_empadre || !Array.isArray(hembras) || hembras.length === 0) {
+      if (!fecha || !Array.isArray(hembras) || hembras.length === 0) {
         return fail('Indique la fecha de empadre y al menos una hembra');
       }
-      if (!isValidDateStr(fecha_empadre)) {
-        return fail('Fecha de empadre inválida', 400, { campo: 'fecha_empadre' });
+      if (!isValidDateStr(fecha)) {
+        return fail('Fecha de empadre inválida', 400, { campo: 'fecha' });
       }
-      if (fecha_empadre > todayISO()) {
-        return fail('La fecha de empadre no puede ser futura', 400, { campo: 'fecha_empadre' });
+      if (fecha > todayISO()) {
+        return fail('La fecha de empadre no puede ser futura', 400, { campo: 'fecha' });
       }
       // Pesos del macho: el de antes se toma el día del empadre; el de después, en su propia fecha.
       const antesPeso = pesoEmpadre(peso_antes, 'peso_antes');
       if (antesPeso.error) return antesPeso.error;
       const despuesPeso = pesoEmpadre(peso_despues, 'peso_despues');
       if (despuesPeso.error) return despuesPeso.error;
+      if (!id_macho && (antesPeso.peso != null || despuesPeso.peso != null)) {
+        return fail('Elija el macho para registrar su peso', 400, { campo: 'id_macho' });
+      }
       const fechaDespues = despuesPeso.peso != null ? String(fecha_peso_despues || todayISO()) : null;
       if (fechaDespues) {
-        const errFecha = fechaPesoDespues(fechaDespues, String(fecha_empadre), 'fecha_peso_despues');
+        const errFecha = fechaPesoDespues(fechaDespues, String(fecha), 'fecha_peso_despues');
         if (errFecha) return errFecha;
       }
-      const cantPren = cantidad_prenadas != null ? Number(cantidad_prenadas) : null;
-      if (cantPren != null && (cantPren < 0 || cantPren > hembras.length)) {
-        return fail('Las preñadas no pueden ser más que las hembras', 400, {
-          campo: 'cantidad_prenadas',
-        });
-      }
 
-      // Edad mínima de empadre configurada en la granja (alerta_config.edad_empadre).
+      // Edad mínima de empadre configurada en la granja (config_alertas.edad_empadre).
       // Vale para el macho y las hembras (#61). Sin fecha de nacimiento no se puede comprobar:
       // se pide confirmación (409) y queda constancia en la auditoría.
       const edadEmpadre = Number(await this.repository.getConfigDays(farmId, 'edad_empadre')) || EDAD_EMPADRE_DEFAULT;
@@ -159,7 +155,7 @@ export class BreedingsService {
         if (m.error) return fail(m.error);
         const fechaNacMacho = fechaISO(m.animal?.fecha_nacimiento);
         if (!fechaNacMacho) sinEdad.push(m.animal?.codigo || String(id_macho));
-        else if (diasEntre(fechaNacMacho, String(fecha_empadre)) < edadEmpadre) {
+        else if (diasEntre(fechaNacMacho, String(fecha)) < edadEmpadre) {
           return fail(
             `El macho ${m.animal?.codigo || id_macho} necesita al menos ${edadEmpadre} días de edad para el empadre`,
             400,
@@ -172,7 +168,7 @@ export class BreedingsService {
         if (h.error) return fail(h.error);
         const fechaNac = fechaISO(h.animal?.fecha_nacimiento);
         if (!fechaNac) sinEdad.push(h.animal?.codigo || String(hid));
-        if (fechaNac && diasEntre(fechaNac, String(fecha_empadre)) < edadEmpadre) {
+        if (fechaNac && diasEntre(fechaNac, String(fecha)) < edadEmpadre) {
           return fail(
             `La hembra ${h.animal?.codigo || hid} necesita al menos ${edadEmpadre} días de edad para el empadre`,
             400,
@@ -189,9 +185,9 @@ export class BreedingsService {
         }
         const lastParto = await this.repository.getLastBirthDate(hid);
         const ultimoParto = fechaISO(lastParto);
-        if (ultimoParto && String(fecha_empadre) < ultimoParto) {
+        if (ultimoParto && String(fecha) < ultimoParto) {
           return fail('La fecha de empadre no puede ser anterior al último parto de la hembra', 400, {
-            campo: 'fecha_empadre',
+            campo: 'fecha',
             id_hembra: hid,
           });
         }
@@ -209,13 +205,12 @@ export class BreedingsService {
           farmId,
           userId,
           id_macho,
-          id_jaula,
-          fecha_empadre,
+          id_recinto,
+          fecha,
           peso_antes: antesPeso.peso,
           peso_despues: despuesPeso.peso,
           fecha_peso_despues: fechaDespues,
           hembras,
-          cantPren,
           notas,
         });
         await this.audit.write({
@@ -303,17 +298,7 @@ export class BreedingsService {
 
       const ciclosOut = ciclos.map((c) => ({
         ...c,
-        partos: (c.partos || []).map((p) => ({
-          ...p,
-          peso_promedio: promedioPesos(
-            p.peso_m1,
-            p.peso_m2,
-            p.peso_m3,
-            p.peso_h1,
-            p.peso_h2,
-            p.peso_h3
-          ),
-        })),
+        partos: (c.partos || []).map((p) => ({ ...p, peso_promedio: promedioCamada(p.pesos) })),
       }));
 
       return ok({
@@ -340,8 +325,8 @@ export class BreedingsService {
       let sumCamada = 0;
       let nPartos = 0;
       for (const c of ciclos) {
-        totalPrenadas += Number(c.prenadas) || 0;
-        totalHembras += Number(c.total_hembras) || 0;
+        totalPrenadas += Number(c.cantidad_prenadas) || 0;
+        totalHembras += Number(c.cantidad_hembras) || 0;
         const partos = Array.isArray(c.partos) ? c.partos : [];
         for (const p of partos) {
           sumCamada += Number(p.tamano_camada) || 0;
@@ -362,18 +347,18 @@ export class BreedingsService {
       });
     }
     async closeBreeding({ farmId, userId, empadreId, body }) {
-      const { id_jaula_retorno, peso_despues, fecha } = body || {};
+      const { id_recinto_retorno, peso_despues, fecha } = body || {};
       // El id llega de la URL como texto; la consulta compara con una columna entera.
       const id = Number(empadreId);
       if (!Number.isInteger(id) || id <= 0) return fail('Empadre no encontrado', 404);
       const emp = await this.repository.findBreeding(farmId, id);
       if (!emp) return fail('Empadre no encontrado', 404);
       if (!emp.id_macho) return fail('El empadre no tiene un macho asignado');
-      if (!id_jaula_retorno) return fail('Indique la jaula a la que vuelve el macho');
+      if (!id_recinto_retorno) return fail('Indique la jaula a la que vuelve el macho');
       const despuesPeso = pesoEmpadre(peso_despues, 'peso_despues');
       if (despuesPeso.error) return despuesPeso.error;
       const fechaCierre = String(fecha || todayISO());
-      const fechaEmpadre = fechaISO(emp.fecha_empadre) || '';
+      const fechaEmpadre = fechaISO(emp.fecha) || '';
       const errFecha = fechaPesoDespues(fechaCierre, fechaEmpadre, 'fecha');
       if (errFecha) return errFecha;
 
@@ -381,7 +366,7 @@ export class BreedingsService {
         farmId,
         userId,
         emp,
-        id_jaula_retorno: Number(id_jaula_retorno),
+        id_recinto_retorno: Number(id_recinto_retorno),
         fecha: fechaCierre,
         peso_despues: despuesPeso.peso,
       });
@@ -393,7 +378,7 @@ export class BreedingsService {
         entidad: 'empadre',
         idEntidad: emp.id,
         despues: result,
-        detalle: `Empadre #${emp.id} cerrado (macho → jaula ${id_jaula_retorno})`,
+        detalle: `Empadre #${emp.id} cerrado (macho → jaula ${id_recinto_retorno})`,
       });
       return ok(result);
     }

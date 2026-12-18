@@ -34,7 +34,7 @@ const forma = async () => ({
   animales: (await columnas('animales')).includes('destino_descarte'),
   ventas: (await columnas('ventas')).includes('estado'),
   partos: (await columnas('partos')).includes('updated_at'),
-  rangos: (await columnas('peso_rangos')).includes('updated_by'),
+  rangos: (await columnas('rangos_peso')).includes('updated_by'),
   ug: await restricciones('usuario_granjas'),
   eh: await restricciones('empadre_hembras'),
 });
@@ -58,7 +58,7 @@ test('una base antigua se migra sin perder datos y la migración se puede repeti
     ALTER TABLE animales ADD COLUMN destino_descarte VARCHAR(100);
     ALTER TABLE ventas ADD COLUMN estado VARCHAR(20) DEFAULT 'registrada';
     ALTER TABLE partos ADD COLUMN updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP;
-    ALTER TABLE peso_rangos ADD COLUMN updated_by INTEGER REFERENCES usuarios(id);
+    ALTER TABLE rangos_peso ADD COLUMN updated_by INTEGER REFERENCES usuarios(id);
     ALTER TABLE usuario_granjas DROP CONSTRAINT usuario_granjas_pkey;
     ALTER TABLE usuario_granjas ADD COLUMN id SERIAL PRIMARY KEY;
     ALTER TABLE usuario_granjas ADD CONSTRAINT usuario_granjas_id_usuario_id_granja_key UNIQUE (id_usuario, id_granja);
@@ -70,7 +70,7 @@ test('una base antigua se migra sin perder datos y la migración se puede repeti
     INSERT INTO usuarios (nombre, email, password_hash, rol) VALUES ('U', 'u@x.pe', 'x', 'admin');
     INSERT INTO usuario_granjas (id_usuario, id_granja) VALUES (1, 1);
     INSERT INTO animales (id_granja, codigo, codigo_norm, sexo) VALUES (1,'M1','M1','M'), (1,'H1','H1','H');
-    INSERT INTO empadres (id_granja, id_macho, fecha_empadre) VALUES (1, 1, '2026-01-10');
+    INSERT INTO empadres (id_granja, id_macho, fecha) VALUES (1, 1, '2026-01-10');
     INSERT INTO empadre_hembras (id_empadre, id_hembra, resultado) VALUES (1, 2, 'prenez');`);
   assert.notDeepEqual(await forma(), esperada);
 

@@ -28,7 +28,7 @@ before(async () => {
     INSERT INTO categorias (id_especie,nombre) VALUES (1,'reproductora'),(1,'reproductor');
     INSERT INTO areas (id_granja,nombre,proposito) VALUES (1,'A','empadre');
     INSERT INTO recintos (id_granja,id_area,codigo,capacidad_maxima) VALUES (1,1,'J1',20);
-    INSERT INTO animales (id_granja,codigo,codigo_norm,sexo,id_jaula) VALUES (1,'UM05','UM05','M',1);`);
+    INSERT INTO animales (id_granja,codigo,codigo_norm,sexo,id_recinto) VALUES (1,'UM05','UM05','M',1);`);
 });
 
 after(async () => {
@@ -52,7 +52,7 @@ test('un código repetido de reproductor responde 409 e indica qué animal lo ti
     (body: any) => reproductores.createBreedingMale({ farmId: 1, userId: 1, body }),
     (body: any) => reproductores.createBreedingFemale({ farmId: 1, userId: 1, body }),
   ]) {
-    const r: any = await crear({ codigo: 'um 05', id_jaula: 1 });
+    const r: any = await crear({ codigo: 'um 05', id_recinto: 1 });
     assert.equal(r.ok, false);
     assert.equal(r.status, 409);
     assert.match(r.error, /UM05 ya está usado en la granja por un macho \(activo\)/);

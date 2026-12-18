@@ -39,7 +39,7 @@ export class FarmsRepository extends FarmsRepositoryPort {
     return this.prisma.granja.update({
       where: { id },
       data: {
-        activa: true,
+        activo: true,
         ubicacion: data.ubicacion,
       },
     });
@@ -49,7 +49,7 @@ export class FarmsRepository extends FarmsRepositoryPort {
     try {
       return await this.prisma.granja.update({
         where: { id },
-        data: { activa: false },
+        data: { activo: false },
       });
     } catch (err: any) {
       if (err.code === 'P2025') return null;

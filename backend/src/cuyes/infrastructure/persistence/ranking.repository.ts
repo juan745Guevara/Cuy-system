@@ -12,7 +12,7 @@ export class RankingRepository extends RankingRepositoryPort {
 
   async findConfig(farmId: number) {
     const { rows } = await this.db.query(
-      `SELECT * FROM ranking_config WHERE id_granja = $1`,
+      `SELECT * FROM config_ranking WHERE id_granja = $1`,
       [farmId],
     );
     return rows[0] || null;
@@ -24,7 +24,7 @@ export class RankingRepository extends RankingRepositoryPort {
    */
   async insertDefaultConfig(farmId: number) {
     await this.db.query(
-      `INSERT INTO ranking_config (id_granja) VALUES ($1) ON CONFLICT (id_granja) DO NOTHING`,
+      `INSERT INTO config_ranking (id_granja) VALUES ($1) ON CONFLICT (id_granja) DO NOTHING`,
       [farmId],
     );
     return this.findConfig(farmId);
@@ -32,29 +32,29 @@ export class RankingRepository extends RankingRepositoryPort {
 
   async upsertConfig(farmId: number, cfg: Record<string, number>) {
     const { rows } = await this.db.query(
-      `INSERT INTO ranking_config
-          (id_granja, peso_partos, peso_camada, peso_destete, peso_mortalidad,
-           peso_peso_nac, peso_peso_dest, peso_prenez_macho, updated_at)
+      `INSERT INTO config_ranking
+          (id_granja, ponderacion_partos, ponderacion_camada, ponderacion_destete, ponderacion_mortalidad,
+           ponderacion_peso_nacimiento, ponderacion_peso_destete, ponderacion_prenez_macho, updated_at)
          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,NOW())
          ON CONFLICT (id_granja) DO UPDATE SET
-           peso_partos = EXCLUDED.peso_partos,
-           peso_camada = EXCLUDED.peso_camada,
-           peso_destete = EXCLUDED.peso_destete,
-           peso_mortalidad = EXCLUDED.peso_mortalidad,
-           peso_peso_nac = EXCLUDED.peso_peso_nac,
-           peso_peso_dest = EXCLUDED.peso_peso_dest,
-           peso_prenez_macho = EXCLUDED.peso_prenez_macho,
+           ponderacion_partos = EXCLUDED.ponderacion_partos,
+           ponderacion_camada = EXCLUDED.ponderacion_camada,
+           ponderacion_destete = EXCLUDED.ponderacion_destete,
+           ponderacion_mortalidad = EXCLUDED.ponderacion_mortalidad,
+           ponderacion_peso_nacimiento = EXCLUDED.ponderacion_peso_nacimiento,
+           ponderacion_peso_destete = EXCLUDED.ponderacion_peso_destete,
+           ponderacion_prenez_macho = EXCLUDED.ponderacion_prenez_macho,
            updated_at = NOW()
          RETURNING *`,
       [
         farmId,
-        cfg.peso_partos,
-        cfg.peso_camada,
-        cfg.peso_destete,
-        cfg.peso_mortalidad,
-        cfg.peso_peso_nac,
-        cfg.peso_peso_dest,
-        cfg.peso_prenez_macho,
+        cfg.ponderacion_partos,
+        cfg.ponderacion_camada,
+        cfg.ponderacion_destete,
+        cfg.ponderacion_mortalidad,
+        cfg.ponderacion_peso_nacimiento,
+        cfg.ponderacion_peso_destete,
+        cfg.ponderacion_prenez_macho,
       ],
     );
     return rows[0];
@@ -72,14 +72,12 @@ export class RankingRepository extends RankingRepositoryPort {
                   (SELECT COALESCE(SUM(d.muertos),0) FROM destetes d WHERE d.id_parto = p.id)
                 ),0)::numeric(10,2) AS mortalidad_camada,
                 COALESCE(AVG(
-                  (COALESCE(p.peso_m1,0)+COALESCE(p.peso_m2,0)+COALESCE(p.peso_m3,0)
-                   +COALESCE(p.peso_h1,0)+COALESCE(p.peso_h2,0)+COALESCE(p.peso_h3,0))
+                  (SELECT COALESCE(SUM(w.peso_gramos),0) FROM parto_pesos w WHERE w.id_parto = p.id)
                   / NULLIF((p.vivos_m+p.vivos_h),0)
                 ),0)::numeric(10,2) AS peso_nac_promedio,
                 COALESCE(AVG(
-                  (SELECT COALESCE(d.peso_promedio, (COALESCE(d.peso_m1,0)+COALESCE(d.peso_m2,0)+COALESCE(d.peso_m3,0)
-                           +COALESCE(d.peso_h1,0)+COALESCE(d.peso_h2,0)+COALESCE(d.peso_h3,0))
-                          / NULLIF((d.destetados_m+d.destetados_h),0))
+                  (SELECT COALESCE((SELECT ROUND(AVG(w.peso_gramos), 2) FROM destete_pesos w
+                                     WHERE w.id_destete = d.id), 0)
                    FROM destetes d WHERE d.id_parto = p.id
                      AND (d.destetados_m+d.destetados_h) > 0)
                 ),0)::numeric(10,2) AS peso_dest_promedio

@@ -13,7 +13,7 @@ const ANIMAL_SELECT = `
   FROM animales a
   LEFT JOIN razas r ON r.id = a.id_raza
   LEFT JOIN categorias c ON c.id = a.id_categoria
-  LEFT JOIN recintos j ON j.id = a.id_jaula
+  LEFT JOIN recintos j ON j.id = a.id_recinto
   LEFT JOIN areas ar ON ar.id = j.id_area
 `;
 
@@ -27,18 +27,18 @@ const HISTORIAL_SQL = `
   SELECT 'particularidad' AS tipo, fecha::text AS fecha, texto AS detalle, created_at
   FROM animal_particularidades WHERE id_animal = $1
   UNION ALL
-  SELECT 'empadre', e.fecha_empadre::text, 'Empadre #' || e.id::text, e.created_at
+  SELECT 'empadre', e.fecha::text, 'Empadre #' || e.id::text, e.created_at
   FROM empadre_hembras eh JOIN empadres e ON e.id = eh.id_empadre WHERE eh.id_hembra = $1
   UNION ALL
-  SELECT 'parto', p.fecha_parto::text, 'Camada M:'||p.vivos_m||' H:'||p.vivos_h, p.created_at
+  SELECT 'parto', p.fecha::text, 'Camada M:'||p.vivos_m||' H:'||p.vivos_h, p.created_at
   FROM partos p WHERE p.id_hembra = $1
   UNION ALL
-  SELECT 'destete', d.fecha_destete::text,
+  SELECT 'destete', d.fecha::text,
          'Destete M:'||d.destetados_m||' H:'||d.destetados_h, d.created_at
   FROM destetes d JOIN partos p ON p.id = d.id_parto WHERE p.id_hembra = $1
   UNION ALL
   SELECT 'mortalidad', m.fecha::text, COALESCE(m.causa,'Mortalidad') || CASE WHEN m.anulado THEN ' (anulada)' ELSE '' END, m.created_at
-  FROM mortalidad m
+  FROM mortalidades m
   WHERE m.id_animal = $1
      OR EXISTS (SELECT 1 FROM mortalidad_animales ma WHERE ma.id_mortalidad = m.id AND ma.id_animal = $1)
   UNION ALL
@@ -57,9 +57,9 @@ const HISTORIAL_SQL = `
          COALESCE(' · ' || m.motivo, ''),
          m.created_at
   FROM movimientos m
-  LEFT JOIN recintos jo ON jo.id = m.id_jaula_origen
+  LEFT JOIN recintos jo ON jo.id = m.id_recinto_origen
   LEFT JOIN areas ao ON ao.id = jo.id_area
-  LEFT JOIN recintos jd ON jd.id = m.id_jaula_destino
+  LEFT JOIN recintos jd ON jd.id = m.id_recinto_destino
   LEFT JOIN areas ad ON ad.id = jd.id_area
   LEFT JOIN granjas go ON go.id = m.id_granja_origen
   LEFT JOIN granjas gd ON gd.id = m.id_granja_destino
@@ -89,7 +89,7 @@ export class AnimalsRepository extends AnimalsRepositoryPort {
         id_categoria,
         id_raza,
         id_area,
-        id_jaula,
+        id_recinto,
         estado = 'activo',
         q,
         sort = 'codigo'
@@ -105,7 +105,7 @@ export class AnimalsRepository extends AnimalsRepositoryPort {
       if (sexo) add(sexo, 'a.sexo = ?');
       if (id_categoria) add(Number(id_categoria), 'a.id_categoria = ?');
       if (id_raza) add(Number(id_raza), 'a.id_raza = ?');
-      if (id_jaula) add(Number(id_jaula), 'a.id_jaula = ?');
+      if (id_recinto) add(Number(id_recinto), 'a.id_recinto = ?');
       if (id_area) add(Number(id_area), 'j.id_area = ?');
       if (q) add(`%${q}%`, 'a.codigo_norm LIKE ?');
 
@@ -135,9 +135,9 @@ export class AnimalsRepository extends AnimalsRepositoryPort {
       const { rows } = await this.db.query(
         `SELECT j.id, j.capacidad_maxima,
                 (SELECT COUNT(*)::int FROM animales an
-                  WHERE an.id_jaula = j.id AND an.estado = 'activo') AS ocupacion
+                  WHERE an.id_recinto = j.id AND an.estado = 'activo') AS ocupacion
          FROM recintos j
-         WHERE j.id = $1 AND j.id_granja = $2 AND j.activa = true`,
+         WHERE j.id = $1 AND j.id_granja = $2 AND j.activo = true`,
         [idJaula, farmId]
       );
       return rows[0] || null;
@@ -160,7 +160,7 @@ export class AnimalsRepository extends AnimalsRepositoryPort {
         const codigo = animal.code ? animal.code.original : await siguienteCodigo(client, farmId, animal.sex);
         const { rows } = await client.query(
           `INSERT INTO animales
-            (id_granja, codigo, codigo_norm, sexo, id_raza, id_categoria, id_jaula, fecha_nacimiento, created_by)
+            (id_granja, codigo, codigo_norm, sexo, id_raza, id_categoria, id_recinto, fecha_nacimiento, created_by)
            VALUES ($1,$2,$3,$4,$5,$6,$7,$8::date,$9) RETURNING *`,
           [
             farmId,
@@ -192,7 +192,7 @@ export class AnimalsRepository extends AnimalsRepositoryPort {
   async reuseDischargedCode({ userId, existente, animal }: ReuseDischargedCodeParams) {
       const { rows } = await this.db.query(
         `UPDATE animales SET
-           sexo=$1, id_raza=$2, id_categoria=$3, id_jaula=$4, fecha_nacimiento=$5::date,
+           sexo=$1, id_raza=$2, id_categoria=$3, id_recinto=$4, fecha_nacimiento=$5::date,
            estado='activo', fecha_baja=NULL, motivo_baja=NULL, codigo=$6, updated_at=NOW()
          WHERE id=$7 RETURNING *`,
         [
@@ -227,7 +227,7 @@ export class AnimalsRepository extends AnimalsRepositoryPort {
            motivo_baja = COALESCE($2, motivo_baja),
            fecha_baja = COALESCE($3::date, fecha_baja),
            id_categoria = COALESCE($4, id_categoria),
-           id_jaula = COALESCE($5, id_jaula),
+           id_recinto = COALESCE($5, id_recinto),
            updated_at = NOW()
          WHERE id = $6 RETURNING *`,
         [
@@ -235,7 +235,7 @@ export class AnimalsRepository extends AnimalsRepositoryPort {
           data.motivo_baja || null,
           data.fecha_baja || null,
           data.id_categoria || null,
-          data.id_jaula || null,
+          data.id_recinto || null,
           id,
         ]
       );

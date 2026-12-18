@@ -30,8 +30,8 @@ export class NewAnimal {
     if (!['M', 'H'].includes(String(body.sexo))) {
       throw new DomainValidationError('El sexo debe ser M (macho) o H (hembra)');
     }
-    if (!body.id_jaula) {
-      throw new DomainValidationError('Elija la jaula', 'id_jaula');
+    if (!body.id_recinto) {
+      throw new DomainValidationError('Elija la jaula', 'id_recinto');
     }
 
     // El código se escribe solo al cargar históricos; si no viene, se asigna automáticamente.
@@ -45,7 +45,7 @@ export class NewAnimal {
     return new NewAnimal(
       code,
       body.sexo as Sex,
-      Number(body.id_jaula),
+      Number(body.id_recinto),
       body.id_raza ? Number(body.id_raza) : null,
       body.id_categoria ? Number(body.id_categoria) : null,
       birthDate,

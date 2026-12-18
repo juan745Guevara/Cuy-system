@@ -1,7 +1,8 @@
 import { BirthsRepositoryPort } from '../../domain/ports/births.repository.port';
 import { Injectable } from '@nestjs/common';
 import { CuyesDepsService } from '../../application/cuyes-deps.service';
-import { siguienteCodigo } from '../../../shared/database/codigo-animal';
+import { siguienteCodigo, type Sexo } from '../../../shared/database/codigo-animal';
+import { insertarPesos, pesosSql, type PesoCria } from '../../../shared/database/pesos.sql';
 
 @Injectable()
 export class BirthsRepository extends BirthsRepositoryPort {
@@ -15,7 +16,7 @@ export class BirthsRepository extends BirthsRepositoryPort {
     const { rows } = await client.query(
       `SELECT c.id FROM categorias c
        JOIN granjas g ON g.id_especie = c.id_especie
-       WHERE g.id = $1 AND LOWER(c.nombre) = LOWER($2) AND c.activa = true LIMIT 1`,
+       WHERE g.id = $1 AND LOWER(c.nombre) = LOWER($2) AND c.activo = true LIMIT 1`,
       [farmId, nombre],
     );
     return rows[0]?.id || null;
@@ -40,34 +41,29 @@ export class BirthsRepository extends BirthsRepositoryPort {
       await client.query('BEGIN');
       const { rows } = await client.query(
         `INSERT INTO partos
-          (id_granja, id_hembra, id_empadre, fecha_parto, vivos_m, vivos_h, muertos,
-           peso_m1, peso_m2, peso_m3, peso_h1, peso_h2, peso_h3, created_by)
-         VALUES ($1,$2,$3,$4::date,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) RETURNING *`,
+          (id_granja, id_hembra, id_empadre, fecha, vivos_m, vivos_h, muertos, created_by)
+         VALUES ($1,$2,$3,$4::date,$5,$6,$7,$8) RETURNING *`,
         [
           farmId,
           data.id_hembra,
           data.id_empadre || null,
-          data.fecha_parto,
+          data.fecha,
           data.vm,
           data.vh,
           data.mu,
-          data.peso_m1 || null,
-          data.peso_m2 || null,
-          data.peso_m3 || null,
-          data.peso_h1 || null,
-          data.peso_h2 || null,
-          data.peso_h3 || null,
           userId,
         ],
       );
-      const parto = rows[0];
+      const pesos = data.pesos as PesoCria[];
+      const parto = { ...rows[0], pesos };
+      await insertarPesos(client, 'parto_pesos', parto.id, pesos);
 
       if (data.id_empadre) {
         await client.query(
           `UPDATE empadre_hembras SET resultado = 'prenez',
                   fecha_resultado = COALESCE(fecha_resultado, $3::date)
            WHERE id_empadre = $1 AND id_hembra = $2`,
-          [data.id_empadre, data.id_hembra, data.fecha_parto],
+          [data.id_empadre, data.id_hembra, data.fecha],
         );
       }
 
@@ -85,84 +81,55 @@ export class BirthsRepository extends BirthsRepositoryPort {
       // cantidad y se distingue con el tipo «neonatal».
       if (Number(data.mu) > 0) {
         await client.query(
-          `INSERT INTO mortalidad
-             (id_granja, fecha, clasificacion, categoria, cantidad, causa, tipo, id_jaula, created_by)
+          `INSERT INTO mortalidades
+             (id_granja, fecha, clasificacion, categoria, cantidad, causa, tipo, id_recinto, created_by)
            VALUES ($1,$2::date,(SELECT nombre FROM razas WHERE id = $3),'gazapo',$4,$5,'neonatal',$6,$7)`,
           [
             farmId,
-            data.fecha_parto,
+            data.fecha,
             madre.id_raza,
             data.mu,
             `Nacidos muertos (parto #${parto.id})`,
-            madre.id_jaula,
+            madre.id_recinto,
             userId,
           ],
         );
       }
 
       const normalizeCodigo = data.normalizeCodigo as (c: string) => string;
-      const vm = Number(data.vm) || 0;
-      const vh = Number(data.vh) || 0;
       const crias: unknown[] = [];
-      for (let i = 1; i <= vm; i += 1) {
-        // Cada cría recibe su código UM/UH en la transacción del parto (issue #37).
-        const codigo = await siguienteCodigo(client, farmId, 'M');
-        const ins = await client.query(
-          `INSERT INTO animales
-            (id_granja, codigo, codigo_norm, sexo, id_raza, id_categoria, id_jaula,
-             fecha_nacimiento, created_by, id_parto_origen)
-           VALUES ($1,$2,$3,'M',$4,$5,$6,$7::date,$8,$9) RETURNING id, codigo, sexo`,
-          [
-            farmId,
-            codigo,
-            normalizeCodigo(codigo),
-            madre.id_raza,
-            idGazapo,
-            madre.id_jaula,
-            data.fecha_parto,
-            userId,
-            parto.id,
-          ],
-        );
-        crias.push(ins.rows[0]);
-        const pesoCria =
-          i === 1 ? data.peso_m1 : i === 2 ? data.peso_m2 : data.peso_m3;
-        if (pesoCria && Number(pesoCria) > 0) {
-          await client.query(
-            `INSERT INTO pesajes (id_granja, id_animal, fecha, peso_gramos, fuera_rango, created_by)
-             VALUES ($1,$2,$3::date,$4,false,$5)`,
-            [farmId, ins.rows[0].id, data.fecha_parto, Number(pesoCria), userId],
+      const porSexo: [Sexo, number][] = [['M', Number(data.vm) || 0], ['H', Number(data.vh) || 0]];
+      for (const [sexo, vivas] of porSexo) {
+        for (let orden = 1; orden <= vivas; orden += 1) {
+          // Cada cría recibe su código UM/UH en la transacción del parto (issue #37).
+          const codigo = await siguienteCodigo(client, farmId, sexo);
+          const ins = await client.query(
+            `INSERT INTO animales
+              (id_granja, codigo, codigo_norm, sexo, id_raza, id_categoria, id_recinto,
+               fecha_nacimiento, created_by, id_parto_origen)
+             VALUES ($1,$2,$3,$4,$5,$6,$7,$8::date,$9,$10) RETURNING id, codigo, sexo`,
+            [
+              farmId,
+              codigo,
+              normalizeCodigo(codigo),
+              sexo,
+              madre.id_raza,
+              idGazapo,
+              madre.id_recinto,
+              data.fecha,
+              userId,
+              parto.id,
+            ],
           );
-        }
-      }
-      for (let i = 1; i <= vh; i += 1) {
-        const codigo = await siguienteCodigo(client, farmId, 'H');
-        const ins = await client.query(
-          `INSERT INTO animales
-            (id_granja, codigo, codigo_norm, sexo, id_raza, id_categoria, id_jaula,
-             fecha_nacimiento, created_by, id_parto_origen)
-           VALUES ($1,$2,$3,'H',$4,$5,$6,$7::date,$8,$9) RETURNING id, codigo, sexo`,
-          [
-            farmId,
-            codigo,
-            normalizeCodigo(codigo),
-            madre.id_raza,
-            idGazapo,
-            madre.id_jaula,
-            data.fecha_parto,
-            userId,
-            parto.id,
-          ],
-        );
-        crias.push(ins.rows[0]);
-        const pesoCria =
-          i === 1 ? data.peso_h1 : i === 2 ? data.peso_h2 : data.peso_h3;
-        if (pesoCria && Number(pesoCria) > 0) {
-          await client.query(
-            `INSERT INTO pesajes (id_granja, id_animal, fecha, peso_gramos, fuera_rango, created_by)
-             VALUES ($1,$2,$3::date,$4,false,$5)`,
-            [farmId, ins.rows[0].id, data.fecha_parto, Number(pesoCria), userId],
-          );
+          crias.push(ins.rows[0]);
+          const peso = pesos.find((p) => p.sexo === sexo && p.orden === orden);
+          if (peso) {
+            await client.query(
+              `INSERT INTO pesajes (id_granja, id_animal, fecha, peso_gramos, fuera_rango, created_by)
+               VALUES ($1,$2,$3::date,$4,false,$5)`,
+              [farmId, ins.rows[0].id, data.fecha, peso.peso_gramos, userId],
+            );
+          }
         }
       }
 
@@ -178,10 +145,10 @@ export class BirthsRepository extends BirthsRepositoryPort {
 
   async listBirths(farmId: number) {
     const { rows } = await this.db.query(
-      `SELECT p.*, a.codigo AS hembra_codigo
+      `SELECT p.*, a.codigo AS hembra_codigo, ${pesosSql('parto_pesos', 'p.id')} AS pesos
        FROM partos p JOIN animales a ON a.id = p.id_hembra
        WHERE p.id_granja = $1
-       ORDER BY p.fecha_parto DESC`,
+       ORDER BY p.fecha DESC`,
       [farmId],
     );
     return rows;

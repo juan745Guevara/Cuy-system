@@ -37,7 +37,7 @@ before(async () => {
     INSERT INTO razas (id_especie,nombre) VALUES (1,'Peru');
     INSERT INTO areas (id_granja,nombre,proposito) VALUES (1,'A','reproduccion');
     INSERT INTO recintos (id_granja,id_area,codigo) VALUES (1,1,'J1'),(1,1,'J2');
-    INSERT INTO animales (id_granja,codigo,codigo_norm,sexo,id_raza,id_categoria,id_jaula,estado) VALUES
+    INSERT INTO animales (id_granja,codigo,codigo_norm,sexo,id_raza,id_categoria,id_recinto,estado) VALUES
       (1,'H1','H1','H',1,1,1,'activo'),
       (1,'H2','H2','H',1,1,2,'activo'),
       (1,'M1','M1','M',1,2,1,'activo'),
@@ -52,7 +52,7 @@ test('el Excel de animales respeta sexo, jaula, búsqueda y estado', opts, async
   assert.deepEqual(await codigos({}), ['H1', 'H2', 'M1']);
   assert.deepEqual(await codigos({ estado: 'todos' }), ['H1', 'H2', 'M1', 'M2']);
   assert.deepEqual(await codigos({ sexo: 'H' }), ['H1', 'H2']);
-  assert.deepEqual(await codigos({ id_jaula: '1' }), ['H1', 'M1']);
+  assert.deepEqual(await codigos({ id_recinto: '1' }), ['H1', 'M1']);
   assert.deepEqual(await codigos({ q: 'h 2' }), ['H2']);
   assert.deepEqual(await codigos({ estado: 'baja_muerte', sexo: 'M' }), ['M2']);
 
@@ -81,6 +81,26 @@ test('los registros de hembras, machos y el consolidado generan su archivo', opt
   await libro(
     await reports.exportConsolidated({ user: { id: 1, rol: 'admin' }, query: { anio: String(anio) } }),
   );
+});
+
+test('las fichas muestran los pesos y los conteos calculados (#67)', opts, async () => {
+  await pool.query(`
+    INSERT INTO pesajes (id_granja,id_animal,fecha,peso_gramos) VALUES (1,3,'2026-01-05',1250.5),(1,3,'2026-01-25',1180);
+    INSERT INTO empadres (id_granja,id_macho,fecha,id_pesaje_antes,id_pesaje_despues) VALUES (1,3,'2026-01-05',1,2);
+    INSERT INTO empadre_hembras (id_empadre,id_hembra,resultado) VALUES (1,1,'prenez'),(1,2,'abierto');
+    INSERT INTO partos (id_granja,id_hembra,id_empadre,fecha,vivos_m,vivos_h,muertos) VALUES (1,1,1,'2026-03-10',4,1,1);
+    INSERT INTO parto_pesos VALUES (1,'M',1,120),(1,'M',3,118),(1,'H',1,110);
+    INSERT INTO destetes (id_parto,fecha,destetados_m,destetados_h) VALUES (1,'2026-03-25',4,1);
+    INSERT INTO destete_pesos VALUES (1,'M',1,200),(1,'M',2,210),(1,'M',3,220),(1,'M',4,380),(1,'H',1,290);`);
+  const fila = (wb: ExcelJS.Workbook, n: number) => (wb.worksheets[0].getRow(n).values as unknown[]).slice(1);
+
+  const hembras = await libro(await reports.exportFemales({ farmId: 1, query: { id_animal: '1' } }));
+  assert.deepEqual(fila(hembras, 7), [
+    1, 'M1', '2026-01-05', '2026-03-10', 5, 1, 120, '', 118, 110, '', '', 116,
+    '2026-03-25', 5, 0, 200, 210, 220, 290, '', '', 260,
+  ]);
+  const machos = await libro(await reports.exportMales(1));
+  assert.deepEqual(fila(machos, 7), [1, '2026-01-05', 'H1, H2', 2, 1, 5, 4, 1, 1250.5, 1180]);
 });
 
 test('cada Excel indica en su encabezado la granja y la especie (NUC-37)', opts, async () => {

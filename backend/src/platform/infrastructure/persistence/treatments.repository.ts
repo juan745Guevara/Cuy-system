@@ -13,7 +13,7 @@ export class TreatmentsRepository extends TreatmentsRepositoryPort {
   async getAnimalsByCage(jaulaId: number, farmId: number) {
     const { rows } = await this.db.query(
       `SELECT an.id FROM animales an
-         JOIN recintos j ON j.id = an.id_jaula
+         JOIN recintos j ON j.id = an.id_recinto
          WHERE j.id = $1 AND j.id_granja = $2 AND an.estado = 'activo'`,
       [jaulaId, farmId],
     );
@@ -23,7 +23,7 @@ export class TreatmentsRepository extends TreatmentsRepositoryPort {
   async getAnimalsByArea(areaId: number, farmId: number) {
     const { rows } = await this.db.query(
       `SELECT an.id FROM animales an
-         JOIN recintos j ON j.id = an.id_jaula
+         JOIN recintos j ON j.id = an.id_recinto
          JOIN areas a ON a.id = j.id_area
          WHERE a.id = $1 AND a.id_granja = $2 AND an.estado = 'activo'`,
       [areaId, farmId],
@@ -34,7 +34,7 @@ export class TreatmentsRepository extends TreatmentsRepositoryPort {
   async insert(data: {
     farmId: number;
     idAnimal: number | null;
-    id_jaula?: number;
+    id_recinto?: number;
     id_area?: number;
     tipo: string;
     producto: string;
@@ -49,13 +49,13 @@ export class TreatmentsRepository extends TreatmentsRepositoryPort {
   }) {
     const { rows } = await this.db.query(
       `INSERT INTO tratamientos
-          (id_granja, id_animal, id_jaula, id_area, tipo, producto, dosis, via,
+          (id_granja, id_animal, id_recinto, id_area, tipo, producto, dosis, via,
            fecha_inicio, duracion_dias, fecha_termino, diagnostico, responsable, created_by)
          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9::date,$10,$11::date,$12,$13,$14) RETURNING *`,
       [
         data.farmId,
         data.idAnimal,
-        data.id_jaula || null,
+        data.id_recinto || null,
         data.id_area || null,
         data.tipo,
         data.producto,
@@ -79,7 +79,7 @@ export class TreatmentsRepository extends TreatmentsRepositoryPort {
         FROM tratamientos t
         LEFT JOIN animales an ON an.id = t.id_animal
         LEFT JOIN areas a ON a.id = t.id_area
-        LEFT JOIN recintos j ON j.id = t.id_jaula
+        LEFT JOIN recintos j ON j.id = t.id_recinto
         WHERE t.id_granja = $1`;
     if (filters.estado) {
       params.push(filters.estado);
@@ -105,14 +105,14 @@ export class TreatmentsRepository extends TreatmentsRepositoryPort {
         FROM tratamientos t
         LEFT JOIN animales an ON an.id = t.id_animal
         LEFT JOIN areas a ON a.id = t.id_area
-        LEFT JOIN recintos j ON j.id = t.id_jaula
+        LEFT JOIN recintos j ON j.id = t.id_recinto
         WHERE t.id_granja = $1 AND t.estado = 'en_curso'`;
     if (idArea) {
       params.push(Number(idArea));
       sql += ` AND (t.id_area = $${params.length}
           OR EXISTS (
             SELECT 1 FROM recintos jj
-            JOIN animales aa ON aa.id_jaula = jj.id
+            JOIN animales aa ON aa.id_recinto = jj.id
             WHERE aa.id = t.id_animal AND jj.id_area = $${params.length}
           ))`;
     }

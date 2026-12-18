@@ -3,6 +3,7 @@ import { Injectable } from '@nestjs/common';
 import { CuyesDepsService } from '../../application/cuyes-deps.service';
 import { salidasVigentesSql } from '../../../shared/animals/animal-discharge';
 import { nacimientosSql } from './nacimientos.sql';
+import { pesosSql } from '../../../shared/database/pesos.sql';
 
 @Injectable()
 export class ReportsRepository extends ReportsRepositoryPort {
@@ -27,7 +28,7 @@ export class ReportsRepository extends ReportsRepositoryPort {
                    FROM animal_particularidades ap WHERE ap.id_animal = a.id) AS particularidades
          FROM animales a
          LEFT JOIN razas r ON r.id = a.id_raza
-         LEFT JOIN recintos j ON j.id = a.id_jaula
+         LEFT JOIN recintos j ON j.id = a.id_recinto
          WHERE ${filter}
          ORDER BY a.codigo`,
         params
@@ -36,21 +37,19 @@ export class ReportsRepository extends ReportsRepositoryPort {
     }
   async getFemaleCycles(ids) {
       const { rows } = await this.db.query(
-        `SELECT eh.id_hembra, e.id AS id_empadre, e.fecha_empadre, eh.resultado,
+        `SELECT eh.id_hembra, e.id AS id_empadre, e.fecha AS fecha_empadre, eh.resultado,
                 m.codigo AS macho_codigo,
-                p.id AS id_parto, p.fecha_parto, p.vivos_m, p.vivos_h, p.muertos,
-                p.peso_m1, p.peso_m2, p.peso_m3, p.peso_h1, p.peso_h2, p.peso_h3,
-                d.fecha_destete, d.destetados_m, d.destetados_h, d.muertos AS muertos_destete,
-                d.peso_m1 AS dm1, d.peso_m2 AS dm2, d.peso_m3 AS dm3,
-                d.peso_h1 AS dh1, d.peso_h2 AS dh2, d.peso_h3 AS dh3,
-                d.peso_promedio AS promedio_destete
+                p.id AS id_parto, p.fecha AS fecha_parto, p.vivos_m, p.vivos_h, p.muertos,
+                ${pesosSql('parto_pesos', 'p.id')} AS pesos_parto,
+                d.fecha AS fecha_destete, d.destetados_m, d.destetados_h, d.muertos AS muertos_destete,
+                ${pesosSql('destete_pesos', 'd.id')} AS pesos_destete
          FROM empadre_hembras eh
          JOIN empadres e ON e.id = eh.id_empadre
          LEFT JOIN animales m ON m.id = e.id_macho
          LEFT JOIN partos p ON p.id_empadre = e.id AND p.id_hembra = eh.id_hembra
          LEFT JOIN destetes d ON d.id_parto = p.id
          WHERE eh.id_hembra = ANY($1::int[])
-         ORDER BY eh.id_hembra, e.fecha_empadre, p.fecha_parto`,
+         ORDER BY eh.id_hembra, e.fecha, p.fecha`,
         [ids]
       );
       return rows;
@@ -72,16 +71,19 @@ export class ReportsRepository extends ReportsRepositoryPort {
         `SELECT e.*,
                 (SELECT string_agg(a.codigo, ', ') FROM empadre_hembras eh
                   JOIN animales a ON a.id = eh.id_hembra WHERE eh.id_empadre = e.id) AS hembras_codigos,
-                (SELECT COUNT(*)::int FROM empadre_hembras eh WHERE eh.id_empadre = e.id) AS cant_hembras,
-                (SELECT COUNT(*)::int FROM empadre_hembras eh WHERE eh.id_empadre = e.id AND eh.resultado IN ('prenez','abierto')) AS cant_prenadas,
+                (SELECT COUNT(*)::int FROM empadre_hembras eh WHERE eh.id_empadre = e.id) AS cantidad_hembras,
+                (SELECT COUNT(*)::int FROM empadre_hembras eh WHERE eh.id_empadre = e.id AND eh.resultado = 'prenez') AS cantidad_prenadas,
+                pa.peso_gramos::float AS peso_antes, pd.peso_gramos::float AS peso_despues,
                 (SELECT COALESCE(SUM(p.vivos_m+p.vivos_h),0)::int FROM partos p
                   JOIN empadre_hembras eh ON eh.id_empadre = e.id AND p.id_hembra = eh.id_hembra
                   WHERE p.id_empadre = e.id) AS camada,
                 (SELECT COALESCE(SUM(p.vivos_m),0)::int FROM partos p WHERE p.id_empadre = e.id) AS nac_m,
                 (SELECT COALESCE(SUM(p.vivos_h),0)::int FROM partos p WHERE p.id_empadre = e.id) AS nac_h
          FROM empadres e
+         LEFT JOIN pesajes pa ON pa.id = e.id_pesaje_antes
+         LEFT JOIN pesajes pd ON pd.id = e.id_pesaje_despues
          WHERE e.id_macho = ANY($1::int[])
-         ORDER BY e.id_macho, e.fecha_empadre`,
+         ORDER BY e.id_macho, e.fecha`,
         [ids]
       );
       return rows;
@@ -137,7 +139,7 @@ export class ReportsRepository extends ReportsRepositoryPort {
         FROM animales a
         LEFT JOIN razas r ON r.id = a.id_raza
         LEFT JOIN categorias c ON c.id = a.id_categoria
-        LEFT JOIN recintos j ON j.id = a.id_jaula
+        LEFT JOIN recintos j ON j.id = a.id_recinto
         LEFT JOIN areas ar ON ar.id = j.id_area
         WHERE a.id_granja = $1`;
       if (filters.estado) {
@@ -162,7 +164,7 @@ export class ReportsRepository extends ReportsRepositoryPort {
       }
       if (filters.idJaula) {
         params.push(filters.idJaula);
-        sql += ` AND a.id_jaula = $${params.length}`;
+        sql += ` AND a.id_recinto = $${params.length}`;
       }
       if (filters.q) {
         params.push(`%${filters.q}%`);
@@ -220,7 +222,7 @@ export class ReportsRepository extends ReportsRepositoryPort {
         nacParams
       );
       const mort = await this.db.query(
-        `SELECT COALESCE(SUM(cantidad),0)::int AS n FROM mortalidad
+        `SELECT COALESCE(SUM(cantidad),0)::int AS n FROM mortalidades
          WHERE anulado IS NOT TRUE AND id_granja=$1 AND EXTRACT(YEAR FROM fecha)=$2${mesFilter.replace('{{col}}', 'fecha')}`,
         nacParams
       );

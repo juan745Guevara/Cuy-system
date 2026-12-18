@@ -22,7 +22,7 @@ export class AlertsRepository extends AlertsRepositoryPort {
 
   async findConfig(farmId: number) {
     const { rows } = await this.db.query(
-      `SELECT * FROM alerta_config WHERE id_granja = $1`,
+      `SELECT * FROM config_alertas WHERE id_granja = $1`,
       [farmId],
     );
     return rows;
@@ -31,7 +31,7 @@ export class AlertsRepository extends AlertsRepositoryPort {
   async seedDefaults(farmId: number) {
     for (const d of ALERTS_DEFAULTS) {
       await this.db.query(
-        `INSERT INTO alerta_config (id_granja, tipo, dias, activo)
+        `INSERT INTO config_alertas (id_granja, tipo, dias, activo)
          VALUES ($1,$2,$3,$4) ON CONFLICT (id_granja, tipo) DO NOTHING`,
         [farmId, d.tipo, d.dias, d.activo],
       );
@@ -41,7 +41,7 @@ export class AlertsRepository extends AlertsRepositoryPort {
   async upsertConfig(farmId: number, items: Array<Record<string, unknown>>) {
     for (const it of items) {
       await this.db.query(
-        `INSERT INTO alerta_config (id_granja, tipo, dias, activo, editado)
+        `INSERT INTO config_alertas (id_granja, tipo, dias, activo, editado)
          VALUES ($1,$2,$3,$4,true)
          ON CONFLICT (id_granja, tipo)
          DO UPDATE SET dias = EXCLUDED.dias, activo = EXCLUDED.activo, editado = true`,
@@ -60,11 +60,11 @@ export class AlertsRepository extends AlertsRepositoryPort {
 
   async findUpcomingBirths(farmId: number) {
     const { rows } = await this.db.query(
-      `SELECT eh.id_hembra, eh.id_empadre, e.fecha_empadre, an.codigo, j.codigo AS jaula
+      `SELECT eh.id_hembra, eh.id_empadre, e.fecha AS fecha_empadre, an.codigo, j.codigo AS jaula
          FROM empadre_hembras eh
          JOIN empadres e ON e.id = eh.id_empadre
          JOIN animales an ON an.id = eh.id_hembra
-         LEFT JOIN recintos j ON j.id = an.id_jaula
+         LEFT JOIN recintos j ON j.id = an.id_recinto
          WHERE e.id_granja = $1 AND eh.resultado = 'abierto' AND an.estado = 'activo'`,
       [farmId],
     );
@@ -73,10 +73,10 @@ export class AlertsRepository extends AlertsRepositoryPort {
 
   async findPendingWeanings(farmId: number) {
     const { rows } = await this.db.query(
-      `SELECT p.id, p.id_hembra, p.fecha_parto, an.codigo, j.codigo AS jaula
+      `SELECT p.id, p.id_hembra, p.fecha AS fecha_parto, an.codigo, j.codigo AS jaula
          FROM partos p
          JOIN animales an ON an.id = p.id_hembra
-         LEFT JOIN recintos j ON j.id = an.id_jaula
+         LEFT JOIN recintos j ON j.id = an.id_recinto
          WHERE p.id_granja = $1
            AND NOT EXISTS (SELECT 1 FROM destetes d WHERE d.id_parto = p.id)
            AND EXISTS (SELECT 1 FROM animales c
@@ -88,11 +88,11 @@ export class AlertsRepository extends AlertsRepositoryPort {
 
   async findWithoutPregnancy(farmId: number) {
     const { rows } = await this.db.query(
-      `SELECT eh.id_hembra, eh.id_empadre, e.fecha_empadre, an.codigo, j.codigo AS jaula
+      `SELECT eh.id_hembra, eh.id_empadre, e.fecha AS fecha_empadre, an.codigo, j.codigo AS jaula
          FROM empadre_hembras eh
          JOIN empadres e ON e.id = eh.id_empadre
          JOIN animales an ON an.id = eh.id_hembra
-         LEFT JOIN recintos j ON j.id = an.id_jaula
+         LEFT JOIN recintos j ON j.id = an.id_recinto
          LEFT JOIN partos p ON p.id_empadre = e.id AND p.id_hembra = eh.id_hembra
          WHERE e.id_granja = $1 AND eh.resultado = 'abierto' AND an.estado = 'activo'
            AND p.id IS NULL`,
@@ -104,9 +104,9 @@ export class AlertsRepository extends AlertsRepositoryPort {
   async findAvailableBreeding(farmId: number) {
     const { rows } = await this.db.query(
       `SELECT an.id AS id_hembra, an.codigo, j.codigo AS jaula,
-                MAX(COALESCE(p.fecha_parto, e.fecha_empadre)) AS ultimo_evento
+                MAX(COALESCE(p.fecha, e.fecha)) AS ultimo_evento
          FROM animales an
-         LEFT JOIN recintos j ON j.id = an.id_jaula
+         LEFT JOIN recintos j ON j.id = an.id_recinto
          LEFT JOIN categorias c ON c.id = an.id_categoria
          LEFT JOIN empadre_hembras eh ON eh.id_hembra = an.id
          LEFT JOIN empadres e ON e.id = eh.id_empadre
@@ -119,7 +119,7 @@ export class AlertsRepository extends AlertsRepositoryPort {
              WHERE e2.id_granja = $1 AND eh2.resultado = 'abierto'
            )
          GROUP BY an.id, an.codigo, j.codigo
-         HAVING MAX(COALESCE(p.fecha_parto, e.fecha_empadre)) IS NOT NULL`,
+         HAVING MAX(COALESCE(p.fecha, e.fecha)) IS NOT NULL`,
       [farmId],
     );
     return rows;

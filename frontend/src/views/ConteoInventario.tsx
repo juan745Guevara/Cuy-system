@@ -9,22 +9,17 @@ import { mensajeDeError } from '@/lib/errores';
 /** Mensaje en español según el campo que el backend rechazó. */
 const MENSAJES: Record<string, string> = {
   fecha: 'La fecha no es válida o es futura.',
-  id_jaula: 'Seleccione una jaula activa de esta granja.',
-  machos_contados: 'Machos contados debe ser un número entero de 0 o más.',
-  hembras_contadas: 'Hembras contadas debe ser un número entero de 0 o más.',
-  peso_muestra1: 'El peso de la muestra 1 debe ser mayor que cero.',
-  peso_muestra2: 'El peso de la muestra 2 debe ser mayor que cero.',
-  peso_muestra3: 'El peso de la muestra 3 debe ser mayor que cero.',
+  id_recinto: 'Seleccione una jaula activa de esta granja.',
+  contados_m: 'Machos contados debe ser un número entero de 0 o más.',
+  contados_h: 'Hembras contadas debe ser un número entero de 0 o más.',
   observaciones: 'Faltan animales: indique la posible causa en observaciones.',
 };
 
 const vacio = {
-  id_jaula: '',
-  machos_contados: '',
-  hembras_contadas: '',
-  peso_muestra1: '',
-  peso_muestra2: '',
-  peso_muestra3: '',
+  id_recinto: '',
+  contados_m: '',
+  contados_h: '',
+  pesos_muestra: ['', '', ''],
   observaciones: '',
 };
 
@@ -70,10 +65,10 @@ const ConteoInventario = () => {
   // Lo que el sistema tiene registrado en la jaula elegida (por sexo).
   useEffect(() => {
     setRegistrado(null);
-    if (!form.id_jaula) return;
+    if (!form.id_recinto) return;
     let vigente = true;
     api
-      .get(`/recintos/${form.id_jaula}/animals`)
+      .get(`/recintos/${form.id_recinto}/animals`)
       .then((res) => {
         if (!vigente) return;
         const animales = res.data || [];
@@ -86,17 +81,19 @@ const ConteoInventario = () => {
     return () => {
       vigente = false;
     };
-  }, [form.id_jaula]);
+  }, [form.id_recinto]);
 
   const contados =
-    form.machos_contados !== '' && form.hembras_contadas !== ''
-      ? Number(form.machos_contados) + Number(form.hembras_contadas)
+    form.contados_m !== '' && form.contados_h !== ''
+      ? Number(form.contados_m) + Number(form.contados_h)
       : null;
   const diferencia = useMemo(
     () => (registrado && contados !== null ? contados - (registrado.machos + registrado.hembras) : null),
     [registrado, contados],
   );
 
+  const setPeso = (i: number) => (e) =>
+    setForm((f) => ({ ...f, pesos_muestra: f.pesos_muestra.map((p, j) => (j === i ? e.target.value : p)) }));
   const set = (campo: string) => (e) => setForm((f) => ({ ...f, [campo]: e.target.value }));
 
   const guardar = async (e) => {
@@ -111,12 +108,10 @@ const ConteoInventario = () => {
     try {
       const body = {
         fecha,
-        id_jaula: Number(form.id_jaula),
-        machos_contados: Number(form.machos_contados),
-        hembras_contadas: Number(form.hembras_contadas),
-        peso_muestra1: form.peso_muestra1 || null,
-        peso_muestra2: form.peso_muestra2 || null,
-        peso_muestra3: form.peso_muestra3 || null,
+        id_recinto: Number(form.id_recinto),
+        contados_m: Number(form.contados_m),
+        contados_h: Number(form.contados_h),
+        pesos_muestra: form.pesos_muestra.map((p) => p || null),
         observaciones: form.observaciones,
       };
       const res = await api.post('/cuyes/inventory/counts', body);
@@ -125,7 +120,11 @@ const ConteoInventario = () => {
       await cargar();
     } catch (err) {
       const data = err.response?.data;
-      setError(MENSAJES[data?.campo] || data?.error || 'No se pudo registrar el conteo');
+      setError(
+        data?.campo === 'pesos_muestra'
+          ? `El peso de la muestra ${data.posicion} debe ser mayor que cero.`
+          : MENSAJES[data?.campo] || data?.error || 'No se pudo registrar el conteo',
+      );
     } finally {
       setGuardando(false);
     }
@@ -151,7 +150,7 @@ const ConteoInventario = () => {
           <label>
             Jaula
             <br />
-            <select style={s.select} value={form.id_jaula} onChange={set('id_jaula')} required>
+            <select style={s.select} value={form.id_recinto} onChange={set('id_recinto')} required>
               <option value="">Seleccione…</option>
               {jaulas.map((j) => (
                 <option key={j.id} value={j.id}>
@@ -164,12 +163,12 @@ const ConteoInventario = () => {
           <label>
             Machos contados
             <br />
-            <input type="number" min="0" step="1" style={s.input} value={form.machos_contados} onChange={set('machos_contados')} required />
+            <input type="number" min="0" step="1" style={s.input} value={form.contados_m} onChange={set('contados_m')} required />
           </label>
           <label>
             Hembras contadas
             <br />
-            <input type="number" min="0" step="1" style={s.input} value={form.hembras_contadas} onChange={set('hembras_contadas')} required />
+            <input type="number" min="0" step="1" style={s.input} value={form.contados_h} onChange={set('contados_h')} required />
           </label>
         </div>
 
@@ -184,17 +183,17 @@ const ConteoInventario = () => {
         )}
 
         <div style={s.row}>
-          {[1, 2, 3].map((n) => (
-            <label key={n}>
-              Peso muestra {n} (g, opcional)
+          {form.pesos_muestra.map((peso, i) => (
+            <label key={i}>
+              Peso muestra {i + 1} (g, opcional)
               <br />
               <input
                 type="number"
                 min="0"
                 step="0.1"
                 style={s.input}
-                value={form[`peso_muestra${n}`]}
-                onChange={set(`peso_muestra${n}`)}
+                value={peso}
+                onChange={setPeso(i)}
               />
             </label>
           ))}
@@ -246,10 +245,10 @@ const ConteoInventario = () => {
                     {c.area ? ` · ${c.area}` : ''}
                   </td>
                   <td style={s.td}>
-                    {c.total_contado} ({c.machos_contados}/{c.hembras_contadas})
+                    {c.total_contado} ({c.contados_m}/{c.contados_h})
                   </td>
                   <td style={s.td}>
-                    {c.total_sistema} ({c.machos_sistema}/{c.hembras_sistema})
+                    {c.total_registrado} ({c.registrados_m}/{c.registrados_h})
                   </td>
                   <td style={{ ...s.td, fontWeight: 700, color: colorDiferencia(Number(c.diferencia)) }}>
                     {Number(c.diferencia) > 0 ? `+${c.diferencia}` : c.diferencia}

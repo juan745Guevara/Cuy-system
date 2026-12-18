@@ -2,11 +2,13 @@ import { Injectable } from '@nestjs/common';
 import { ok, fail, fromError } from '../../shared/kernel/service-result.kernel';
 import { BirthsRepositoryPort } from '../domain/ports/births.repository.port';
 import { CuyesDepsService } from './cuyes-deps.service';
+import type { PesoCria } from '../../shared/database/pesos.sql';
 
 import {
   normalizeCodigo,
   isValidDateStr,
-  promedioPesos,
+  promedioCamada,
+  leerPesos,
   esFechaFutura,
 } from '../../shared/utils/helpers';
 
@@ -33,28 +35,24 @@ export class BirthsService {
     const {
       id_hembra,
       id_empadre,
-      fecha_parto,
+      fecha,
       vivos_m = 0,
       vivos_h = 0,
       muertos = 0,
-      peso_m1,
-      peso_m2,
-      peso_m3,
-      peso_h1,
-      peso_h2,
-      peso_h3,
+      pesos_m,
+      pesos_h,
     } = body || {};
-    if (!id_hembra || !fecha_parto) {
+    if (!id_hembra || !fecha) {
       return fail('Indique la hembra y la fecha de parto', 400, {
-        campo: 'fecha_parto',
+        campo: 'fecha',
       });
     }
-    if (!isValidDateStr(fecha_parto)) {
-      return fail('Fecha de parto inválida', 400, { campo: 'fecha_parto' });
+    if (!isValidDateStr(fecha)) {
+      return fail('Fecha de parto inválida', 400, { campo: 'fecha' });
     }
-    if (esFechaFutura(fecha_parto)) {
+    if (esFechaFutura(fecha)) {
       return fail('La fecha de parto no puede ser futura', 400, {
-        campo: 'fecha_parto',
+        campo: 'fecha',
       });
     }
     const vm = Number(vivos_m) || 0;
@@ -70,6 +68,16 @@ export class BirthsService {
     if (mu > tamanoCamada) {
       return fail('Los muertos no pueden superar el tamaño de la camada', 400, { campo: 'muertos' });
     }
+    const pesos: PesoCria[] = [];
+    for (const [sexo, campo, valor] of [['M', 'pesos_m', pesos_m], ['H', 'pesos_h', pesos_h]] as const) {
+      const leidos = leerPesos(valor);
+      if (leidos.invalido) {
+        return fail('El peso de cada cría debe ser mayor que cero', 400, { campo, posicion: leidos.invalido });
+      }
+      leidos.pesos.forEach((p, i) => {
+        if (p !== null) pesos.push({ sexo, orden: i + 1, peso_gramos: p });
+      });
+    }
 
     const madre = await this.repository.findActiveFemale(
       farmId,
@@ -84,16 +92,11 @@ export class BirthsService {
         data: {
           id_hembra,
           id_empadre,
-          fecha_parto,
+          fecha,
           vm,
           vh,
           mu,
-          peso_m1,
-          peso_m2,
-          peso_m3,
-          peso_h1,
-          peso_h2,
-          peso_h3,
+          pesos,
           madre,
           normalizeCodigo,
         },
@@ -110,14 +113,7 @@ export class BirthsService {
       return ok(
         {
           ...parto,
-          peso_promedio_nacimiento: promedioPesos(
-            peso_m1,
-            peso_m2,
-            peso_m3,
-            peso_h1,
-            peso_h2,
-            peso_h3,
-          ),
+          peso_promedio_nacimiento: promedioCamada(pesos),
           gazapos: crias,
         },
         201,
@@ -132,14 +128,7 @@ export class BirthsService {
     return ok(
       (rows as any[]).map((p) => ({
         ...p,
-        peso_promedio_nacimiento: promedioPesos(
-          p.peso_m1,
-          p.peso_m2,
-          p.peso_m3,
-          p.peso_h1,
-          p.peso_h2,
-          p.peso_h3,
-        ),
+        peso_promedio_nacimiento: promedioCamada(p.pesos),
       })),
     );
   }

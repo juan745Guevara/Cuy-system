@@ -17,9 +17,8 @@ const DRAFT_KEY = 'draft:empadres:wizard';
 const emptyForm = () => ({
   id_macho: '',
   hembras: [] as number[],
-  id_jaula: '',
-  fecha_empadre: hoyLocal(),
-  cantidad_prenadas: '',
+  id_recinto: '',
+  fecha: hoyLocal(),
   peso_antes: '',
   peso_despues: '',
   fecha_peso_despues: '',
@@ -31,9 +30,8 @@ type Jaula = { id: number; codigo: string; area?: string | null };
 /** Lo que devuelve el backend al registrar el empadre. */
 type Resultado = {
   id: number;
-  fecha_empadre?: string;
+  fecha?: string;
   hembras?: number[];
-  cantidad_prenadas?: number | null;
   id_macho?: number | null;
 };
 
@@ -46,7 +44,7 @@ const Empadres = () => {
   const [filtroJaula, setFiltroJaula] = useState('');
   const [error, setError] = useState('');
   const [ok, setOk] = useState('');
-  const [form, setForm] = useState<Form>(() => loadDraft(DRAFT_KEY) || emptyForm());
+  const [form, setForm] = useState<Form>(() => ({ ...emptyForm(), ...loadDraft(DRAFT_KEY) }));
   const [result, setResult] = useState<Resultado | null>(null);
 
   const load = useCallback(async () => {
@@ -77,7 +75,7 @@ const Empadres = () => {
 
   const hembrasVisibles = useMemo(() => {
     if (!filtroJaula) return hembras;
-    return hembras.filter((a) => String(a.id_jaula) === String(filtroJaula));
+    return hembras.filter((a) => String(a.id_recinto) === String(filtroJaula));
   }, [hembras, filtroJaula]);
 
   const toggleHembra = (id: number) => {
@@ -89,9 +87,9 @@ const Empadres = () => {
 
   const validarPaso1 = () => {
     setError('');
-    if (!form.fecha_empadre) return 'Debe indicar fecha de empadre';
+    if (!form.fecha) return 'Debe indicar fecha de empadre';
     const hoy = hoyLocal();
-    if (form.fecha_empadre > hoy) return 'La fecha de empadre no puede ser futura';
+    if (form.fecha > hoy) return 'La fecha de empadre no puede ser futura';
     if (form.hembras.length === 0) return 'Debe seleccionar al menos una hembra';
     return null;
   };
@@ -115,9 +113,8 @@ const Empadres = () => {
         confirmar_sin_edad: confirmarSinEdad,
         id_macho: form.id_macho ? Number(form.id_macho) : null,
         hembras: form.hembras,
-        id_jaula: form.id_jaula ? Number(form.id_jaula) : null,
-        fecha_empadre: form.fecha_empadre,
-        cantidad_prenadas: form.cantidad_prenadas !== '' ? Number(form.cantidad_prenadas) : null,
+        id_recinto: form.id_recinto ? Number(form.id_recinto) : null,
+        fecha: form.fecha,
         peso_antes: form.peso_antes ? Number(form.peso_antes) : null,
         peso_despues: form.peso_despues ? Number(form.peso_despues) : null,
         fecha_peso_despues: form.peso_despues ? form.fecha_peso_despues || null : null,
@@ -158,7 +155,7 @@ const Empadres = () => {
   };
 
   const machoSel = machos.find((m) => String(m.id) === String(form.id_macho));
-  const jaulaSel = jaulas.find((j) => String(j.id) === String(form.id_jaula));
+  const jaulaSel = jaulas.find((j) => String(j.id) === String(form.id_recinto));
 
   return (
     <div style={s.wrap}>
@@ -191,8 +188,8 @@ const Empadres = () => {
                 type="date"
                 required
                 max={hoyLocal()}
-                value={form.fecha_empadre}
-                onChange={(e) => setForm({ ...form, fecha_empadre: e.target.value })}
+                value={form.fecha}
+                onChange={(e) => setForm({ ...form, fecha: e.target.value })}
               />
             </Campo>
             <Campo etiqueta="Macho">
@@ -207,19 +204,18 @@ const Empadres = () => {
             <Campo etiqueta="Jaula del empadre" ayuda="Al elegirla se marcan sus hembras." ancho={200}>
               <select
                 style={s.select}
-                value={form.id_jaula}
+                value={form.id_recinto}
                 onChange={async (e) => {
                   const id = e.target.value;
-                  setForm((f) => ({ ...f, id_jaula: id }));
+                  setForm((f) => ({ ...f, id_recinto: id }));
                   setFiltroJaula(id);
                   if (!id) return;
                   try {
                     const { data } = await api.get(`/cuyes/breedings/cage/${id}/females`);
                     setForm((f) => ({
                       ...f,
-                      id_jaula: id,
+                      id_recinto: id,
                       hembras: data.map((h: { id: number }) => h.id),
-                      cantidad_prenadas: String(data.length || ''),
                     }));
                   } catch {
                     /* keep manual selection */
@@ -235,18 +231,11 @@ const Empadres = () => {
                 ))}
               </select>
             </Campo>
-            <Campo etiqueta="Hembras preñadas" ancho={130}>
-              <input
-                style={s.input}
-                type="number"
-                min="0"
-                placeholder="0"
-                value={form.cantidad_prenadas}
-                onChange={(e) => setForm({ ...form, cantidad_prenadas: e.target.value })}
-              />
-            </Campo>
           </div>
-          <p style={{ margin: '0 0 0.5rem' }}>Hembras ({form.hembras.length} seleccionadas):</p>
+          <p style={{ margin: '0 0 0.5rem' }}>
+            Hembras ({form.hembras.length} seleccionadas):{' '}
+            <span style={s.muted}>la preñez de cada una se registra después, en Reproductoras.</span>
+          </p>
           <BarraFiltros activos={filtroJaula ? 1 : 0} onLimpiar={() => setFiltroJaula('')} resultados={hembrasVisibles.length}>
             <select
               style={s.select}
@@ -261,7 +250,7 @@ const Empadres = () => {
                 </option>
               ))}
             </select>
-            {filtroJaula && String(filtroJaula) === String(form.id_jaula) && (
+            {filtroJaula && String(filtroJaula) === String(form.id_recinto) && (
               <span style={{ ...s.muted, padding: '0.66rem 0' }}>Se filtró por la jaula del empadre.</span>
             )}
           </BarraFiltros>
@@ -305,7 +294,7 @@ const Empadres = () => {
                 <input
                   style={s.input}
                   type="date"
-                  min={form.fecha_empadre}
+                  min={form.fecha}
                   max={hoyLocal()}
                   value={form.fecha_peso_despues || hoyLocal()}
                   onChange={(e) => setForm({ ...form, fecha_peso_despues: e.target.value })}
@@ -333,7 +322,7 @@ const Empadres = () => {
         <div style={s.card}>
           <h3 style={{ marginTop: 0 }}>Confirmación de datos de empadre</h3>
           <div style={{ marginBottom: '0.75rem' }}>
-            <strong>Fecha:</strong> {form.fecha_empadre}
+            <strong>Fecha:</strong> {form.fecha}
           </div>
           <div style={{ marginBottom: '0.75rem' }}>
             <strong>Macho:</strong> {machoSel ? machoSel.codigo : 'Sin especificar'}
@@ -354,11 +343,6 @@ const Empadres = () => {
               })}
             </div>
           </div>
-          {form.cantidad_prenadas !== '' && (
-            <div style={{ marginBottom: '0.75rem' }}>
-              <strong>Cantidad preñadas:</strong> {form.cantidad_prenadas}
-            </div>
-          )}
           {form.peso_antes !== '' && (
             <div style={{ marginBottom: '0.75rem' }}>
               <strong>Peso antes:</strong> {form.peso_antes} g
@@ -395,16 +379,11 @@ const Empadres = () => {
                 <strong>Empadre #:</strong> {result.id}
               </div>
               <div style={{ marginBottom: '0.75rem' }}>
-                <strong>Fecha:</strong> {result.fecha_empadre || form.fecha_empadre}
+                <strong>Fecha:</strong> {result.fecha || form.fecha}
               </div>
               <div style={{ marginBottom: '0.75rem' }}>
                 <strong>Hembras:</strong> {(result.hembras || form.hembras).join(', ')}
               </div>
-              {result.cantidad_prenadas != null && (
-                <div style={{ marginBottom: '0.75rem' }}>
-                  <strong>Cantidad preñadas:</strong> {result.cantidad_prenadas}
-                </div>
-              )}
               {result.id_macho && (
                 <div style={{ marginBottom: '0.75rem' }}>
                   <strong>Macho ID:</strong> {result.id_macho}

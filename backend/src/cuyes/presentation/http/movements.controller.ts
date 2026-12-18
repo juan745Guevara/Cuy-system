@@ -97,19 +97,19 @@ export class MovementsController {
   @Roles('superadmin', 'admin', 'encargado', 'auxiliar', 'supervisor')
   @ApiOperation({
     summary: 'Reubicar animales dentro de la granja',
-    description: 'Enviar `ids_animales` o `id_jaula_origen_completa` para mover toda una jaula.',
+    description: 'Enviar `ids_animales` o `id_recinto_origen_completa` para mover toda una jaula.',
   })
   @ApiJsonBody(
     {
       fecha: 'date',
-      id_jaula_destino: 'integer',
+      id_recinto_destino: 'integer',
       ids_animales: 'integer[]',
-      id_jaula_origen_completa: 'integer',
+      id_recinto_origen_completa: 'integer',
       motivo: 'string',
       confirmar_capacidad: 'boolean',
       confirmar_area: 'boolean',
     },
-    ['fecha', 'id_jaula_destino'],
+    ['fecha', 'id_recinto_destino'],
   )
   async relocate(
     @FarmId() farmId: number,
@@ -129,12 +129,12 @@ export class MovementsController {
     {
       fecha: 'date',
       id_granja_destino: 'integer',
-      id_jaula_destino: 'integer',
+      id_recinto_destino: 'integer',
       ids_animales: 'integer[]',
       motivo: 'string',
       confirmar_capacidad: 'boolean',
     },
-    ['fecha', 'id_granja_destino', 'id_jaula_destino', 'ids_animales', 'motivo'],
+    ['fecha', 'id_granja_destino', 'id_recinto_destino', 'ids_animales', 'motivo'],
   )
   async transfer(
     @FarmId() farmId: number,

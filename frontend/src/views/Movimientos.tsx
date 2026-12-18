@@ -19,15 +19,15 @@ const DRAFT_KEY = 'draft:movimientos';
 const emptyForm = () => ({
   fecha: hoyLocal(),
   id_area_destino: '',
-  id_jaula_destino: '',
+  id_recinto_destino: '',
   ids_animales: [],
-  id_jaula_origen_completa: '',
+  id_recinto_origen_completa: '',
   motivo: '',
   confirmar_capacidad: false,
   confirmar_area: false,
   id_granja_destino: '',
   id_animal_hist: '',
-  id_jaula_hist: '',
+  id_recinto_hist: '',
   fecha_jaula: hoyLocal(),
 });
 
@@ -57,7 +57,7 @@ const Movimientos = () => {
   const [destCages, setDestCages] = useState([]);
   const [error, setError] = useState('');
   const [ok, setOk] = useState('');
-  const [form, setForm] = useState(() => loadDraft(DRAFT_KEY) || emptyForm());
+  const [form, setForm] = useState(() => ({ ...emptyForm(), ...loadDraft(DRAFT_KEY) }));
 
   const load = useCallback(async () => {
     try {
@@ -124,10 +124,10 @@ const Movimientos = () => {
     try {
       const { data } = await api.post('/cuyes/movements/relocate', {
         fecha: form.fecha,
-        id_jaula_destino: Number(form.id_jaula_destino),
+        id_recinto_destino: Number(form.id_recinto_destino),
         ids_animales: form.ids_animales,
-        id_jaula_origen_completa: form.id_jaula_origen_completa
-          ? Number(form.id_jaula_origen_completa)
+        id_recinto_origen_completa: form.id_recinto_origen_completa
+          ? Number(form.id_recinto_origen_completa)
           : null,
         motivo: form.motivo || null,
         confirmar_capacidad: form.confirmar_capacidad,
@@ -152,7 +152,7 @@ const Movimientos = () => {
       const { data } = await api.post('/cuyes/movements/transfer', {
         fecha: form.fecha,
         id_granja_destino: Number(form.id_granja_destino),
-        id_jaula_destino: Number(form.id_jaula_destino),
+        id_recinto_destino: Number(form.id_recinto_destino),
         ids_animales: form.ids_animales,
         motivo: form.motivo,
         confirmar_capacidad: form.confirmar_capacidad,
@@ -176,7 +176,7 @@ const Movimientos = () => {
     setForm((f) => ({
       ...f,
       id_granja_destino: id,
-      id_jaula_destino: '',
+      id_recinto_destino: '',
       confirmar_capacidad: false,
     }));
     setDestCages([]);
@@ -200,9 +200,9 @@ const Movimientos = () => {
   };
 
   const loadCageOccupancy = async () => {
-    if (!form.id_jaula_hist) return;
+    if (!form.id_recinto_hist) return;
     try {
-      const { data } = await api.get(`/cuyes/movements/cage/${form.id_jaula_hist}`, {
+      const { data } = await api.get(`/cuyes/movements/cage/${form.id_recinto_hist}`, {
         params: { fecha: form.fecha_jaula },
       });
       setCageOccupancy(data);
@@ -259,7 +259,7 @@ const Movimientos = () => {
                   setForm({
                     ...form,
                     id_area_destino: e.target.value,
-                    id_jaula_destino: '',
+                    id_recinto_destino: '',
                   })
                 }
               >
@@ -275,8 +275,8 @@ const Movimientos = () => {
               <select
                 style={s.select}
                 required
-                value={form.id_jaula_destino}
-                onChange={(e) => setForm({ ...form, id_jaula_destino: e.target.value })}
+                value={form.id_recinto_destino}
+                onChange={(e) => setForm({ ...form, id_recinto_destino: e.target.value })}
               >
                 <option value="">Elija una jaula</option>
                 {cagesForDest.map((j) => (
@@ -289,8 +289,8 @@ const Movimientos = () => {
             <Campo etiqueta="O mover una jaula completa">
               <select
                 style={s.select}
-                value={form.id_jaula_origen_completa}
-                onChange={(e) => setForm({ ...form, id_jaula_origen_completa: e.target.value })}
+                value={form.id_recinto_origen_completa}
+                onChange={(e) => setForm({ ...form, id_recinto_origen_completa: e.target.value })}
               >
                 <option value="">No, elegir animales</option>
                 {cages.map((j) => (
@@ -368,8 +368,8 @@ const Movimientos = () => {
               <select
                 style={s.select}
                 required
-                value={form.id_jaula_destino}
-                onChange={(e) => setForm({ ...form, id_jaula_destino: e.target.value })}
+                value={form.id_recinto_destino}
+                onChange={(e) => setForm({ ...form, id_recinto_destino: e.target.value })}
               >
                 <option value="">Elija una jaula</option>
                 {destCages.map((j) => (
@@ -457,8 +457,8 @@ const Movimientos = () => {
             <Campo etiqueta="Jaula">
               <select
                 style={s.select}
-                value={form.id_jaula_hist}
-                onChange={(e) => setForm({ ...form, id_jaula_hist: e.target.value })}
+                value={form.id_recinto_hist}
+                onChange={(e) => setForm({ ...form, id_recinto_hist: e.target.value })}
               >
                 <option value="">Elija una jaula</option>
                 {cages.map((j) => (

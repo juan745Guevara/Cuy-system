@@ -38,7 +38,7 @@ export class MortalityController {
       fecha: 'date',
       id_animales: 'integer[]',
       causa: 'string',
-      id_jaula: 'integer',
+      id_recinto: 'integer',
     },
     ['fecha', 'id_animales'],
   )

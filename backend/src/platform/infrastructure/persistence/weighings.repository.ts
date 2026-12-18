@@ -16,7 +16,7 @@ export class WeighingsRepository extends WeighingsRepositoryPort {
 
   async getRangeRows(farmId: number) {
     const { rows } = await this.db.query(
-      `SELECT categoria, "min", "max" FROM peso_rangos WHERE id_granja = $1`,
+      `SELECT categoria, min_gramos AS "min", max_gramos AS "max" FROM rangos_peso WHERE id_granja = $1`,
       [farmId],
     );
     return rows;
@@ -26,7 +26,7 @@ export class WeighingsRepository extends WeighingsRepositoryPort {
     for (const cat of CATEGORIAS_RANGO) {
       const r = RANGOS_DEFAULT[cat];
       await this.db.query(
-        `INSERT INTO peso_rangos (id_granja, categoria, "min", "max")
+        `INSERT INTO rangos_peso (id_granja, categoria, min_gramos, max_gramos)
            VALUES ($1,$2,$3,$4) ON CONFLICT (id_granja, categoria) DO NOTHING`,
         [farmId, cat, r.min, r.max],
       );
@@ -43,10 +43,10 @@ export class WeighingsRepository extends WeighingsRepositoryPort {
       for (const cat of CATEGORIAS_RANGO) {
         if (!next[cat]) continue;
         await client.query(
-          `INSERT INTO peso_rangos (id_granja, categoria, "min", "max", updated_at)
+          `INSERT INTO rangos_peso (id_granja, categoria, min_gramos, max_gramos, updated_at)
              VALUES ($1,$2,$3,$4,NOW())
              ON CONFLICT (id_granja, categoria) DO UPDATE SET
-               "min" = EXCLUDED."min", "max" = EXCLUDED."max", updated_at = NOW()`,
+               min_gramos = EXCLUDED.min_gramos, max_gramos = EXCLUDED.max_gramos, updated_at = NOW()`,
           [farmId, cat, next[cat].min, next[cat].max],
         );
       }
@@ -104,14 +104,14 @@ export class WeighingsRepository extends WeighingsRepositoryPort {
         SELECT p.fecha, AVG(p.peso_gramos)::numeric(10,2) AS average, COUNT(*)::int AS n
         FROM pesajes p JOIN animales a ON a.id = p.id_animal
         WHERE p.id_granja = $1`;
-    if (filters.id_jaula) {
-      params.push(Number(filters.id_jaula));
-      sql += ` AND a.id_jaula = $${params.length}`;
+    if (filters.id_recinto) {
+      params.push(Number(filters.id_recinto));
+      sql += ` AND a.id_recinto = $${params.length}`;
     }
     if (filters.id_area) {
       params.push(Number(filters.id_area));
       sql += ` AND EXISTS (
-          SELECT 1 FROM recintos j WHERE j.id = a.id_jaula AND j.id_area = $${params.length}
+          SELECT 1 FROM recintos j WHERE j.id = a.id_recinto AND j.id_area = $${params.length}
         )`;
     }
     sql += ' GROUP BY p.fecha ORDER BY p.fecha';

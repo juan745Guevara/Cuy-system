@@ -99,14 +99,14 @@ Se añaden columnas idempotentes (migración en caliente al arranque, patrón ya
 | Tabla | Columna nueva | Para qué (BPMN) |
 |---|---|---|
 | `ventas` | `tipo_comprobante`, `serie`, `numero`, `observaciones` | Fase 3: registrar venta con serie/número (`estado` se quitó en el issue #67: la venta se entrega al registrarse) |
-| `destetes` | `id_jaula_m`, `id_jaula_h`, `peso_promedio` | Fase 1: jaula destino por sexo y peso al destete |
-| `mortalidad` | `tipo`, `observaciones` | Fase 1: distinguir mortalidad neonatal y registrar observaciones |
+| `destetes` | `id_recinto_m`, `id_recinto_h` | Fase 1: jaula destino por sexo. El peso de cada cría va en `destete_pesos` y el promedio se calcula (issue #67) |
+| `mortalidades` | `tipo`, `observaciones` | Fase 1: distinguir mortalidad neonatal y registrar observaciones |
 
 ### 4.2 Backend (casos de uso / endpoints)
 
 - **Ventas:** `SalesService.create` y repositorio aceptan comprobante (`tipo`, `serie`,
   `numero`) y `observaciones`; auditoría enriquecida.
-- **Destetes:** `WeaningsRepository` persiste `id_jaula_m`, `id_jaula_h` y `peso_promedio`.
+- **Destetes:** `WeaningsRepository` persiste `id_recinto_m`, `id_recinto_h` y el peso de cada cría.
 - **Empadres (reglas BPMN):** `BreedingsService.createBreeding` valida **edad ≥ 3 meses** y
   bloquea hembras con **6 o más partos** (deben descartarse).
 - **Nuevo endpoint de fase:** `GET /cuyes/procesos/resumen` devuelve un resumen por fase

@@ -15,11 +15,11 @@ const DRAFT_KEY = 'draft:destetes:v2';
 
 const emptyForm = () => ({
   id_parto: '',
-  fecha_destete: hoyLocal(),
+  fecha: hoyLocal(),
   // Destino y peso de cada cría, por id: { [id]: { destino, peso } }
   crias: {},
-  id_jaula_m: '',
-  id_jaula_h: '',
+  id_recinto_m: '',
+  id_recinto_h: '',
 });
 
 /** Texto del aviso cuando una jaula de destete no cumple las reglas de Movimientos. */
@@ -103,7 +103,7 @@ const Destetes = () => {
   useEffect(() => {
     setConfirmado({});
     setAviso(null);
-  }, [form.id_parto, form.id_jaula_m, form.id_jaula_h, crias]);
+  }, [form.id_parto, form.id_recinto_m, form.id_recinto_h, crias]);
 
   useEffect(() => {
     saveDraft(DRAFT_KEY, form);
@@ -135,7 +135,7 @@ const Destetes = () => {
     try {
       await api.post('/cuyes/weanings', {
         id_parto: Number(form.id_parto),
-        fecha_destete: form.fecha_destete,
+        fecha: form.fecha,
         crias: crias.map((c) => {
           const { destino, peso } = form.crias[c.id];
           return {
@@ -144,8 +144,8 @@ const Destetes = () => {
             peso: destino === 'destetado' && peso ? Number(peso) : null,
           };
         }),
-        id_jaula_m: form.id_jaula_m ? Number(form.id_jaula_m) : null,
-        id_jaula_h: form.id_jaula_h ? Number(form.id_jaula_h) : null,
+        id_recinto_m: form.id_recinto_m ? Number(form.id_recinto_m) : null,
+        id_recinto_h: form.id_recinto_h ? Number(form.id_recinto_h) : null,
         confirmar_capacidad: !!confirmar.capacidad,
         confirmar_area: !!confirmar.area,
       });
@@ -159,7 +159,7 @@ const Destetes = () => {
       if (err.response?.status === 409 && data?.campo === 'id_parto') {
         setError(
           `Ese parto ya tiene un destete${
-            data.destete_previo ? ` del ${data.destete_previo.fecha_destete}` : ''
+            data.destete_previo ? ` del ${data.destete_previo.fecha}` : ''
           }. Se actualizó la lista de partos pendientes.`,
         );
         clearApiCache();
@@ -181,7 +181,7 @@ const Destetes = () => {
     }
   };
 
-  const visibles = lista.filter((x) => contieneTexto(fl.texto, x.hembra_codigo) && enRango(x.fecha_destete, fl.desde, fl.hasta));
+  const visibles = lista.filter((x) => contieneTexto(fl.texto, x.hembra_codigo) && enRango(x.fecha, fl.desde, fl.hasta));
 
   return (
     <div style={s.wrap}>
@@ -202,7 +202,7 @@ const Destetes = () => {
               <option value="">{partos.length ? 'Elija un parto' : 'No hay partos pendientes'}</option>
               {partos.map((p) => (
                 <option key={p.id} value={p.id}>
-                  #{p.id} {p.hembra_codigo} ({String(p.fecha_parto).slice(0, 10)})
+                  #{p.id} {p.hembra_codigo} ({String(p.fecha).slice(0, 10)})
                 </option>
               ))}
             </select>
@@ -212,8 +212,8 @@ const Destetes = () => {
               style={s.input}
               type="date"
               required
-              value={form.fecha_destete}
-              onChange={(e) => setField('fecha_destete', e.target.value)}
+              value={form.fecha}
+              onChange={(e) => setField('fecha', e.target.value)}
             />
           </Campo>
         </div>
@@ -292,8 +292,8 @@ const Destetes = () => {
           <Campo etiqueta="Jaula de los machos" ancho={200}>
             <select
               style={s.select}
-              value={form.id_jaula_m}
-              onChange={(e) => setField('id_jaula_m', e.target.value)}
+              value={form.id_recinto_m}
+              onChange={(e) => setField('id_recinto_m', e.target.value)}
             >
               <option value="">Sin jaula</option>
               {jaulas.map((j) => (
@@ -306,8 +306,8 @@ const Destetes = () => {
           <Campo etiqueta="Jaula de las hembras" ancho={200}>
             <select
               style={s.select}
-              value={form.id_jaula_h}
-              onChange={(e) => setField('id_jaula_h', e.target.value)}
+              value={form.id_recinto_h}
+              onChange={(e) => setField('id_recinto_h', e.target.value)}
             >
               <option value="">Sin jaula</option>
               {jaulas.map((j) => (
@@ -369,7 +369,7 @@ const Destetes = () => {
             const prom = d.peso_promedio_destete;
             return (
               <tr key={d.id}>
-                <td style={s.td}>{String(d.fecha_destete).slice(0, 10)}</td>
+                <td style={s.td}>{String(d.fecha).slice(0, 10)}</td>
                 <td style={s.td}>{d.hembra_codigo}</td>
                 <td style={s.td}>{String(d.fecha_parto).slice(0, 10)}</td>
                 <td style={s.td}>

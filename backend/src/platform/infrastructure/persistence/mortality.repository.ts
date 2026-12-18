@@ -36,8 +36,8 @@ export class MortalityRepository extends MortalityRepositoryPort {
         return { error: 'ANIMAL_NO_DISPONIBLE', no_disponibles: noDisponibles };
       }
       const { rows } = await client.query(
-        `INSERT INTO mortalidad
-          (id_granja, id_animal, fecha, clasificacion, categoria, cantidad, causa, id_jaula, created_by)
+        `INSERT INTO mortalidades
+          (id_granja, id_animal, fecha, clasificacion, categoria, cantidad, causa, id_recinto, created_by)
          VALUES ($1,$2,$3::date,$4,$5,$6,$7,$8,$9) RETURNING *`,
         [
           farmId,
@@ -47,7 +47,7 @@ export class MortalityRepository extends MortalityRepositoryPort {
           commonValue(animales, 'categoria'),
           ids.length,
           data.causa || null,
-          data.id_jaula || commonValue(animales, 'id_jaula'),
+          data.id_recinto || commonValue(animales, 'id_recinto'),
           userId,
         ],
       );
@@ -71,7 +71,7 @@ export class MortalityRepository extends MortalityRepositoryPort {
               (SELECT COALESCE(json_agg(a.codigo ORDER BY a.codigo), '[]')
                  FROM mortalidad_animales ma JOIN animales a ON a.id = ma.id_animal
                 WHERE ma.id_mortalidad = m.id) AS animales
-         FROM mortalidad m
+         FROM mortalidades m
         WHERE m.id_granja = $1
         ORDER BY m.fecha DESC, m.id DESC`,
       [farmId],

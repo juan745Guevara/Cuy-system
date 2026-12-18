@@ -55,7 +55,7 @@ export class AnimalsController {
     {
       codigo: 'string',
       sexo: { type: 'string', enum: ['M', 'H'] },
-      id_jaula: 'integer',
+      id_recinto: 'integer',
       id_raza: 'integer',
       id_categoria: 'integer',
       fecha_nacimiento: 'date',
@@ -63,7 +63,7 @@ export class AnimalsController {
       confirmar_capacidad: { type: 'boolean', description: 'Permitir sobrepasar capacidad de la jaula' },
       confirmar_reuso: { type: 'boolean', description: 'Reutilizar el código de un animal dado de baja' },
     },
-    ['codigo', 'sexo', 'id_jaula'],
+    ['codigo', 'sexo', 'id_recinto'],
   )
   async create(
     @FarmId() farmId: number,
@@ -84,7 +84,7 @@ export class AnimalsController {
     motivo_baja: 'string',
     fecha_baja: 'date',
     id_categoria: 'integer',
-    id_jaula: 'integer',
+    id_recinto: 'integer',
     particularidad: 'string',
   })
   async update(

@@ -45,10 +45,10 @@ export class AreasController {
   @ApiOperation({
     summary: 'Crear área',
     description:
-      '`jaula_ids` mueve jaulas existentes a la nueva área. Si el nombre es de un área eliminada, la reactiva (`reactivada: true`).',
+      '`ids_recintos` mueve jaulas existentes a la nueva área. Si el nombre es de un área eliminada, la reactiva (`reactivada: true`).',
   })
   @ApiJsonBody(
-    { nombre: 'string', proposito: 'string', jaula_ids: 'integer[]' },
+    { nombre: 'string', proposito: 'string', ids_recintos: 'integer[]' },
     ['nombre'],
   )
   async create(
@@ -68,10 +68,10 @@ export class AreasController {
   @ApiOperation({
     summary: 'Editar área',
     description:
-      'Cambia nombre y propósito (texto libre, opcional). `jaula_ids` mueve esas jaulas (de otras áreas de la granja) a esta área.',
+      'Cambia nombre y propósito (texto libre, opcional). `ids_recintos` mueve esas jaulas (de otras áreas de la granja) a esta área.',
   })
   @ApiJsonBody(
-    { nombre: 'string', proposito: 'string', jaula_ids: 'integer[]' },
+    { nombre: 'string', proposito: 'string', ids_recintos: 'integer[]' },
     ['nombre'],
   )
   async update(

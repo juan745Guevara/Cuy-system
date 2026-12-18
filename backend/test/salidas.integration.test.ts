@@ -180,16 +180,16 @@ test('hembra muerta en empadre: una sola mortalidad aunque se repita', opts, asy
   const repo = new BreedingsRepository(deps);
   await repo.markFemaleDeceased({ farmId: FARM, hembraId: '9', fechaRes: hoy, userId: USER });
   await repo.markFemaleDeceased({ farmId: FARM, hembraId: '9', fechaRes: hoy, userId: USER });
-  assert.equal((await pool.query('SELECT * FROM mortalidad')).rowCount, 1);
+  assert.equal((await pool.query('SELECT * FROM mortalidades')).rowCount, 1);
   assert.equal((await resumen()).continuidad_ok, true);
 });
 
 test('muertos al destete: la mortalidad queda ligada a la cría', opts, async () => {
-  await pool.query(`INSERT INTO partos (id_granja,id_hembra,fecha_parto,vivos_h) VALUES (1,9,CURRENT_DATE - 20,2);
+  await pool.query(`INSERT INTO partos (id_granja,id_hembra,fecha,vivos_h) VALUES (1,9,CURRENT_DATE - 20,2);
     UPDATE animales SET id_parto_origen=1, id_categoria=4 WHERE id IN (1,2)`);
   await new WeaningsRepository(deps).createWeaning({
     farmId: FARM, userId: USER, parto: { id: 1, id_hembra: 9 }, data: {
-      fecha_destete: hoy,
+      fecha: hoy,
       destinos: [{ id_animal: 1, destino: 'muerto', peso: null }, { id_animal: 2, destino: 'destetado', peso: null }],
       traslados: [],
     },

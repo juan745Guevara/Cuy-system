@@ -9,13 +9,13 @@ import { mensajeDeError } from '@/lib/errores';
 /** Ranking de reproductores · ponderación de indicadores · descarte/reemplazo */
 /** Peso de cada dato en el puntaje (ranking.service.ts). La mortalidad resta. */
 const PONDERACION: Array<[string, string]> = [
-  ['peso_partos', 'Partos (en machos, empadres)'],
-  ['peso_camada', 'Tamaño de camada'],
-  ['peso_destete', 'Crías destetadas'],
-  ['peso_mortalidad', 'Mortalidad (resta)'],
-  ['peso_peso_nac', 'Peso al nacer'],
-  ['peso_peso_dest', 'Peso al destete'],
-  ['peso_prenez_macho', 'Preñez lograda (machos)'],
+  ['ponderacion_partos', 'Partos (en machos, empadres)'],
+  ['ponderacion_camada', 'Tamaño de camada'],
+  ['ponderacion_destete', 'Crías destetadas'],
+  ['ponderacion_mortalidad', 'Mortalidad (resta)'],
+  ['ponderacion_peso_nacimiento', 'Peso al nacer'],
+  ['ponderacion_peso_destete', 'Peso al destete'],
+  ['ponderacion_prenez_macho', 'Preñez lograda (machos)'],
 ];
 
 const Ranking = () => {

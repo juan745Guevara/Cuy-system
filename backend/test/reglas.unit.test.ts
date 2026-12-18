@@ -51,11 +51,11 @@ test('ningún registro acepta una fecha imposible ni futura, y no llega a guarda
   const casos: [string, (fecha: string) => Promise<any>][] = [
     ['venta', (fecha) => new SalesService(repo, deps).create({ farmId: 1, userId: 1, body: { fecha, id_animales: [1], ...comprobante } })],
     ['mortalidad', (fecha) => new MortalityService(repo, deps.toDeps()).create({ farmId: 1, userId: 1, body: { fecha, id_animales: [1] } })],
-    ['parto', (fecha) => new BirthsService(repo, deps).register({ farmId: 1, userId: 1, body: { id_hembra: 1, fecha_parto: fecha, vivos_m: 1 } })],
-    ['destete', (fecha) => new WeaningsService(repo, deps).register({ farmId: 1, userId: 1, body: { id_parto: 1, fecha_destete: fecha, crias: [] } })],
-    ['empadre', (fecha) => new BreedingsService(repo, deps).createBreeding({ farmId: 1, userId: 1, body: { fecha_empadre: fecha, hembras: [1] } })],
-    ['traslado', (fecha) => new MovementsService(repo, deps).relocate({ farmId: 1, userId: 1, body: { fecha, id_jaula_destino: 1, ids_animales: [1] } })],
-    ['transferencia', (fecha) => new MovementsService(repo, deps).transfer({ farmId: 1, userId: 1, user: { rol: 'superadmin' }, userFarms: [], body: { fecha, id_granja_destino: 2, id_jaula_destino: 1, ids_animales: [1], motivo: 'venta a otra granja' } })],
+    ['parto', (fecha) => new BirthsService(repo, deps).register({ farmId: 1, userId: 1, body: { id_hembra: 1, fecha, vivos_m: 1 } })],
+    ['destete', (fecha) => new WeaningsService(repo, deps).register({ farmId: 1, userId: 1, body: { id_parto: 1, fecha, crias: [] } })],
+    ['empadre', (fecha) => new BreedingsService(repo, deps).createBreeding({ farmId: 1, userId: 1, body: { fecha, hembras: [1] } })],
+    ['traslado', (fecha) => new MovementsService(repo, deps).relocate({ farmId: 1, userId: 1, body: { fecha, id_recinto_destino: 1, ids_animales: [1] } })],
+    ['transferencia', (fecha) => new MovementsService(repo, deps).transfer({ farmId: 1, userId: 1, user: { rol: 'superadmin' }, userFarms: [], body: { fecha, id_granja_destino: 2, id_recinto_destino: 1, ids_animales: [1], motivo: 'venta a otra granja' } })],
     ['pesaje', (fecha) => new WeighingsService(repoPesajes, deps.toDeps()).create({ farmId: 1, userId: 1, body: { id_animal: 1, fecha, peso_gramos: 900 } })],
     ['pesaje por lote', (fecha) => new WeighingsService(repoPesajes, deps.toDeps()).createBatch({ farmId: 1, userId: 1, body: { fecha, pesajes: [{ id_animal: 1, peso_gramos: 900 }] } })],
   ];
@@ -106,7 +106,7 @@ const partos = () =>
 test('parto: se registra una camada con todas las crías muertas (19 casos en las fichas)', async () => {
   const { repo, llamadas } = partos();
   const r: any = await new BirthsService(repo, deps).register({
-    farmId: 1, userId: 1, body: { id_hembra: 1, fecha_parto: hoy, muertos: 3 },
+    farmId: 1, userId: 1, body: { id_hembra: 1, fecha: hoy, muertos: 3 },
   });
   assert.equal(r.status, 201);
   const { vm, vh, mu } = llamadas.createBirth[0][0].data;
@@ -116,7 +116,7 @@ test('parto: se registra una camada con todas las crías muertas (19 casos en la
 test('parto: rechaza camadas vacías, cantidades negativas y hembras inactivas', async () => {
   const { repo, llamadas } = partos();
   const parir = (body: any) =>
-    new BirthsService(repo, deps).register({ farmId: 1, userId: 1, body: { id_hembra: 1, fecha_parto: hoy, ...body } }) as any;
+    new BirthsService(repo, deps).register({ farmId: 1, userId: 1, body: { id_hembra: 1, fecha: hoy, ...body } }) as any;
   assert.equal((await parir({})).status, 400);
   assert.equal((await parir({ vivos_m: 2, muertos: -1 })).status, 400);
   assert.equal((await parir({ id_hembra: 2, vivos_h: 1 })).ok, false);
@@ -127,8 +127,8 @@ test('parto: rechaza camadas vacías, cantidades negativas y hembras inactivas',
 
 const destetes = (extra: Record<string, any> = {}) =>
   falso({
-    findBirth: () => ({ id: 1, fecha_parto: '2026-01-01', id_hembra: 1 }),
-    listActivePups: () => [{ id: 2, codigo: 'C1', sexo: 'M', id_jaula: 1 }],
+    findBirth: () => ({ id: 1, fecha: '2026-01-01', id_hembra: 1 }),
+    listActivePups: () => [{ id: 2, codigo: 'C1', sexo: 'M', id_recinto: 1 }],
     weaningCategory: () => ({ id: 3, nombre: 'recria', proposito_area: 'recria_hembras' }),
     createWeaning: () => ({ destete: { id: 1, destetados_m: 1, destetados_h: 0, muertos: 0 } }),
     ...extra,
@@ -136,13 +136,13 @@ const destetes = (extra: Record<string, any> = {}) =>
 const destetar = (repo: any, body: any) =>
   new WeaningsService(repo, deps).register({
     farmId: 1, userId: 1,
-    body: { id_parto: 1, fecha_destete: '2026-01-21', crias: [{ id_animal: 2, destino: 'destetado', peso: 250 }], ...body },
+    body: { id_parto: 1, fecha: '2026-01-21', crias: [{ id_animal: 2, destino: 'destetado', peso: 250 }], ...body },
   }) as any;
 
 test('destete: la fecha debe ser posterior al parto', async () => {
   const { repo, llamadas } = destetes();
-  const r = await destetar(repo, { fecha_destete: '2026-01-01' });
-  assert.deepEqual([r.status, r.campo], [400, 'fecha_destete']);
+  const r = await destetar(repo, { fecha: '2026-01-01' });
+  assert.deepEqual([r.status, r.campo], [400, 'fecha']);
   assert.equal(llamadas.createWeaning, undefined);
 });
 
@@ -155,13 +155,13 @@ test('destete: el segundo destete del mismo parto responde 409', async () => {
 test('destete: una jaula llena pide confirmación antes de guardar', async () => {
   const jaula = { id: 8, codigo: 'RM1', ocupacion: 1, capacidad_maxima: 1, proposito: 'recria_machos' };
   const { repo, llamadas } = destetes({ findCage: () => jaula });
-  const r = await destetar(repo, { id_jaula_m: 8 });
+  const r = await destetar(repo, { id_recinto_m: 8 });
   assert.deepEqual([r.status, r.requiere_confirmacion], [409, 'capacidad']);
   assert.equal(llamadas.createWeaning, undefined);
 
-  assert.equal((await destetar(repo, { id_jaula_m: 8, confirmar_capacidad: true })).status, 201);
+  assert.equal((await destetar(repo, { id_recinto_m: 8, confirmar_capacidad: true })).status, 201);
   const [traslado] = llamadas.createWeaning[0][0].data.traslados;
-  assert.deepEqual(traslado, { id_animal: 2, id_jaula_destino: 8, excedio: true, aviso_area: false });
+  assert.deepEqual(traslado, { id_animal: 2, id_recinto_destino: 8, excedio: true, aviso_area: false });
 });
 
 /* -------------------- Alta de reproductores -------------------- */
@@ -179,8 +179,8 @@ test('alta: la reproductora y el reproductor quedan en su categoría, envíe lo 
   });
   const svc = new BreedingsService(repo, deps);
   // El formulario manda «recria» (2) o ninguna categoría: se ignora.
-  const h: any = await svc.createBreedingFemale({ farmId: 1, userId: 1, body: { id_jaula: 1, id_categoria: 2 } });
-  const m: any = await svc.createBreedingMale({ farmId: 1, userId: 1, body: { id_jaula: 1 } });
+  const h: any = await svc.createBreedingFemale({ farmId: 1, userId: 1, body: { id_recinto: 1, id_categoria: 2 } });
+  const m: any = await svc.createBreedingMale({ farmId: 1, userId: 1, body: { id_recinto: 1 } });
   assert.deepEqual([h.status, h.data.categoria], [201, 'reproductora']);
   assert.deepEqual([m.status, m.data.categoria], [201, 'reproductor']);
   assert.deepEqual(llamadas.insertBreedingMale.map(([d]: any) => [d.sexo, d.id_categoria]), [['H', 3], ['M', 4]]);
@@ -208,7 +208,7 @@ const empadres = (hembra: Record<string, any>, extra: Record<string, any> = {}, 
   });
 const empadrar = (repo: any, body: any = {}) =>
   new BreedingsService(repo, deps).createBreeding({
-    farmId: 1, userId: 1, body: { id_macho: 9, fecha_empadre: '2026-06-01', hembras: [1], ...body },
+    farmId: 1, userId: 1, body: { id_macho: 9, fecha: '2026-06-01', hembras: [1], ...body },
   }) as any;
 
 const ADULTA = { codigo: 'UH01', fecha_nacimiento: '2025-06-01' };
@@ -257,10 +257,11 @@ test('empadre: con 6 partos la hembra pasa a descarte', async () => {
   assert.equal(llamadas.createBreeding, undefined);
 });
 
-test('empadre: no antes del último parto ni con más preñadas que hembras', async () => {
+test('empadre: no antes del último parto ni con el peso de un macho que no se indicó', async () => {
   const { repo } = empadres(ADULTA, { getLastBirthDate: () => '2026-06-10' });
-  assert.equal((await empadrar(repo)).campo, 'fecha_empadre');
-  assert.equal((await empadrar(empadres(ADULTA).repo, { cantidad_prenadas: 2 })).campo, 'cantidad_prenadas');
+  assert.equal((await empadrar(repo)).campo, 'fecha');
+  const sinMacho = await empadrar(empadres(ADULTA).repo, { id_macho: null, peso_antes: 1200 });
+  assert.deepEqual([sinMacho.status, sinMacho.campo], [400, 'id_macho']);
 });
 
 /* ------------------------- Resumen mensual ------------------------- */

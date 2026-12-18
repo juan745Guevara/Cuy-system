@@ -40,7 +40,7 @@ export class LoadUserFarmsGuard implements CanActivate {
   private async loadFarms(user: AuthUser): Promise<UserFarm[]> {
     if (user.rol === 'superadmin') {
       const rows = await this.prisma.granja.findMany({
-        where: { activa: true },
+        where: { activo: true },
         orderBy: { nombre: 'asc' },
         select: farmSelect,
       });
@@ -50,7 +50,7 @@ export class LoadUserFarmsGuard implements CanActivate {
     const rows = await this.prisma.usuarioGranja.findMany({
       where: {
         id_usuario: user.id,
-        granja: { activa: true },
+        granja: { activo: true },
       },
       orderBy: { granja: { nombre: 'asc' } },
       select: { granja: { select: farmSelect } },

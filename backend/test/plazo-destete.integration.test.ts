@@ -25,7 +25,7 @@ after(async () => {
 });
 
 const destete = async (granja: number) =>
-  (await pool.query(`SELECT dias, editado FROM alerta_config WHERE id_granja = $1 AND tipo = 'destete_pendiente'`, [granja])).rows[0];
+  (await pool.query(`SELECT dias, editado FROM config_alertas WHERE id_granja = $1 AND tipo = 'destete_pendiente'`, [granja])).rows[0];
 
 test('una granja nueva empieza con 15 días de destete', opts, async () => {
   const r: any = await alertas.getConfig(1);
@@ -36,7 +36,7 @@ test('una granja nueva empieza con 15 días de destete', opts, async () => {
 
 test('la migración pasa a 15 el valor de fábrica y respeta el que guardó un usuario', opts, async () => {
   // B tiene el 14 de fábrica; C eligió 14 desde Plazos (se guarda como editado).
-  await pool.query(`INSERT INTO alerta_config (id_granja,tipo,dias) VALUES (2,'destete_pendiente',14)`);
+  await pool.query(`INSERT INTO config_alertas (id_granja,tipo,dias) VALUES (2,'destete_pendiente',14)`);
   const r: any = await alertas.updateConfig({ farmId: 3, userId: 1, body: { items: [{ tipo: 'destete_pendiente', dias: 14, activo: true }] } });
   assert.equal(r.ok, true, r.error);
   assert.deepEqual(await destete(3), { dias: 14, editado: true });

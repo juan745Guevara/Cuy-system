@@ -19,7 +19,7 @@ const emptyForm = () => ({
   id_animales: [],
   fecha: hoyLocal(),
   causa: '',
-  id_jaula: '',
+  id_recinto: '',
 });
 
 /** Mortalidad y bajas */
@@ -75,7 +75,7 @@ const Mortalidad = () => {
         fecha: form.fecha,
         id_animales: form.id_animales,
         causa: form.causa || null,
-        id_jaula: form.id_jaula ? Number(form.id_jaula) : null,
+        id_recinto: form.id_recinto ? Number(form.id_recinto) : null,
       });
       setOk(`Mortalidad registrada: ${form.id_animales.length} animal(es) dados de baja`);
       clearDraft(DRAFT_KEY);
@@ -120,8 +120,8 @@ const Mortalidad = () => {
         <Campo etiqueta="Jaula">
           <select
             style={s.select}
-            value={form.id_jaula}
-            onChange={(e) => setForm({ ...form, id_jaula: e.target.value })}
+            value={form.id_recinto}
+            onChange={(e) => setForm({ ...form, id_recinto: e.target.value })}
           >
             <option value="">La del animal</option>
             {jaulas.map((j) => (

@@ -27,10 +27,11 @@ export type NewInventoryCount = {
   userId: number;
   jaulaId: number;
   fecha: string;
-  machosContados: number;
-  hembrasContadas: number;
-  machosSistema: number;
-  hembrasSistema: number;
-  pesos: [number | null, number | null, number | null];
+  contadosM: number;
+  contadosH: number;
+  registradosM: number;
+  registradosH: number;
+  /** Pesos de muestra (g) por posición; null si esa muestra no se pesó. */
+  pesos: (number | null)[];
   observaciones: string | null;
 };

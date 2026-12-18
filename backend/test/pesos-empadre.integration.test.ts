@@ -18,7 +18,7 @@ const empadrar = (extra: Record<string, unknown>) =>
   svc.createBreeding({
     farmId: 1,
     userId: 1,
-    body: { id_macho: macho, hembras: [hembra], id_jaula: 1, fecha_empadre: '2026-03-01', ...extra },
+    body: { id_macho: macho, hembras: [hembra], id_recinto: 1, fecha: '2026-03-01', ...extra },
   }) as any;
 
 /** Historial de pesos del macho, como lo lee el gráfico de pesajes. */
@@ -52,8 +52,8 @@ beforeEach(async () => {
     INSERT INTO categorias (id_especie,nombre) VALUES (1,'reproductora'),(1,'reproductor');
     INSERT INTO areas (id_granja,nombre,proposito) VALUES (1,'A','gestacion_maternidad');
     INSERT INTO recintos (id_granja,id_area,codigo,capacidad_maxima) VALUES (1,1,'E-01',50),(1,1,'RM-01',50);`);
-  const m: any = await svc.createBreedingMale({ farmId: 1, userId: 1, body: { id_jaula: 2, fecha_nacimiento: '2025-05-01' } });
-  const h: any = await svc.createBreedingFemale({ farmId: 1, userId: 1, body: { id_jaula: 1, fecha_nacimiento: '2025-06-01' } });
+  const m: any = await svc.createBreedingMale({ farmId: 1, userId: 1, body: { id_recinto: 2, fecha_nacimiento: '2025-05-01' } });
+  const h: any = await svc.createBreedingFemale({ farmId: 1, userId: 1, body: { id_recinto: 1, fecha_nacimiento: '2025-06-01' } });
   macho = m.data.id;
   hembra = h.data.id;
 });
@@ -94,15 +94,17 @@ test('cerrar el empadre con peso lo pasa al historial con la fecha del cierre', 
     farmId: 1,
     userId: 1,
     empadreId: String(e.data.id),
-    body: { id_jaula_retorno: 2, peso_despues: 1190, fecha: '2026-04-02' },
+    body: { id_recinto_retorno: 2, peso_despues: 1190, fecha: '2026-04-02' },
   });
   assert.equal(r.ok, true, r.error);
   assert.deepEqual(await pesosMacho(), [
     { fecha: '2026-03-01', peso: 1250 },
     { fecha: '2026-04-02', peso: 1190 },
   ]);
-  const { rows } = await pool.query('SELECT peso_despues::float AS peso FROM empadres WHERE id = $1', [e.data.id]);
-  assert.equal(rows[0].peso, 1190);
+  const { rows } = await pool.query('SELECT estado, notas FROM empadres WHERE id = $1', [e.data.id]);
+  assert.deepEqual(rows, [{ estado: 'cerrado', notas: null }]);
+  const [fila] = ((await svc.list(1)) as any).data;
+  assert.deepEqual([Number(fila.peso_antes), Number(fila.peso_despues)], [1250, 1190]);
 });
 
 test('el gráfico de pesos del macho incluye los del empadre (id de la URL como texto)', opts, async () => {
@@ -115,7 +117,7 @@ test('el gráfico de pesos del macho incluye los del empadre (id de la URL como 
 // La fecha de nacimiento y la del último parto llegan de la base como Date: las reglas
 // de edad y de parto previo deben leerlas bien (antes String(date) las anulaba).
 test('una hembra menor que la edad de empadre configurada no se empadra', opts, async () => {
-  const joven: any = await svc.createBreedingFemale({ farmId: 1, userId: 1, body: { id_jaula: 1, fecha_nacimiento: '2026-02-01' } });
+  const joven: any = await svc.createBreedingFemale({ farmId: 1, userId: 1, body: { id_recinto: 1, fecha_nacimiento: '2026-02-01' } });
   const r = await empadrar({ hembras: [joven.data.id] });
   assert.equal(r.ok, false);
   assert.equal(r.status, 400);
@@ -124,11 +126,11 @@ test('una hembra menor que la edad de empadre configurada no se empadra', opts, 
 });
 
 test('después de un parto se puede volver a empadrar, pero no con fecha anterior al parto', opts, async () => {
-  await pool.query(`INSERT INTO partos (id_granja, id_hembra, fecha_parto) VALUES (1, $1, '2026-02-20')`, [hembra]);
-  const antes = await empadrar({ fecha_empadre: '2026-02-10' });
+  await pool.query(`INSERT INTO partos (id_granja, id_hembra, fecha) VALUES (1, $1, '2026-02-20')`, [hembra]);
+  const antes = await empadrar({ fecha: '2026-02-10' });
   assert.equal(antes.ok, false);
   assert.match(antes.error, /anterior al último parto/);
-  const despues = await empadrar({ fecha_empadre: '2026-03-01' });
+  const despues = await empadrar({ fecha: '2026-03-01' });
   assert.equal(despues.ok, true, despues.error);
 });
 
@@ -138,4 +140,21 @@ test('el listado de empadres trae las hembras de cada uno, para elegirlo al regi
   assert.equal(r.ok, true, r.error);
   const fila = r.data.find((x: any) => x.id === e.data.id);
   assert.deepEqual(fila.ids_hembras, [hembra]);
+  assert.equal(fila.estado, 'abierto');
+});
+
+test('las hembras y las preñadas se cuentan con el resultado de cada una', opts, async () => {
+  const otra: any = await svc.createBreedingFemale({ farmId: 1, userId: 1, body: { id_recinto: 1, fecha_nacimiento: '2025-06-01' } });
+  const e = await empadrar({ hembras: [hembra, otra.data.id] });
+  const cuenta = async () => {
+    const [fila] = ((await svc.list(1)) as any).data;
+    const [ciclo] = ((await svc.getMaleBreedingProfile({ farmId: 1, machoId: macho })) as any).data.empadres;
+    assert.deepEqual([ciclo.cantidad_hembras, ciclo.cantidad_prenadas], [fila.cantidad_hembras, fila.cantidad_prenadas]);
+    return [fila.cantidad_hembras, fila.cantidad_prenadas];
+  };
+  assert.deepEqual(await cuenta(), [2, 0]);
+  await svc.updateFemaleBreedingResult({
+    farmId: 1, userId: 1, empadreId: e.data.id, hembraId: hembra, body: { resultado: 'prenez', fecha: '2026-03-20' },
+  });
+  assert.deepEqual(await cuenta(), [2, 1]);
 });

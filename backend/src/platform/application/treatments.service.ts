@@ -43,7 +43,7 @@ export class TreatmentsService {
       diagnostico,
       responsable,
       id_animal,
-      id_jaula,
+      id_recinto,
       id_area,
       ids_animales,
     } = body || {};
@@ -68,8 +68,8 @@ export class TreatmentsService {
     let animalIds = Array.isArray(ids_animales) ? ids_animales.map(Number) : [];
     if (id_animal) animalIds = [Number(id_animal)];
 
-    if (id_jaula && !animalIds.length) {
-      animalIds = await this.repository.getAnimalsByCage(Number(id_jaula), farmId);
+    if (id_recinto && !animalIds.length) {
+      animalIds = await this.repository.getAnimalsByCage(Number(id_recinto), farmId);
     }
     if (id_area && !animalIds.length) {
       animalIds = await this.repository.getAnimalsByArea(Number(id_area), farmId);
@@ -83,7 +83,7 @@ export class TreatmentsService {
           await this.repository.insert({
             farmId,
             idAnimal: aid,
-            id_jaula: id_jaula != null ? Number(id_jaula) : undefined,
+            id_recinto: id_recinto != null ? Number(id_recinto) : undefined,
             id_area: id_area != null ? Number(id_area) : undefined,
             tipo: String(tipo),
             producto: String(producto),

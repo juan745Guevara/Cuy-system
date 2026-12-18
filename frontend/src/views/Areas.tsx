@@ -17,7 +17,7 @@ type JaulaDeArea = {
   capacidad_maxima?: number | null;
 };
 
-const emptyForm = () => ({ nombre: '', proposito: '', jaula_ids: [] as number[] });
+const emptyForm = () => ({ nombre: '', proposito: '', ids_recintos: [] as number[] });
 
 /** Áreas: grupos de jaulas de la granja (ej. Línea criolla, Destete). */
 const Areas = () => {
@@ -80,7 +80,7 @@ const Areas = () => {
     setForm({
       nombre: a.nombre,
       proposito: a.proposito ? propositoLabel(a.proposito) : '',
-      jaula_ids: jaulas.filter((j) => j.id_area === a.id).map((j) => j.id),
+      ids_recintos: jaulas.filter((j) => j.id_area === a.id).map((j) => j.id),
     });
     setModal({ mode: 'editar', area: a });
   };
@@ -90,7 +90,7 @@ const Areas = () => {
   const toggleJaula = (id: number) => {
     setForm((f) => ({
       ...f,
-      jaula_ids: f.jaula_ids.includes(id) ? f.jaula_ids.filter((x) => x !== id) : [...f.jaula_ids, id],
+      ids_recintos: f.ids_recintos.includes(id) ? f.ids_recintos.filter((x) => x !== id) : [...f.ids_recintos, id],
     }));
   };
 
@@ -188,7 +188,7 @@ const Areas = () => {
                 {jaulasDisponibles.map((j) => (
                   <CheckOption
                     key={j.id}
-                    checked={form.jaula_ids.includes(j.id)}
+                    checked={form.ids_recintos.includes(j.id)}
                     onChange={() => toggleJaula(j.id)}
                     label={j.codigo}
                   />

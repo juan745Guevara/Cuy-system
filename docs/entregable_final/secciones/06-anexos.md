@@ -59,8 +59,8 @@ Las tablas de este anexo se generan desde la especificación OpenAPI que publica
 | Método | Ruta | Parámetros (\* obligatorio) | Descripción |
 |----------|--------------------------|--------------------------|----------------------|
 | GET | `/areas` | — | Listar áreas de la granja |
-| POST | `/areas` | body: `nombre`\*, `proposito`, `jaula_ids` | Crear área |
-| PATCH | `/areas/:id` | ruta: `id`; body: `nombre`\*, `proposito`, `jaula_ids` | Editar área |
+| POST | `/areas` | body: `nombre`\*, `proposito`, `ids_recintos` | Crear área |
+| PATCH | `/areas/:id` | ruta: `id`; body: `nombre`\*, `proposito`, `ids_recintos` | Editar área |
 | PATCH | `/areas/:id/deactivate` | ruta: `id` | Eliminar área (borrado lógico; sus jaulas quedan sin área) |
 | GET | `/areas/summary` | — | Resumen de ocupación por área |
 
@@ -80,8 +80,9 @@ Las tablas de este anexo se generan desde la especificación OpenAPI que publica
 | Método | Ruta | Parámetros (\* obligatorio) | Descripción |
 |----------|--------------------------|--------------------------|----------------------|
 | GET | `/animals` | — | Listar animales (filtros por query string) |
-| POST | `/animals` | body: `codigo`\*, `sexo`\*, `id_jaula`\*, `id_raza`, `id_categoria`, `fecha_nacimiento`, `particularidad`, `confirmar_capacidad`, `confirmar_reuso` | Registrar animal |
-| PATCH | `/animals/:id` | ruta: `id`; body: `estado`, `motivo_baja`, `fecha_baja`, `id_categoria`, `id_jaula`, `particularidad` | Editar o dar de baja un animal |
+| POST | `/animals` | body: `codigo`\*, `sexo`\*, `id_recinto`\*, `id_raza`, `id_categoria`, `fecha_nacimiento`, `particularidad`, `confirmar_capacidad`, `confirmar_reuso` | Registrar animal |
+| PATCH | `/animals/:id` | ruta: `id`; body: `estado`, `motivo_baja`, `fecha_baja`, `id_categoria`, `id_recinto`, `particularidad` | Editar o dar de baja un animal |
+| GET | `/animals/next-code` | query: `sexo` | Código que recibirá el próximo animal (UM machos, UH hembras) |
 | GET | `/animals/search/:codigo` | ruta: `codigo` | Buscar animal por código |
 
 **Pesajes**
@@ -100,7 +101,7 @@ Las tablas de este anexo se generan desde la especificación OpenAPI que publica
 | Método | Ruta | Parámetros (\* obligatorio) | Descripción |
 |----------|--------------------------|--------------------------|----------------------|
 | GET | `/treatments` | — | Historial de tratamientos |
-| POST | `/treatments` | body: `tipo`, `producto`\*, `dosis`, `via`, `fecha_inicio`\*, `duracion_dias`\*, `diagnostico`, `responsable`, `id_animal`, `ids_animales`, `id_jaula`, `id_area` | Registrar tratamiento |
+| POST | `/treatments` | body: `tipo`, `producto`\*, `dosis`, `via`, `fecha_inicio`\*, `duracion_dias`\*, `diagnostico`, `responsable`, `id_animal`, `ids_animales`, `id_recinto`, `id_area` | Registrar tratamiento |
 | PATCH | `/treatments/:id/complete` | ruta: `id`; body: `motivo_cierre` | Finalizar tratamiento |
 | GET | `/treatments/in-progress` | — | Tratamientos en curso |
 
@@ -109,7 +110,7 @@ Las tablas de este anexo se generan desde la especificación OpenAPI que publica
 | Método | Ruta | Parámetros (\* obligatorio) | Descripción |
 |----------|--------------------------|--------------------------|----------------------|
 | GET | `/mortality` | — | Listar registros de mortalidad |
-| POST | `/mortality` | body: `fecha`\*, `cantidad`\*, `id_animal`, `clasificacion`, `categoria`, `causa`, `id_jaula` | Registrar mortalidad (individual o por lote) |
+| POST | `/mortality` | body: `fecha`\*, `id_animales`\*, `causa`, `id_recinto` | Registrar mortalidad de uno o varios animales |
 
 **Auditoría**
 
@@ -132,18 +133,19 @@ Las tablas de este anexo se generan desde la especificación OpenAPI que publica
 | POST | `/cuyes/catalogs/categories` | body: `nombre`\*, `proposito_area` | Crear categoría |
 | PATCH | `/cuyes/catalogs/categories/:id/deactivate` | ruta: `id` | Desactivar categoría |
 | GET | `/cuyes/catalogs/transitions` | — | Transiciones de categoría permitidas |
+| POST | `/cuyes/catalogs/transitions/apply` | body: `ids_animales`\* | Confirmar cambios de categoría por edad |
 
 **Empadres**
 
 | Método | Ruta | Parámetros (\* obligatorio) | Descripción |
 |----------|--------------------------|--------------------------|----------------------|
 | GET | `/cuyes/breedings` | — | Listar empadres |
-| POST | `/cuyes/breedings` | body: `id_macho`, `hembras`\*, `id_jaula`, `fecha_empadre`\*, `peso_antes`, `peso_despues`, `cantidad_prenadas`, `notas` | Crear empadre |
-| POST | `/cuyes/breedings/:id/close` | ruta: `id`; body: `id_jaula_retorno`\* | Cerrar empadre y devolver el macho a una jaula |
-| PATCH | `/cuyes/breedings/:id/females/:femaleId` | ruta: `id`, `femaleId`; body: `resultado`\*, `fecha` | Registrar resultado de una hembra en el empadre |
-| POST | `/cuyes/breedings/breeding-females` | body: `codigo`\*, `id_jaula`\*, `id_raza`, `id_categoria`, `fecha_nacimiento`, `particularidad` | Registrar hembra reproductora |
+| POST | `/cuyes/breedings` | body: `id_macho`, `hembras`\*, `id_recinto`, `fecha`\*, `peso_antes`, `peso_despues`, `fecha_peso_despues`, `notas` | Crear empadre |
+| POST | `/cuyes/breedings/:id/close` | ruta: `id`; body: `id_recinto_retorno`\*, `peso_despues`, `fecha` | Cerrar empadre y devolver el macho a una jaula |
+| PATCH | `/cuyes/breedings/:id/females/:femaleId` | ruta: `id`, `femaleId`; body: `resultado`\*, `fecha`\* | Registrar resultado de una hembra en el empadre |
+| POST | `/cuyes/breedings/breeding-females` | body: `codigo`\*, `id_recinto`\*, `id_raza`, `id_categoria`, `fecha_nacimiento`, `particularidad` | Registrar hembra reproductora |
 | GET | `/cuyes/breedings/breeding-females/:id` | ruta: `id` | Perfil reproductivo de una hembra |
-| POST | `/cuyes/breedings/breeding-males` | body: `codigo`\*, `id_jaula`\*, `id_raza`, `id_categoria`, `fecha_nacimiento`, `particularidad` | Registrar macho reproductor |
+| POST | `/cuyes/breedings/breeding-males` | body: `codigo`\*, `id_recinto`\*, `id_raza`, `id_categoria`, `fecha_nacimiento`, `particularidad` | Registrar macho reproductor |
 | GET | `/cuyes/breedings/breeding-males/:id` | ruta: `id` | Perfil reproductivo de un macho |
 | GET | `/cuyes/breedings/cage/:id/females` | ruta: `id` | Hembras disponibles en una jaula |
 
@@ -152,14 +154,15 @@ Las tablas de este anexo se generan desde la especificación OpenAPI que publica
 | Método | Ruta | Parámetros (\* obligatorio) | Descripción |
 |----------|--------------------------|--------------------------|----------------------|
 | GET | `/cuyes/births` | — | Listar partos |
-| POST | `/cuyes/births` | body: `id_hembra`\*, `id_empadre`, `fecha_parto`\*, `vivos_m`, `vivos_h`, `muertos`, `peso_m1`, `peso_m2`, `peso_m3`, `peso_h1`, `peso_h2`, `peso_h3` | Registrar parto |
+| POST | `/cuyes/births` | body: `id_hembra`\*, `id_empadre`, `fecha`\*, `vivos_m`, `vivos_h`, `muertos`, `pesos_m`, `pesos_h` | Registrar parto |
 
 **Destetes**
 
 | Método | Ruta | Parámetros (\* obligatorio) | Descripción |
 |----------|--------------------------|--------------------------|----------------------|
 | GET | `/cuyes/weanings` | — | Listar destetes |
-| POST | `/cuyes/weanings` | body: `id_parto`\*, `fecha_destete`\*, `destetados_m`, `destetados_h`, `muertos`, `peso_m1`, `peso_m2`, `peso_m3`, `peso_h1`, `peso_h2`, `peso_h3`, `id_jaula_m`, `id_jaula_h` | Registrar destete de un parto |
+| POST | `/cuyes/weanings` | body: `id_parto`\*, `fecha`\*, `crias`\*, `id_recinto_m`, `id_recinto_h`, `confirmar_capacidad`, `confirmar_area` | Registrar destete de un parto |
+| GET | `/cuyes/weanings/births/:id/pups` | ruta: `id` | Crías activas de un parto, para elegir su destino al destete |
 
 **Movimientos**
 
@@ -171,15 +174,15 @@ Las tablas de este anexo se generan desde la especificación OpenAPI que publica
 | GET | `/cuyes/movements/destination-cages/:farm_id` | ruta: `farm_id` | Jaulas disponibles en otra granja (para traslados) |
 | GET | `/cuyes/movements/out-of-area` | — | Animales fuera del área que corresponde a su categoría |
 | GET | `/cuyes/movements/overcapacity` | — | Jaulas sobre su capacidad |
-| POST | `/cuyes/movements/relocate` | body: `fecha`\*, `id_jaula_destino`\*, `ids_animales`, `id_jaula_origen_completa`, `motivo`, `confirmar_capacidad`, `confirmar_area` | Reubicar animales dentro de la granja |
-| POST | `/cuyes/movements/transfer` | body: `fecha`\*, `id_granja_destino`\*, `id_jaula_destino`\*, `ids_animales`\*, `motivo`\*, `confirmar_capacidad` | Trasladar animales a otra granja de la misma especie |
+| POST | `/cuyes/movements/relocate` | body: `fecha`\*, `id_recinto_destino`\*, `ids_animales`, `id_recinto_origen_completa`, `motivo`, `confirmar_capacidad`, `confirmar_area` | Reubicar animales dentro de la granja |
+| POST | `/cuyes/movements/transfer` | body: `fecha`\*, `id_granja_destino`\*, `id_recinto_destino`\*, `ids_animales`\*, `motivo`\*, `confirmar_capacidad` | Trasladar animales a otra granja de la misma especie |
 
 **Ventas**
 
 | Método | Ruta | Parámetros (\* obligatorio) | Descripción |
 |----------|--------------------------|--------------------------|----------------------|
 | GET | `/cuyes/sales` | — | Listar ventas |
-| POST | `/cuyes/sales` | body: `fecha`\*, `cantidad`\*, `id_animal`, `clasificacion`, `categoria`, `comprador`, `precio`, `tipo_comprobante`\*, `serie`\*, `numero`\*, `observaciones` | Registrar venta (individual o por lote) con comprobante de la caja UNAS |
+| POST | `/cuyes/sales` | body: `fecha`\*, `id_animales`\*, `comprador`, `precio`, `tipo_comprobante`\*, `serie`\*, `numero`\*, `observaciones` | Registrar venta de uno o varios animales con un comprobante de la caja UNAS |
 | GET | `/cuyes/sales/discards` | — | Animales marcados para descarte (vendibles) |
 | POST | `/cuyes/sales/discards` | body: `fecha`\*, `id_animales`\*, `comprador`, `precio`, `tipo_comprobante`\*, `serie`\*, `numero`\* | Vender animales de descarte con un comprobante de la caja UNAS |
 
@@ -190,8 +193,8 @@ Las tablas de este anexo se generan desde la especificación OpenAPI que publica
 | GET | `/cuyes/inventory/by-area` | — | Inventario por área |
 | GET | `/cuyes/inventory/by-category-area` | — | Inventario por categoría y área |
 | GET | `/cuyes/inventory/consolidated` | — | Inventario consolidado de todas las granjas del usuario |
-| GET | `/cuyes/inventory/counts` | — | Conteos físicos de jaulas (filtros: desde, hasta, id_jaula) |
-| POST | `/cuyes/inventory/counts` | body: `fecha`\*, `id_jaula`\*, `machos_contados`\*, `hembras_contadas`\*, `peso_muestra1`, `peso_muestra2`, `peso_muestra3`, `observaciones` | Registrar conteo físico de una jaula y conciliarlo con el sistema |
+| GET | `/cuyes/inventory/counts` | — | Conteos físicos de jaulas (filtros: desde, hasta, id_recinto) |
+| POST | `/cuyes/inventory/counts` | body: `fecha`\*, `id_recinto`\*, `contados_m`\*, `contados_h`\*, `pesos_muestra`, `observaciones` | Registrar conteo físico de una jaula y conciliarlo con el sistema |
 | GET | `/cuyes/inventory/monthly-summary` | — | Resumen mensual de inventario |
 | GET | `/cuyes/inventory/population` | — | Población actual |
 
@@ -210,8 +213,8 @@ Las tablas de este anexo se generan desde la especificación OpenAPI que publica
 |----------|--------------------------|--------------------------|----------------------|
 | GET | `/cuyes/ranking` | — | Ranking de reproductores |
 | POST | `/cuyes/ranking/:id_animal/mark` | ruta: `id_animal`; body: `accion`\* | Marcar un reproductor para descarte o reemplazo |
-| GET | `/cuyes/ranking/config` | — | Pesos de los criterios del ranking |
-| PUT | `/cuyes/ranking/config` | body: `peso_partos`, `peso_camada`, `peso_destete`, `peso_mortalidad`, `peso_peso_nac`, `peso_peso_dest`, `peso_prenez_macho` | Actualizar pesos de los criterios del ranking |
+| GET | `/cuyes/ranking/config` | — | Ponderación de los criterios del ranking |
+| PUT | `/cuyes/ranking/config` | body: `ponderacion_partos`, `ponderacion_camada`, `ponderacion_destete`, `ponderacion_mortalidad`, `ponderacion_peso_nacimiento`, `ponderacion_peso_destete`, `ponderacion_prenez_macho` | Actualizar la ponderación de los criterios del ranking |
 
 **Reportes**
 
