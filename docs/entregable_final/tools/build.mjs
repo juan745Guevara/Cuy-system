@@ -273,21 +273,35 @@ for (const item of ORDEN) {
 }
 let cuerpo = partes.join('\n\n');
 
-// Diagramas: ```plantuml {caption="..."} ... ``` -> imagen numerada.
-const DIAGRAMA = /```(plantuml|mermaid)([^\n]*)\n([\s\S]*?)```/g;
-const bloques = [...cuerpo.matchAll(DIAGRAMA)];
+// Figuras numeradas en orden de aparición:
+//   - diagramas: ```plantuml {caption="..."} ... ``` o ```mermaid {caption="..."} ... ```
+//   - capturas:  ![Título](entrega_03/capturas/archivo.png)  (ruta relativa a esta carpeta)
+const FIGURA = /```(plantuml|mermaid)([^\n]*)\n([\s\S]*?)```|!\[([^\]]+)\]\(((?!img\/)[^)\s]+\.png)\)/g;
+const bloques = [...cuerpo.matchAll(FIGURA)];
 let figura = 0;
 let nuevos = 0;
+let capturas = 0;
 for (const b of bloques) {
   figura++;
-  const caption = b[2].match(/caption="([^"]*)"/)?.[1] ?? 'Diagrama';
-  const { png, nuevo } = await renderizar(b[1], b[3]);
-  if (nuevo) nuevos++;
+  let png;
+  let caption;
+  if (b[1]) {
+    caption = b[2].match(/caption="([^"]*)"/)?.[1] ?? 'Diagrama';
+    const r = await renderizar(b[1], b[3]);
+    png = r.png;
+    if (r.nuevo) nuevos++;
+  } else {
+    caption = b[4];
+    png = path.join(ROOT, b[5]);
+    if (!(await existe(png))) throw new Error(`Falta la captura ${b[5]}`);
+    capturas++;
+  }
   const ancho = await figureWidth(png);
   const rel = path.relative(ROOT, png).split(path.sep).join('/');
   cuerpo = cuerpo.replace(b[0], `![Figura ${figura}. ${caption}](${rel}){ width=${ancho}in }`);
 }
-console.log(`Figuras: ${bloques.length} (${nuevos} generadas, ${bloques.length - nuevos} reutilizadas).`);
+const diagramas = bloques.length - capturas;
+console.log(`Figuras: ${bloques.length} (${diagramas} diagramas: ${nuevos} generados, ${diagramas - nuevos} reutilizados; ${capturas} capturas).`);
 
 await writeFile(
   OUT_MD,
