@@ -2,8 +2,8 @@
 
 <!--
 Entrega 3 (Unidad III). Fuente de la sección 5 del documento final: tools/build.mjs la integra tal cual.
-Las capturas van en entrega_03/capturas/ y se citan como ![Título](entrega_03/capturas/archivo.png);
-el script las numera junto con los diagramas.
+Las capturas van en entrega_03/capturas/ y se citan como imagen Markdown con la ruta
+entrega_03/capturas/<archivo>.png; el script las numera junto con los diagramas.
 -->
 
 La interfaz es una aplicación web (Next.js 15 y React 18) que se usa en la oficina de la unidad y junto a las pozas, desde una computadora, una tableta o un teléfono. Sus usuarios son personal técnico y administrativo de la Facultad de Zootecnia, que conoce bien el manejo de cuyes pero no necesariamente la informática. Por eso las decisiones de diseño persiguen tres objetivos: usar el vocabulario de la granja, evitar que se registre un dato imposible y que cada pantalla se entienda sin capacitación.
@@ -87,13 +87,38 @@ flowchart LR
 
 ### Bocetos de baja resolución
 
-<!-- Pendiente: bocetos de las pantallas principales (panel, hub, formulario de parto, lista con filtros). -->
+Antes de construir las pantallas se dibujaron bocetos en escala de grises de los cuatro tipos de pantalla que se repiten en el sistema: el panel, el hub de una sección, un formulario de registro y una lista con filtros. Los bocetos fijan qué va en cada zona y en qué orden se lee, sin decidir todavía colores ni tipografía. Todas las demás pantallas siguen una de estas cuatro plantillas.
+
+![Boceto del panel: indicadores, ciclo productivo y mapa de jaulas](entrega_03/capturas/boceto-panel.png)
+
+![Boceto del hub de una sección: buscador, categorías, aviso y tarjetas](entrega_03/capturas/boceto-hub.png)
+
+![Boceto del formulario de parto: zona de mensajes, campos con etiqueta, pesos por sexo y lista debajo](entrega_03/capturas/boceto-parto.png)
+
+![Boceto de una lista con filtros: acciones, barra de filtros con contador y tabla con acciones por fila](entrega_03/capturas/boceto-lista.png)
 
 ### Prototipo interactivo
 
-<!-- Pendiente: enlace al prototipo interactivo en Figma. -->
+El prototipo interactivo está en Figma:
 
-Las pantallas de alta resolución son las de la aplicación construida, con datos de demostración. Además de las mostradas en 5.1, estas son las principales del ciclo productivo:
+- Archivo de diseño: <https://www.figma.com/design/cMLTMaUL7Gae391lrUI8w2>
+- Modo presentación (prototipo navegable): <https://www.figma.com/proto/cMLTMaUL7Gae391lrUI8w2>
+
+El archivo tiene tres páginas. **Guía de estilo y componentes** contiene las variables de color del tema y los componentes reutilizables (botón con sus variantes, campo, ítem de menú, barra lateral y tarjetas), con los mismos nombres y valores que el código. **Bocetos (baja resolución)** contiene los cuatro bocetos anteriores. **Prototipo (alta resolución)** contiene siete pantallas construidas con esos componentes, con texto y capas editables:
+
+| Pantalla | Interacciones |
+|------------------|--------------------------------------------------------|
+| Inicio de sesión | «Iniciar sesión» lleva al panel. |
+| Panel | El menú lleva a Eventos; «Cerrar sesión» vuelve al inicio. |
+| Hub de Eventos | La tarjeta «Partos y Camadas» abre el registro de partos. |
+| Partos | «Registrar parto» sin crías muestra el error; «Volver a Eventos» regresa al hub. |
+| Partos con error | Mismo formulario con el mensaje de error sobre los campos. |
+| Panel (teléfono) | El botón de menú abre el cajón lateral. |
+| Menú (teléfono) | El botón × y la opción Panel cierran el cajón. |
+
+El prototipo tiene dos flujos de inicio: *Escritorio: del inicio de sesión al registro de un parto* y *Teléfono: panel y menú*. En el menú del teléfono ya se aplica la corrección del hallazgo 3 de la sección 5.5: el botón para cerrar tiene su propio espacio y no se superpone al nombre del sistema.
+
+Las capturas siguientes son de la aplicación construida, con datos de demostración, y muestran que el producto sigue el prototipo. Además de las mostradas en 5.1, estas son las pantallas principales del ciclo productivo:
 
 ![Inicio de sesión](entrega_03/capturas/login.png)
 
