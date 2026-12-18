@@ -3,7 +3,7 @@
  *
  * Lee la especificación que publica Swagger (backend en modo desarrollo) y reemplaza el bloque
  *   <!-- api:inicio -->  …  <!-- api:fin -->
- * de secciones/06-anexos.md, para que el anexo coincida siempre con las rutas reales.
+ * de secciones/09-anexos.md, para que el anexo coincida siempre con las rutas reales.
  *
  * Uso (con el backend corriendo: npm run dev):
  *   node tools/anexo-api.mjs                         lee http://localhost:3001/api-docs-json
@@ -15,7 +15,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const ANEXOS = path.resolve(HERE, '..', 'secciones', '06-anexos.md');
+const ANEXOS = path.resolve(HERE, '..', 'secciones', '09-anexos.md');
 const argUrl = process.argv.indexOf('--url');
 const URL_SPEC = argUrl > -1 ? process.argv[argUrl + 1] : 'http://localhost:3001/api-docs-json';
 
@@ -86,6 +86,6 @@ for (const [modulo, tags] of MODULOS) {
 const md = await readFile(ANEXOS, 'utf8');
 const ini = '<!-- api:inicio -->';
 const fin = '<!-- api:fin -->';
-if (!md.includes(ini) || !md.includes(fin)) throw new Error('Faltan los marcadores <!-- api:inicio/fin --> en 06-anexos.md');
+if (!md.includes(ini) || !md.includes(fin)) throw new Error('Faltan los marcadores <!-- api:inicio/fin --> en 09-anexos.md');
 await writeFile(ANEXOS, md.replace(new RegExp(`${ini}[\\s\\S]*?${fin}`), `${ini}\n\n${salida.join('\n')}\n${fin}`), 'utf8');
 console.log(`Anexo A: ${total} operaciones escritas en ${ANEXOS}`);
