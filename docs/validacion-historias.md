@@ -7,10 +7,10 @@ Fecha: 14/12/2026, actualizada el 16/12/2026 tras cerrar los issues #24 a #48; c
 ## Cómo se revisó
 
 - Cada criterio de aceptación se buscó en el controlador, el servicio y la pantalla que lo implementan.
-- Lo que se corrigió en los issues #5 a #10 y #13 se comprobó con pruebas automáticas (`npm test`, 153 pruebas del backend contra PostgreSQL y 35 del frontend) y en el navegador.
+- Lo que se corrigió en los issues #5 a #10 y #13 se comprobó con pruebas automáticas (`npm test`, 161 pruebas del backend contra PostgreSQL y 36 del frontend) y en el navegador.
 - Una historia es **parcial (`⚠️`)** si incumple al menos un criterio. En ese caso la nota dice qué criterio falta y en qué issue se resuelve.
 - Las brechas se agruparon al final en los issues #24 a #32, creados con esta revisión. Todos están cerrados.
-- La suite automática tiene hoy 153 pruebas en el backend (contra PostgreSQL) y 35 en el frontend, y corre en cada pull request. El detalle por suite está en «Pruebas automáticas por suite».
+- La suite automática tiene hoy 161 pruebas en el backend (47 unitarias y 114 contra PostgreSQL) y 36 en el frontend, y corre en cada pull request. El detalle por suite está en «Pruebas automáticas por suite».
 
 ## Resultado general
 
@@ -216,8 +216,9 @@ Corridas con `npm test` dentro de Docker: el backend contra PostgreSQL 17 y el f
 | resultado-ciclo.integration.test.ts | 3 | 3 | 0 |
 | salidas.integration.test.ts | 14 | 14 | 0 |
 | salidas.unit.test.ts | 6 | 6 | 0 |
+| seguridad.integration.test.ts | 8 | 8 | 0 |
 | transiciones.unit.test.ts | 3 | 3 | 0 |
-| **Total** | **153** | **153** | **0** |
+| **Total** | **161** | **161** | **0** |
 
 **Frontend**
 
@@ -226,12 +227,12 @@ Corridas con `npm test` dentro de Docker: el backend contra PostgreSQL 17 y el f
 | dialogos.test.mjs | 2 | 2 | 0 |
 | etiquetas.test.mjs | 1 | 1 | 0 |
 | filtros.test.mjs | 6 | 6 | 0 |
-| flujo.test.mjs | 3 | 3 | 0 |
+| flujo.test.mjs | 4 | 4 | 0 |
 | hallazgos-gui.test.mjs | 11 | 11 | 0 |
 | helpers.test.mjs | 4 | 4 | 0 |
 | permisos.test.mjs | 5 | 5 | 0 |
 | rutas.test.mjs | 3 | 3 | 0 |
-| **Total** | **35** | **35** | **0** |
+| **Total** | **36** | **36** | **0** |
 
 ## Issues creados por esta revisión
 

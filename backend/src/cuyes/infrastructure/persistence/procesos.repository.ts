@@ -19,8 +19,10 @@ export class ProcesosRepository extends ProcesosRepositoryPort {
    *
    * Preñadas: al registrar el parto el resultado del empadre sigue en «prenez», así que
    * se cuentan solo las que no tienen un parto desde la fecha de ese empadre.
+   *
+   * Sin `conVentas` no se consulta ni se devuelve la fase de ventas.
    */
-  async resumenFases(farmId: number, hoy: string) {
+  async resumenFases(farmId: number, hoy: string, conVentas = true) {
     const mes = (col: string) => `date_trunc('month', ${col}) = date_trunc('month', $2::date)`;
     const reproductor = `LOWER(COALESCE(c.nombre, '')) LIKE '%reproduct%'`;
     const [crianza, reproduccion, ventas] = await Promise.all([
@@ -59,7 +61,7 @@ export class ProcesosRepository extends ProcesosRepositoryPort {
              WHERE p.id_granja = $1 AND ${mes('p.fecha')}) AS partos_mes`,
         [farmId, hoy],
       ),
-      this.db.query(
+      conVentas && this.db.query(
         `SELECT
            (SELECT COUNT(*)::int FROM ventas v
              WHERE v.id_granja = $1 AND v.anulado IS NOT TRUE AND ${mes('v.fecha')}) AS ventas_mes,
@@ -77,7 +79,7 @@ export class ProcesosRepository extends ProcesosRepositoryPort {
       mes: hoy.slice(0, 7),
       fase_crianza: crianza.rows[0],
       fase_reproduccion: reproduccion.rows[0],
-      fase_ventas: ventas.rows[0],
+      ...(ventas && { fase_ventas: ventas.rows[0] }),
     };
   }
 }

@@ -132,8 +132,8 @@ Los atributos de cada concepto figuran en los diagramas; la tabla resume su sign
 | CU-02 | Registrar empadre y seguimiento | Encargado | Formar el lote macho–hembras y proyectar el parto a 67 días. |
 | CU-03 | Gestionar y registrar venta | Encargado / Cliente | Vender con stock verificado, comprobante externo y baja del inventario. |
 | CU-04 | Registrar destete | Encargado | Pasar las crías a recría y a la jaula de su sexo. |
-| CU-05 | Registrar atención sanitaria | Encargado / Zootecnista | Registrar tratamientos preventivos o curativos. |
-| CU-06 | Conciliar inventario físico | Encargado / Supervisor | Contrastar el conteo en jaulas con las existencias del sistema. |
+| CU-05 | Registrar atención sanitaria | Encargado / Auxiliar | Registrar tratamientos preventivos o curativos. |
+| CU-06 | Conciliar inventario físico | Encargado (el supervisor consulta) | Contrastar el conteo en jaulas con las existencias del sistema. |
 | CU-07 | Registrar descarte o mortalidad | Encargado | Dar de baja definitiva a un animal de la población activa. |
 
 ![Figura 9. Diagrama general de casos de uso y actores](img/f0d325dff93a.png){ width=3.54in }
@@ -150,7 +150,7 @@ Las especificaciones describen el comportamiento implementado y siguen un mismo 
 
 | Elemento | Detalle |
 |--------------|--------------------------------------------------------|
-| Actor | Encargado del área de cuyes (también admin y auxiliar) |
+| Actor | Encargado del área de cuyes (también el admin) |
 | Precondiciones | La madre es una hembra activa de la granja; opcionalmente pertenece a un empadre. |
 | Postcondiciones | Parto registrado; si viene de un empadre, la hembra queda con resultado *preñez*; la madre pasa a la categoría reproductora; cada cría viva se da de alta como animal activo, categoría gazapo, con la raza y la jaula de la madre y vinculada al parto (genealogía); los pesos al nacer quedan como primer pesaje. |
 
@@ -170,7 +170,7 @@ Las especificaciones describen el comportamiento implementado y siguen un mismo 
 
 | Elemento | Detalle |
 |--------------|--------------------------------------------------------|
-| Actor | Encargado del área de cuyes (también admin y auxiliar) |
+| Actor | Encargado del área de cuyes (también el admin) |
 | Precondiciones | Macho y hembras activos de la granja. |
 | Postcondiciones | Empadre registrado con sus hembras en estado *abierto*. El panel muestra la alerta de parto próximo a los 67 días, la de preñez sin confirmar a los 30 días y la de hembra disponible para un nuevo empadre (plazos configurables). |
 
@@ -212,13 +212,13 @@ Las especificaciones describen el comportamiento implementado y siguen un mismo 
 - **FA-3.3** El comprobante ya se usó en otra venta no anulada (de cualquier granja): se rechaza (409) indicando la venta previa.
 - **FA-3.4** El animal fue vendido, murió o se descartó mientras tanto: se rechaza (409) y se elige otro.
 - **FA-3.5** En la venta de descartes, algún animal no está marcado como descarte: se rechaza toda la operación.
-- **FA-3.6** Venta registrada por error: un admin, supervisor o encargado la anula con motivo; el comprobante vuelve a quedar disponible.
+- **FA-3.6** Venta registrada por error: el admin la anula con motivo desde Auditoría; el comprobante vuelve a quedar disponible.
 
 ### CU-04. Registrar destete
 
 | Elemento | Detalle |
 |--------------|--------------------------------------------------------|
-| Actor | Encargado del área de cuyes (también admin y auxiliar) |
+| Actor | Encargado del área de cuyes (también el admin) |
 | Precondiciones | Existe el parto con crías vivas. |
 | Postcondiciones | Destete registrado; las crías pasan a la categoría recría y a la jaula de recría de su sexo; los pesos quedan como pesaje; las crías muertas antes del destete se dan de baja. |
 
@@ -238,7 +238,7 @@ Las especificaciones describen el comportamiento implementado y siguen un mismo 
 
 | Elemento | Detalle |
 |--------------|--------------------------------------------------------|
-| Actor | Encargado del área de cuyes, supervisor o zootecnista |
+| Actor | Encargado del área de cuyes o auxiliar (también el admin) |
 | Precondiciones | El destino del tratamiento existe: un animal, varios animales, una jaula o un área. |
 | Postcondiciones | Tratamiento registrado *en curso* con su fecha de término (inicio + duración); al finalizar se cierra con una observación. Queda en el historial clínico de cada animal. |
 
@@ -258,7 +258,7 @@ Las especificaciones describen el comportamiento implementado y siguen un mismo 
 
 | Elemento | Detalle |
 |--------------|--------------------------------------------------------|
-| Actor | Encargado del área de cuyes o supervisor |
+| Actor | Encargado del área de cuyes (también el admin); el supervisor consulta el resultado |
 | Precondiciones | La jaula está activa en la granja. |
 | Postcondiciones | Conteo registrado junto con lo que el sistema tenía en ese momento; la diferencia y el peso promedio de la muestra se calculan al consultar. |
 
@@ -278,7 +278,7 @@ Las especificaciones describen el comportamiento implementado y siguen un mismo 
 
 | Elemento | Detalle |
 |--------------|--------------------------------------------------------|
-| Actor | Encargado del área de cuyes (mortalidad); admin, supervisor o encargado (descarte desde el ranking) |
+| Actor | Encargado del área de cuyes (también el admin), tanto en mortalidad como en el descarte desde el ranking |
 | Precondiciones | El animal sigue en la población (activo o marcado como descarte). |
 | Postcondiciones | Mortalidad: registro con causa y animal en `baja_muerte`. Descarte: animal en estado `descarte`, listo para la venta de descartes (CU-03). |
 
@@ -296,7 +296,7 @@ Las especificaciones describen el comportamiento implementado y siguen un mismo 
 
 - **FA-7.1** El animal ya fue vendido o murió: se rechaza (409) para evitar una doble baja.
 - **FA-7.2** La cantidad de un lote supera la población de la categoría: se rechaza indicando cuántos hay.
-- **FA-7.3** Mortalidad registrada por error: se anula con motivo.
+- **FA-7.3** Mortalidad registrada por error: el admin la anula con motivo desde Auditoría.
 
 ## Glosario de términos del negocio
 
@@ -395,7 +395,7 @@ Cada petición protegida lleva el token (`Authorization: Bearer`) y el contexto 
 | Pocas entidades de dominio | Algunas reglas viven en los servicios. | Moverlas a entidades (por ejemplo, `Jaula.puedeRecibir(n)`). |
 | Servicios que devuelven códigos HTTP | La capa de aplicación conoce la web. | Errores de dominio y un filtro de excepciones en presentación. |
 | `cuyes` consulta tablas de `platform` | Acoplamiento a nivel de base de datos. | Consumir los servicios públicos de `platform`. |
-| Más pruebas de integración que unitarias (106 de 153) | Las de integración necesitan PostgreSQL y son más lentas; las unitarias (47) ya prueban servicios con repositorios falsos, pero no cubren todos los casos de uso. | Extender las pruebas unitarias con puertos falsos a todos los casos de uso. |
+| Más pruebas de integración que unitarias (114 de 161) | Las de integración necesitan PostgreSQL y son más lentas; las unitarias (47) ya prueban servicios con repositorios falsos, pero no cubren todos los casos de uso. | Extender las pruebas unitarias con puertos falsos a todos los casos de uso. |
 
 ## Diagrama de paquetes
 
@@ -619,22 +619,22 @@ Ningún dato de negocio se borra físicamente; así se conserva la trazabilidad 
 
 #### Operaciones por entidad y rol
 
-C = crear, R = leer, U = actualizar, D = desactivar o anular. Todos los roles con acceso a la granja pueden leer.
+C = crear, R = leer, U = actualizar, D = desactivar o anular. Los cuatro roles operativos (admin, encargado, supervisor y auxiliar) leen los datos de sus granjas, salvo las excepciones indicadas; el superadmin no entra a la operación de las granjas. La tabla coincide con `backend/src/shared/auth/permisos.ts`, y la matriz completa por pantalla está en la sección 6.
 
 | Entidad | C | R | U | D | Quién escribe |
 |--------------------|----|----|----|----------|----------------------------------------|
-| usuarios | ✓ | ✓ | ✓ | lógico | superadmin, admin |
+| usuarios | ✓ | ✓ | ✓ | lógico | superadmin, admin (solo las cuentas que administra) |
 | granjas | ✓ | ✓ | ✓ | lógico | superadmin |
-| áreas y jaulas | ✓ | ✓ | ✓ | lógico | superadmin, admin, encargado |
-| razas y categorías | ✓ | ✓ | — | lógico | superadmin, admin |
-| animales | ✓ | ✓ | ✓ | por estado | superadmin, admin, encargado, auxiliar |
-| empadres, partos, destetes | ✓ | ✓ | ✓ | — | superadmin, admin, encargado, auxiliar |
-| pesajes, tratamientos | ✓ | ✓ | ✓ | — | incluye al supervisor |
-| movimientos | ✓ | ✓ | — | — | encargado y auxiliar reubican; admin y supervisor trasladan entre granjas |
-| mortalidad, ventas | ✓ | ✓ | — | anulación | registran: encargado, auxiliar; anulan: admin, supervisor, encargado |
-| conteos de inventario | ✓ | ✓ | — | — | todos los roles operativos |
-| configuración (alertas, rangos, ranking) | ✓ | ✓ | ✓ | — | superadmin, admin, supervisor |
-| audit_log | ✓ | ✓ | — | — | solo el sistema (ningún usuario) |
+| áreas y jaulas | ✓ | ✓ | ✓ | lógico | admin |
+| razas y categorías | ✓ | ✓ | — | lógico | admin |
+| animales | ✓ | ✓ | ✓ | por estado | admin, encargado |
+| empadres, partos, destetes | ✓ | ✓ | ✓ | — | admin, encargado |
+| pesajes, tratamientos | ✓ | ✓ | ✓ | — | admin, encargado, auxiliar |
+| movimientos | ✓ | ✓ | — | — | traslados entre jaulas: admin, encargado, auxiliar; entre granjas: admin, encargado, supervisor |
+| mortalidad, ventas | ✓ | ✓ | — | anulación | registran: admin, encargado; anula: admin. Las ventas no las lee el auxiliar |
+| conteos de inventario | ✓ | ✓ | — | — | admin, encargado |
+| configuración (alertas, rangos, ranking) | ✓ | ✓ | ✓ | — | admin |
+| audit_log | ✓ | ✓ | — | — | solo el sistema; lo consulta el admin |
 
 ### Justificación de la elección
 
@@ -1411,15 +1411,17 @@ La interfaz es una aplicación web (Next.js 15 y React 18) que se usa en la ofic
 
 Al iniciar sesión, el sistema dirige a cada usuario según su rol. Quien tiene acceso a varias granjas elige primero con cuál trabajar; luego llega al panel. El menú lateral lleva a las secciones, y cada sección (hub) agrupa sus pantallas en tarjetas. El control de acceso se aplica en dos lugares: el frontend oculta y bloquea las rutas no permitidas (`RoleGate`) y el backend rechaza con 403 cualquier petición fuera del rol.
 
-![Figura 35. Diagrama de navegación entre pantallas](img/2be55a1071e2.png){ width=6.2in }
+![Figura 35. Diagrama de navegación entre pantallas](img/7e5953d041b3.png){ width=6.2in }
 
-<!-- Pendiente de #69: la matriz definitiva de permisos puede cambiar qué ve el superadmin y el encargado. -->
+El menú, las tarjetas de los hubs y los pasos de *Flujo de procesos* muestran solo las pantallas que el rol puede abrir; si alguien escribe una ruta no permitida, vuelve a su pantalla de inicio. Dentro de cada pantalla, los formularios y los botones de registrar, editar, anular y exportar solo aparecen con el permiso correspondiente; sin él, la pantalla queda en modo consulta con un aviso. Las decisiones vienen de una sola tabla de permisos (`permisos.ts`), igual en el frontend y en el backend (sección 6).
 
-| Rol | Pantalla de inicio | Qué ve |
-|------------|------------------|--------------------------------------------------------|
-| Superadmin | Usuarios y cuentas | Solo la administración de cuentas y granjas. |
-| Admin | Panel de la granja elegida | Todas las secciones, incluidas Usuarios y Auditoría. |
-| Encargado | Panel de la granja elegida | Todas las secciones operativas; no ve Usuarios ni Auditoría. |
+| Rol | Pantalla de inicio | Qué ve | Qué registra |
+|------------|------------------|----------------------------------|----------------------------------|
+| Superadmin | Usuarios y cuentas | Usuarios y Granjas. No entra a la operación de las granjas. | Cuentas, granjas y su asignación. |
+| Admin | Panel de la granja elegida | Todas las secciones, incluidas Usuarios y Auditoría. | Todo lo operativo, estructura, catálogos, configuración y anulaciones. |
+| Encargado | Panel de la granja elegida | Todas las secciones operativas; Estructura y Catálogos en consulta. | Animales, reproducción, pesajes, sanidad, traslados, mortalidad, ventas y conteos. |
+| Supervisor | Panel de la granja elegida | Lo mismo que el encargado, en consulta, más el consolidado institucional. | Transferencias entre granjas. |
+| Auxiliar | Panel de la granja elegida | Lo mismo que el encargado, sin Ventas. | Pesajes, tratamientos y traslados entre jaulas. |
 
 ## Prototipos de alta resolución
 
@@ -1645,8 +1647,39 @@ Toda escritura deja además una fila en `audit_log`, desde la que se puede anula
 | Capacidad de la jaula | `recintos.capacidad_maxima`. | 409 con `requiere_confirmacion: 'capacidad'` y la ocupación actual. | Diálogo de confirmación con la ocupación; el panel colorea cada jaula según su ocupación. |
 | Errores | Restricciones `CHECK`, `UNIQUE` y claves foráneas. | `ServiceResult` con `error` y `campo`; las violaciones de unicidad se traducen a 409. | Mensaje sobre el formulario y campo marcado con `aria-invalid` (`lib/campoConError.ts`). |
 | Salida de un animal | `venta_animales` y `mortalidad_animales` guardan cómo estaba cada animal. | `dischargeAnimals()` y `restoreAnimals()`: un solo lugar cambia el estado y permite anular. | Ventas y mortalidad usan el mismo selector de animales activos; la anulación se hace desde Auditoría. |
-| Permisos | `usuarios.rol` y `usuario_granjas`. | `@FarmScope()` y `RolesGuard` (el backend es la autoridad). | `RoleGate` y el menú ocultan lo que el rol no puede usar (5.2). |
+| Permisos | `usuarios.rol` (cinco valores) y `usuario_granjas`. | `@FarmScope()` y `@Roles(...PERMISOS.<acción>)` con `RolesGuard`; el backend es la autoridad. | La misma tabla `PERMISOS` decide qué rutas, tarjetas y botones ve cada rol (5.2). |
 | Estilo visual | — | — | Tema de `lib/ui.ts`, igual a las variables del archivo de Figma (5.3 y 5.4). |
+
+### Matriz de permisos por rol
+
+Los permisos se definen una sola vez por lado, en `backend/src/shared/auth/permisos.ts` y `frontend/src/lib/permisos.ts`, como una lista de acciones con los roles que pueden ejecutarlas. Cada endpoint declara su acción con `@Roles(...PERMISOS.<acción>)`, y la interfaz usa la misma tabla para mostrar u ocultar rutas, tarjetas, formularios y botones. Todo lo operativo se limita además a las granjas asignadas al usuario.
+
+Leyenda: **C** crear, **L** leer, **E** editar, **X** desactivar o anular, **–** sin acceso.
+
+| Funcionalidad | Superadmin | Admin | Encargado | Supervisor | Auxiliar |
+|-------------------------------|------|------|------|------|------|
+| Animales y reproductores | – | C L E X | C L E X | L | L |
+| Empadre, parto y destete | – | C L E X | C L E X | L | L |
+| Pesaje | – | C L E | C L E | L | C L |
+| Sanidad y tratamientos | – | C L E | C L E | L | C L |
+| Traslados entre jaulas | – | C L E | C L E | L | C L |
+| Transferencias entre granjas | – | C L | C L | C L | – |
+| Mortalidad | – | C L | C L | L | L |
+| Ventas | – | C L | C L | L | – |
+| Inventario y resumen mensual | – | L | L | L | L |
+| Conteo físico de inventario | – | C L | C L | L | L |
+| Consolidado institucional | – | L | – | L | – |
+| Exportación a Excel | – | L | L | L | – |
+| Alertas y ranking (ver y atender) | – | L E | L E | L | L |
+| Configuración de plazos, ranking y rangos | – | E | – | – | – |
+| Razas y categorías | – | C L E X | L | L | L |
+| Áreas y jaulas | – | C L E X | L | L | L |
+| Auditoría (ver y anular ventas o mortalidad) | – | L X | – | – | – |
+| Granjas | C L E X | L | – | – | – |
+| Cuentas de admin | C L E X | – | – | – | – |
+| Cuentas operativas y su alcance | C L E X | C L E X (las que administra) | – | – | – |
+
+El superadmin administra cuentas y granjas y no entra a la operación: el backend le responde 403 en cualquier otra ruta (`SuperadminScopeGuard`). Dos pruebas mantienen la matriz: `permisos.test.mjs` comprueba que la tabla del frontend es igual a la del backend, y `permisos.integration` llama a cada ruta de la API con los cinco roles y exige 403 exactamente donde el rol no tiene permiso.
 
 ### Una regla atravesando las tres capas
 
@@ -1663,12 +1696,12 @@ La evaluación sigue el modelo de calidad del producto de ISO/IEC 25010:2023. Pa
 
 | Característica | Decisión de diseño | Evidencia | Valoración y pendientes |
 |------------------|------------------------------|--------------------------------|------------------------------|
-| **Adecuación funcional** | Reglas zootécnicas en el dominio y los servicios: gestación de 67 días, destete a 15 días, edad mínima de empadre, tope de 6 partos, comprobante único. | 153 pruebas del backend: 47 unitarias con repositorios falsos y 106 de integración contra PostgreSQL, además de 35 del frontend. Los siete casos de uso tienen pantalla y endpoint, y seis tienen pruebas automatizadas. | **Alta.** Las reglas de 2.2 están implementadas. Pendiente: pruebas de sanidad (CU-05) y mover reglas de los servicios a entidades (3.6). |
+| **Adecuación funcional** | Reglas zootécnicas en el dominio y los servicios: gestación de 67 días, destete a 15 días, edad mínima de empadre, tope de 6 partos, comprobante único. | 161 pruebas del backend: 47 unitarias (servicios con repositorios falsos y chequeos estáticos de permisos) y 114 de integración contra PostgreSQL. Los siete casos de uso tienen pantalla y endpoint, y seis tienen pruebas automatizadas. | **Alta.** Las reglas de 2.2 están implementadas. Pendiente: pruebas de sanidad (CU-05) y mover reglas de los servicios a entidades (3.6). |
 | **Eficiencia de desempeño** | Monolito sin llamadas de red internas, consultas con índices, caché de lecturas de 30 s en el cliente. | Tiempo de respuesta de la API medido con 30 peticiones por endpoint: listar animales p50 = 13 ms, p95 = 25 ms; alertas p95 = 25 ms; resumen mensual p95 = 27 ms; reporte Excel de hembras p95 = 36 ms. | **Suficiente** para una granja. Las mediciones se hicieron con datos de demostración (21 animales). Pendiente: repetirlas con el volumen de un año estimado en 4.5. |
 | **Compatibilidad** | API REST con JSON y OpenAPI; reportes `.xlsx`. | Swagger en `/api-docs` (en desarrollo); el Anexo A se genera desde el OpenAPI real; los Excel abren en Excel y LibreOffice. | **Alta.** Otro cliente podría usar la misma API. |
 | **Capacidad de interacción** (usabilidad) | Gestalt y Nielsen aplicados (5.1), componentes únicos para campos, filtros y diálogos, WCAG 2.1 AA (5.5). | Los 7 hallazgos de la auditoría se corrigieron; contraste verificado por una prueba automática; formularios con etiqueta en todos los campos (prueba de #60). | **Alta.** Pendiente: pruebas con usuarios reales de la unidad. |
 | **Fiabilidad** | Transacciones ACID en el repositorio; bloqueo de filas en ventas y mortalidad; respaldo diario verificado. | Pruebas que comprueban que una operación fallida no deja nada guardado («si el parto falla, tampoco queda la mortalidad») y que dos ventas simultáneas del mismo animal no se guardan ambas. Respaldos diarios, semanales y mensuales con restauración documentada. | **Alta.** Pendiente: escribir la auditoría dentro de la misma transacción (3.5). |
-| **Seguridad** | JWT, bcrypt, roles, aislamiento por granja, Helmet, CORS, límite de intentos de inicio de sesión y SQL parametrizado. | La cadena de guards rechaza con 401 o 403 antes del controlador; prueba de ids de ruta (`ids-de-ruta.integration`); cada escritura queda en `audit_log` con valores anterior y nuevo. | **Media-alta.** Pendiente (#69): unificar la matriz de permisos entre backend, frontend y documentación, y probar el 403 de cada endpoint por rol. |
+| **Seguridad** | JWT, bcrypt, roles, aislamiento por granja, Helmet, CORS, límite de intentos de inicio de sesión y SQL parametrizado. | La cadena de guards rechaza con 401 o 403 antes del controlador; prueba de ids de ruta (`ids-de-ruta.integration`); cada escritura queda en `audit_log` con valores anterior y nuevo. | **Alta.** Una sola matriz de permisos, igual en backend y frontend (una prueba falla si difieren), y una prueba que llama a cada endpoint con los cinco roles y exige el 403 donde corresponde. Una cuenta desactivada o con el rol cambiado pierde el acceso en la siguiente petición, y la auditoría no guarda hashes de contraseña (`seguridad.integration`). |
 | **Mantenibilidad** | Monolito modular con Clean Architecture; un puerto por agregado. | La capa de aplicación no importa Prisma ni la infraestructura, y el dominio no depende de NestJS. `cuyes` usa de `platform` solo un módulo y una constante de dominio. Tamaño por capa: dominio 487 líneas, aplicación 4 526, infraestructura 3 669, presentación 2 014. CI ejecuta pruebas, tipos y Docker en cada PR. | **Alta.** Pendiente: tipar los puertos (hoy `any`) y dividir componentes grandes como `Layout.tsx` (962 líneas) y `Dashboard.tsx` (790). |
 | **Flexibilidad** (portabilidad) | Configuración por variables de entorno; esquema SQL idempotente; contenedores. | El mismo `docker compose up -d` levanta el sistema en Windows y Linux; la migración se aplicó varias veces sobre la misma base sin cambios (#72). Las reglas de área por especie se extienden sin modificar `platform`. | **Alta.** Pendiente: una segunda especie para validar en la práctica la extensión por módulo. |
 | **Protección** (*safety*) | No borra datos: bajas lógicas, anulaciones con motivo y confirmación explícita antes de superar la capacidad de una jaula. | Las salidas guardan cómo estaba cada animal para poder anularlas; las acciones destructivas usan un botón rojo y piden confirmación. | **Adecuada** para el riesgo del sistema, que no controla equipos ni pone en peligro a personas o animales. |
@@ -1722,6 +1755,7 @@ Las pruebas de normalización del modelo (issue #67) y de permisos por rol (issu
 | `normalizacion-bcd.integration.test.ts` | 8 | Una base anterior queda con la misma forma, sin restricciones duplicadas; repetir la migración no cambia nada; cierre de empadre y pesos; pesos de crías y muestras; las tablas renombradas conservan sus datos. |
 | `permisos.integration.test.ts` | 2 | Todas las rutas del recorrido existen, y cada ruta responde 403 a los roles que no tienen permiso. |
 | `permisos.unit.test.ts` | 6 | La matriz de permisos por rol en el backend. |
+| `seguridad.integration.test.ts` | 8 | La auditoría no guarda el hash de contraseñas; una cuenta desactivada o con otro rol pierde el acceso con su token anterior; el admin solo gestiona las cuentas de su granja; sin acceso a ventas, esa fase no aparece en los resúmenes. |
 | `frontend/test/permisos.test.mjs` | 5 | Las rutas que cada rol puede abrir en la interfaz. |
 
 Las pruebas existentes cubren los escenarios revisados en la issue #70, así que no se agregaron archivos de prueba nuevos.
@@ -1740,20 +1774,19 @@ Las pruebas existentes cubren los escenarios revisados en la issue #70, así que
 
 5. **Las tres perspectivas son coherentes porque comparten el vocabulario y los contratos.** El mismo nombre identifica un concepto en el glosario, la tabla, el servicio y la pantalla; el backend devuelve el campo que falló y la interfaz lo señala; el tema visual del código es el mismo del prototipo en Figma.
 
-6. **Las pruebas automatizadas sostienen el diseño.** Las 188 pruebas (153 del backend y 35 del frontend) se ejecutan en cada cambio junto con la verificación de tipos y el despliegue con Docker, y cada error corregido agregó la prueba que lo reproduce.
+6. **Las pruebas automatizadas sostienen el diseño.** Las 197 pruebas (161 del backend y 36 del frontend) se ejecutan en cada cambio junto con la verificación de tipos y el despliegue con Docker, y cada error corregido agregó la prueba que lo reproduce.
 
 ## Limitaciones
 
 - La evaluación de desempeño se hizo con datos de demostración, no con el volumen de un año de producción.
 - La interfaz no se evaluó todavía con usuarios reales de la unidad.
-- Los permisos están repartidos entre backend, frontend y documentación, y no coinciden del todo (issue #69).
 - El caso de uso de sanidad (CU-05) no tiene pruebas automatizadas.
 
 ## Trabajo futuro
 
 | Mejora | Motivo | Sección relacionada |
 |------------------|--------------------------------------------|----------------|
-| Una sola matriz de permisos por rol, usada por backend y frontend, con pruebas de 403 por endpoint. | Seguridad y coherencia entre lo que se muestra y lo que se permite. | 5.2, 6.2 (#69) |
+| Pantalla de auditoría para el superadmin. | Hoy los registros sin granja (inicios de sesión, cambios de granjas) solo se consultan en la base de datos. | 5.2, 6.1 |
 | Tipar los puertos de repositorio con los contratos del Anexo A. | Hoy aceptan `any`, y el compilador no verifica el contrato. | 3.1, 3.6 |
 | Mover reglas del empadre, la venta y la jaula a entidades del dominio. | Dar a cada entidad la responsabilidad de su propia validez (experto en información). | 3.6 |
 | Escribir la auditoría dentro de la transacción de la operación. | Que nunca quede una operación sin su registro. | 3.5 |

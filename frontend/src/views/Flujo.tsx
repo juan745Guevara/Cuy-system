@@ -5,13 +5,13 @@ import { useNavigate } from '@/lib/navigation';
 import api from '@/lib/api';
 import { page as s, theme } from '@/lib/ui';
 import { mensajeDeError } from '@/lib/errores';
-import { FASES, nombreDelMes, type Contador } from '@/lib/flujo';
+import { fasesVisibles, nombreDelMes, type Contador } from '@/lib/flujo';
 import { SECCIONES } from '@/lib/rutas';
 import IconoRuta from '@/components/IconoRuta';
 
 import { soles } from '@/lib/formato';
 import { useAuth } from '@/context/AuthContext';
-import { puedeVerRuta } from '@/lib/permisos';
+import { puede, puedeVerRuta } from '@/lib/permisos';
 type Resumen = { mes?: string } & Record<string, Record<string, number> | string | undefined>;
 
 const DESDE = '/flujo';
@@ -28,7 +28,7 @@ function valor(c: Contador, fase: unknown): string {
   return c.moneda ? soles(n) : String(n);
 }
 
-/** Vista de flujo de procesos: las tres fases, sus números y dónde se registra cada paso (#12). */
+/** Vista de flujo de procesos: las fases que ve el rol, sus números y dónde se registra cada paso (#12). */
 const Flujo = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -48,13 +48,14 @@ const Flujo = () => {
   }, []);
 
   const mes = datos?.mes ? nombreDelMes(String(datos.mes)) : '';
+  const fases = fasesVisibles(puede(user?.rol, 'ventas_consultar'));
   const ir = (path: string) => navigate(path, { state: { from: DESDE } });
 
   return (
     <div style={s.wrap}>
       <h1 style={s.title}>Flujo de procesos</h1>
       <p style={s.sub}>
-        Las tres fases de la granja{mes ? `, con lo registrado en ${mes}` : ''}. Cada paso lleva a la pantalla donde se
+        Las fases de la granja{mes ? `, con lo registrado en ${mes}` : ''}. Cada paso lleva a la pantalla donde se
         registra.
       </p>
 
@@ -72,7 +73,7 @@ const Flujo = () => {
       )}
 
       <ol style={est.fases}>
-        {FASES.map((fase, i) => (
+        {fases.map((fase, i) => (
           <li key={fase.id} style={{ ...est.fase, borderTop: `4px solid ${fase.color}` }}>
             <div style={est.cabecera}>
               <span aria-hidden style={{ ...est.numero, background: fase.color }}>

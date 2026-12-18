@@ -133,22 +133,22 @@ Ningún dato de negocio se borra físicamente; así se conserva la trazabilidad 
 
 ### 2.6. Operaciones por entidad y rol
 
-C = crear, R = leer, U = actualizar, D = desactivar o anular. Todos los roles con acceso a la granja pueden leer.
+C = crear, R = leer, U = actualizar, D = desactivar o anular. Los cuatro roles operativos (admin, encargado, supervisor y auxiliar) leen los datos de sus granjas, salvo las excepciones indicadas; el superadmin no entra a la operación de las granjas. La tabla coincide con `backend/src/shared/auth/permisos.ts`, y la matriz completa por pantalla está en la sección 6.
 
 | Entidad | C | R | U | D | Quién escribe |
 |--------------------|----|----|----|----------|----------------------------------------|
-| usuarios | ✓ | ✓ | ✓ | lógico | superadmin, admin |
+| usuarios | ✓ | ✓ | ✓ | lógico | superadmin, admin (solo las cuentas que administra) |
 | granjas | ✓ | ✓ | ✓ | lógico | superadmin |
-| áreas y jaulas | ✓ | ✓ | ✓ | lógico | superadmin, admin, encargado |
-| razas y categorías | ✓ | ✓ | — | lógico | superadmin, admin |
-| animales | ✓ | ✓ | ✓ | por estado | superadmin, admin, encargado, auxiliar |
-| empadres, partos, destetes | ✓ | ✓ | ✓ | — | superadmin, admin, encargado, auxiliar |
-| pesajes, tratamientos | ✓ | ✓ | ✓ | — | incluye al supervisor |
-| movimientos | ✓ | ✓ | — | — | encargado y auxiliar reubican; admin y supervisor trasladan entre granjas |
-| mortalidad, ventas | ✓ | ✓ | — | anulación | registran: encargado, auxiliar; anulan: admin, supervisor, encargado |
-| conteos de inventario | ✓ | ✓ | — | — | todos los roles operativos |
-| configuración (alertas, rangos, ranking) | ✓ | ✓ | ✓ | — | superadmin, admin, supervisor |
-| audit_log | ✓ | ✓ | — | — | solo el sistema (ningún usuario) |
+| áreas y jaulas | ✓ | ✓ | ✓ | lógico | admin |
+| razas y categorías | ✓ | ✓ | — | lógico | admin |
+| animales | ✓ | ✓ | ✓ | por estado | admin, encargado |
+| empadres, partos, destetes | ✓ | ✓ | ✓ | — | admin, encargado |
+| pesajes, tratamientos | ✓ | ✓ | ✓ | — | admin, encargado, auxiliar |
+| movimientos | ✓ | ✓ | — | — | traslados entre jaulas: admin, encargado, auxiliar; entre granjas: admin, encargado, supervisor |
+| mortalidad, ventas | ✓ | ✓ | — | anulación | registran: admin, encargado; anula: admin. Las ventas no las lee el auxiliar |
+| conteos de inventario | ✓ | ✓ | — | — | admin, encargado |
+| configuración (alertas, rangos, ranking) | ✓ | ✓ | ✓ | — | admin |
+| audit_log | ✓ | ✓ | — | — | solo el sistema; lo consulta el admin |
 
 ## 3. Modelo entidad-relación
 

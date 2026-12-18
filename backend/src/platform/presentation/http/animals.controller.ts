@@ -20,7 +20,7 @@ import { unwrapServiceResult } from '../../../shared/http/service-result';
 import { FarmScope } from '../../../shared/decorators/farm-scope.decorator';
 import { ANIMALS_SERVICE } from '../../platform.tokens';
 import { IdPipe } from '../../../shared/http/id.pipe';
-import { PERMISOS } from '../../../shared/auth/permisos';
+import { PERMISOS, puede } from '../../../shared/auth/permisos';
 
 @ApiTags('Animales')
 @Controller('animals')
@@ -42,9 +42,17 @@ export class AnimalsController {
 
   @Get('search/:codigo')
   @ApiOperation({ summary: 'Buscar animal por código' })
-  async findByCode(@FarmId() farmId: number, @Param('codigo') codigo: string) {
+  async findByCode(
+    @FarmId() farmId: number,
+    @Param('codigo') codigo: string,
+    @CurrentUser() user: AuthUser,
+  ) {
     return unwrapServiceResult(
-      await this.service.findByCode({ farmId, codigoRaw: codigo }),
+      await this.service.findByCode({
+        farmId,
+        codigoRaw: codigo,
+        conTransferencias: puede(user.rol, 'ventas_consultar'),
+      }),
     );
   }
 
